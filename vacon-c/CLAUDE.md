@@ -12715,3 +12715,86 @@ pre-existing test's own regex (`/not a real sub-government role/`)
 was updated to match `assignSubLeaders`'s now more accurate error
 text (`/not a real sub-leader role/`), since the old wording was
 itself a symptom of the one-vocabulary assumption this round closes.
+
+**A two-hundred-and-fifteenth, closing task #112 — "boats/watercraft
+as a real vehicle type + per-region weaponry/vehicle inventory
+access" — and it found the SAME real bug (task #110's own fix) sitting
+unfixed one file over, exercised for the first time by the very
+multi-region substrate task #110 built.**
+
+**Boat is a real, producible watercraft, the same shape
+`car`/`motorcycle`/`scooter` already take, deliberately not remnant-
+only like the electric pair.** `vehicles.VEHICLE_TYPES` gained `'boat'`
+and `KM_PER_DAY_BY_TYPE.boat = 250` (a cited ~20mph outboard cruising
+speed over an 8-hour day, flagged interpretive the same way the rest
+of that table already is). `salvage.PRODUCTS.boat` is
+`{ category: 'transport', origin: 'producible' }` and
+`salvage.RECIPES.boat` is `{ scrap_metal: 10, rubber: 2 }` — real
+relative-complexity scaling against the other three (more metal than
+a car's body panels, because a hull IS the whole vehicle, but
+genuinely no glass or wire, since an ordinary boat has neither a
+windshield nor dashboard electronics). `discovery.js`'s own
+`'port-terminal'` pool gained `transport` to its item categories, so
+a boat is findable at the one real place it would actually be docked.
+
+**Gated on real water-landmark presence at BOTH ends of a journey, a
+narrower, different real question from the already-DECLINED river-
+adjacency PROPERTY-VALUE mechanic (task #82).** `vehicles.
+waterAccessIn(worldState, cityId)` reads whether a city has a real,
+already-placed `river`/`lake`/`port-terminal` landmark
+(`landmarks.js`'s own `KEY_BUILDING_TYPES`) — reusing the identical
+real fact task #82's decline left alone, for a different real
+consumer (travel ELIGIBILITY, never what a nearby home is worth).
+`travel.js#beginJourney` refuses a `vehicleType: 'boat'` journey
+outright, with its own distinct message, when either the origin or
+the destination city has no real water landmark — checked before the
+distance/day computation, the same early-refusal shape every other
+vehicle check in that function already takes.
+
+**The second half of the task — "per-region weaponry/vehicle
+inventory access" — turned out not to need a new mechanism at all. It
+needed task #110's own real per-region substrate actually EXERCISED
+against a real weapon check, and doing that found a real bug the
+multi-region test file itself (`test/multiRegion.test.js`) had not
+yet exercised.** Building a test that places a real government-
+building in each of the six real regions task #110's own fixture
+builds, and checking `weapons.regionHasTrackedMilitaryCapability`
+against each one's real, already-resolved `countryKey`, found that
+Brazil and Spain both answered `false` despite both carrying a real,
+cited `militaryExpenditurePctGDP` in `countryPacks.js`'s own
+`COUNTRY_PROFILES` table.
+
+**The cause is the identical bug task #110's own thirteenth standing-
+rule-shaped fix already closed once, in a different function reading
+the same two-table split.** `migration.generateRegion`'s country
+resolution was fixed to fall back from `countryFor` to
+`countryProfileFor` when task #110 found Nepal and Brazil resolving to
+`null`. `weapons.regionHasTrackedMilitaryCapability` reads the exact
+same `countryPacks.js` module, for the exact same reason (is there a
+real, tracked figure for this region's country), and had never been
+given the same fallback — `countryFor('brazil')` returns `null`
+because `brazil` lives only in `COUNTRY_PROFILES`, so this function
+had been silently answering `false` for every `COUNTRY_PROFILES`-only
+country's `machine_gun` discoverability, in every world, since the
+function was written — standing rule 21's "two disagreeing/unread
+tables" shape, found this time by a test that actually iterates every
+real country a world can be built from rather than one hand-picked
+`'russian'` fixture. Fixed the identical way:
+`countryPacks.countryFor(region.countryKey) ?? countryPacks.
+countryProfileFor(region.countryKey)`.
+
+**New tests, not a new dataset.** `test/vehicles.test.js` (boat
+crafting, `kmPerDayFor`/`restoreVehicle` parity with the other three
+producible types, `waterAccessIn` against a hand-built fixture),
+`test/travel.test.js` (three `beginJourney` boat tests: refuses with
+no water at the origin, refuses with no water at the destination,
+succeeds and uses the real boat pace with water at both), `test/
+weapons.test.js` (a direct regression test building a region through
+the real `migration.generateRegion(..., { countryKey: 'brazil' })`
+rather than a hand-picked tracked country), and two new tests in
+`test/multiRegion.test.js` itself that tie both halves of this task
+directly to task #110's own six real regions: real per-region
+`machine_gun` discoverability (true for Israel/Brazil/Spain/the UK,
+false for Nepal/Haiti, checked against `countryPacks.js`'s own real
+figures) and real per-region `waterAccessIn` (one region's own placed
+landmark never leaking into another's).

@@ -280,7 +280,18 @@ function regionHasTrackedMilitaryCapability(worldState, propertyId) {
   if (!region || !region.countryKey) return false;
   // eslint-disable-next-line global-require
   const countryPacks = require('./countryPacks.js');
-  const country = countryPacks.countryFor(region.countryKey);
+  // Task #112 -- the identical gap task #110 already fixed once in
+  // `migration.generateRegion`'s own country resolution: a real
+  // country can live in EITHER of countryPacks.js's two tables
+  // (`COUNTRIES` or the separate `COUNTRY_PROFILES`), and this read
+  // only ever checked the first. Brazil and Spain are both real
+  // `COUNTRY_PROFILES`-only entries with a real, cited
+  // `militaryExpenditurePctGDP` — `countryFor('brazil')` returns
+  // `null`, so without this fallback this always answered `false` for
+  // them, exactly the "two disagreeing/unread tables" shape standing
+  // rule 21 names, found here by the multi-region test this task's own
+  // six real countries actually exercise.
+  const country = countryPacks.countryFor(region.countryKey) ?? countryPacks.countryProfileFor(region.countryKey);
   return !!(country && country.militaryExpenditurePctGDP);
 }
 

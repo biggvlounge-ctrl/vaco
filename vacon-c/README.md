@@ -3239,3 +3239,37 @@ specific rank names -- that stays task #180's own job). New
 each silently assuming the one generic list. 9 new tests in
 `test/subgovernment.test.js`. See CLAUDE.md's two-hundred-and-
 fourteenth standing rule.
+
+### Boats + real per-region weapon/vehicle access (closes task #112)
+`boat` is a real, producible `vehicles.VEHICLE_TYPES` entry (unlike
+the remnant-only electric pair) -- `salvage.RECIPES.boat`
+(`scrap_metal: 10, rubber: 2`, no glass or wire, a hull has neither a
+windshield nor dashboard electronics) scales the same relative-
+complexity way `car`/`motorcycle`/`scooter` already do, and
+`KM_PER_DAY_BY_TYPE.boat = 250` is a cited ~20mph outboard pace.
+`discovery.js`'s `port-terminal` pool now draws `transport` items too,
+so a boat is findable at the one real place it would be docked. New
+`vehicles.waterAccessIn(worldState, cityId)` reads whether a city has
+a real, already-placed `river`/`lake`/`port-terminal` landmark, and
+`travel.js#beginJourney` refuses a `vehicleType: 'boat'` journey
+outright when either end lacks one -- a narrower, different real
+question from the already-declined river-adjacency property-value
+mechanic (task #82), reusing the same real landmark fact for a
+different real consumer (travel eligibility, not value).
+
+The task's other half -- "per-region weaponry/vehicle inventory
+access" -- needed no new mechanism, only task #110's own real
+per-region substrate actually exercised against a real weapon check.
+Doing that found a real, previously-invisible bug: `weapons.
+regionHasTrackedMilitaryCapability` only ever called `countryPacks.
+countryFor`, never falling back to `countryProfileFor` the way
+`migration.generateRegion` was already fixed to (task #110) --so
+Brazil and Spain, both real `COUNTRY_PROFILES`-only countries with a
+real, cited `militaryExpenditurePctGDP`, always answered `false` for
+`machine_gun` discoverability, in every world, since the function was
+written. Fixed the identical way. New tests tie both halves directly
+to task #110's own six real regions in `test/multiRegion.test.js`:
+real per-region `machine_gun` availability (true for Israel/Brazil/
+Spain/the UK, false for Nepal/Haiti) and real per-region
+`waterAccessIn` (one region's landmark never leaking into another's).
+See CLAUDE.md's two-hundred-and-fifteenth standing rule.

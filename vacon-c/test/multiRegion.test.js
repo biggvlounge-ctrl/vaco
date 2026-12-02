@@ -59,6 +59,8 @@ const migration = require('../server/migration.js');
 const statecraft = require('../server/statecraft.js');
 const engine = require('../server/engine.js');
 const tick = require('../server/tick.js');
+const weapons = require('../server/weapons.js');
+const vehicles = require('../server/vehicles.js');
 
 // Six real, checked `countryPacks.js` keys standing in for the six
 // named locations -- `israeli` carries this engine's own real,
@@ -166,4 +168,63 @@ test('advanceTick runs cleanly across a real six-civilization world with nothing
   // six of them in the world at once.
   assert.doesNotThrow(() => tick.advanceTick(w));
   assert.doesNotThrow(() => tick.advanceTick(w));
+});
+
+// ---------------------------------------------------------------------
+// Task #112's second half: "per-region weaponry/vehicle inventory
+// access" -- this is the direct, testable claim that task #110's real
+// per-region civilization/country resolution actually PRODUCES
+// different real weapon and vehicle availability across the six real
+// regions this file builds, not a new dataset of its own.
+// `weapons.regionHasTrackedMilitaryCapability` reads a region's own
+// `countryKey` through `countryPacks.militaryExpenditurePctGDP`
+// (task #110's fix), and `vehicles.waterAccessIn` reads a city's own
+// placed landmarks (task #112) -- both already real, both now checked
+// against these six real, distinct countries rather than a hand-built
+// fixture.
+// ---------------------------------------------------------------------
+
+test('weapons.regionHasTrackedMilitaryCapability genuinely differs across the six real regions -- never one shared answer', () => {
+  // A real government-building in EVERY one of the six real cities --
+  // the one structural fact `availableAt`'s own machine_gun gate reads
+  // -- so the only thing that can still differ between them is each
+  // region's own real, already-resolved `countryKey`.
+  w.properties = w.properties || [];
+  const propertyIds = cityIds.map((cityId, i) => {
+    const id = 950000 + i;
+    w.properties.push({ id, city_id: cityId, landmark_category: 'government-building' });
+    return id;
+  });
+
+  const capability = new Map(
+    REGIONS.map((region, i) => [region.countryKey, weapons.regionHasTrackedMilitaryCapability(w, propertyIds[i])]),
+  );
+  // Checked directly against countryPacks.js's own real figures: Israel
+  // (8.8% of GDP), Brazil (1%), Spain (1.3%) and the UK (2.44%) each
+  // carry a real militaryExpenditurePctGDP; Nepal and Haiti carry `null`
+  // -- so this is not a 50/50 coin flip, it is the real, cited data.
+  assert.equal(capability.get('israeli'), true);
+  assert.equal(capability.get('brazil'), true);
+  assert.equal(capability.get('spain'), true);
+  assert.equal(capability.get('english'), true);
+  assert.equal(capability.get('nepal'), false);
+  assert.equal(capability.get('haitian'), false);
+  // The claim this test exists for: real disagreement across the six,
+  // not six regions quietly all answering the same way.
+  assert.ok(new Set(capability.values()).size > 1);
+});
+
+test('vehicles.waterAccessIn reads each region\'s own real, independently-placed landmarks -- never a shared answer either', () => {
+  w.properties = (w.properties || []).filter(
+    (p) => !(cityIds.includes(p.city_id) && vehicles.WATER_LANDMARK_CATEGORIES.includes(p.landmark_category)),
+  );
+  // Only Gaza's own city gets a real water landmark here -- the point
+  // is that the other five real cities, despite coexisting in the
+  // identical world and tick loop, read their OWN landmark rows and
+  // are entirely unaffected by Gaza's.
+  w.properties.push({ id: 960000, city_id: cityIds[0], landmark_category: 'port-terminal' });
+  assert.equal(vehicles.waterAccessIn(w, cityIds[0]), true);
+  for (const cityId of cityIds.slice(1)) {
+    assert.equal(vehicles.waterAccessIn(w, cityId), false);
+  }
 });

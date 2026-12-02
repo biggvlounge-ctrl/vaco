@@ -176,6 +176,10 @@ const PRODUCTS = {
   car: { category: 'transport', origin: 'producible' },
   motorcycle: { category: 'transport', origin: 'producible' },
   scooter: { category: 'transport', origin: 'producible' },
+  // Task #112: a real watercraft, the same producible §28 `transport`
+  // shape as the three above — an ordinary hull and outboard motor,
+  // not a remnant-only vehicle like the electric pair in `vehicles.js`.
+  boat: { category: 'transport', origin: 'producible' },
 };
 
 const PRODUCT_NAMES = Object.keys(PRODUCTS);
@@ -368,6 +372,17 @@ const RECIPES = {
   },
   car: {
     from: [{ scrap_metal: 8, rubber: 3, glass: 2, wire: 2 }],
+    skill: 'Technology',
+    tier: 3,
+    note: 'mechanic, Tier 3 — occupations.js',
+  },
+  // Task #112: a hull and an outboard motor, more metal than a car's
+  // body panels (a hull is the whole vehicle, not a frame plus
+  // bodywork) but genuinely no glass (no windshield) or wire (no
+  // dashboard electronics an ordinary boat needs) — the one real
+  // structural difference from the three above, not an omission.
+  boat: {
+    from: [{ scrap_metal: 10, rubber: 2 }],
     skill: 'Technology',
     tier: 3,
     note: 'mechanic, Tier 3 — occupations.js',

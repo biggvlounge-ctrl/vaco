@@ -128,7 +128,11 @@ const POOLS = {
   //: category -- `materials`/`metals`/`textiles` are the real §26
   //: categories a bulk-cargo terminal plausibly holds, same honest
   //: "closest fit, stated" posture as `casino` just above.
-  'port-terminal': { itemCategories: ['materials', 'metals', 'textiles'] },
+  //: `transport` joined this list for task #112 -- a working port is
+  //: also the one real place a `boat` is docked and findable, the
+  //: same real category `car-lot` already draws `transport` items
+  //: from below.
+  'port-terminal': { itemCategories: ['materials', 'metals', 'textiles', 'transport'] },
 
   // Two more, same posture -- `mall`/`park` are named by direct
   // instruction, not the discovery document, so the §26 category each

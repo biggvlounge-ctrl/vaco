@@ -153,6 +153,67 @@ test('beginJourney refuses a real vehicle too damaged to move at all', () => {
 });
 
 // ---------------------------------------------------------------------
+// beginJourney + a real boat -- task #112, gated on real water-landmark
+// presence at BOTH ends, a narrower question than the already-declined
+// river-adjacency property-value mechanic (see vehicles.js's own header)
+// ---------------------------------------------------------------------
+
+// Real worlds place landmarks at random, so each test here strips any
+// water landmark worldgen itself happened to place at these two real
+// cities before asserting on the fixture's own, deliberately-controlled
+// set -- never relying on a seed happening to avoid one.
+function clearWaterLandmarks(cityIds) {
+  w.properties = (w.properties || []).filter(
+    (p) => !(cityIds.includes(p.city_id) && vehicles.WATER_LANDMARK_CATEGORIES.includes(p.landmark_category)),
+  );
+}
+
+test('beginJourney refuses a real boat when the origin city has no real river/lake/port-terminal landmark', () => {
+  worldgen.generateWorld({ seed: 'travel-boat-1', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  const leader = leaderInCity(cities[0].id);
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: leader.id, itemName: 'boat', quantity: 1, condition: 100, tick: 0 });
+  clearWaterLandmarks([cities[0].id, cities[1].id]);
+  w.properties.push({ id: 900001, city_id: cities[1].id, landmark_category: 'lake' });
+  assert.throws(
+    () => travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0, vehicleType: 'boat' }),
+    /no river, lake or port-terminal landmark -- there is no navigable water here/,
+  );
+});
+
+test('beginJourney refuses a real boat when the destination city has no real river/lake/port-terminal landmark', () => {
+  worldgen.generateWorld({ seed: 'travel-boat-2', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  const leader = leaderInCity(cities[0].id);
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: leader.id, itemName: 'boat', quantity: 1, condition: 100, tick: 0 });
+  clearWaterLandmarks([cities[0].id, cities[1].id]);
+  w.properties.push({ id: 900002, city_id: cities[0].id, landmark_category: 'river' });
+  assert.throws(
+    () => travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0, vehicleType: 'boat' }),
+    /destination city has no river, lake or port-terminal landmark/,
+  );
+});
+
+test('beginJourney, given a real boat and real water landmarks at BOTH ends, uses the real km/day boat pace', () => {
+  worldgen.generateWorld({ seed: 'travel-boat-3', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  const leader = leaderInCity(cities[0].id);
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: leader.id, itemName: 'boat', quantity: 1, condition: 100, tick: 0 });
+  clearWaterLandmarks([cities[0].id, cities[1].id]);
+  w.properties.push({ id: 900003, city_id: cities[0].id, landmark_category: 'river' });
+  w.properties.push({ id: 900004, city_id: cities[1].id, landmark_category: 'port-terminal' });
+
+  const journey = travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0, vehicleType: 'boat' });
+  const expectedMetresPerDay = vehicles.KM_PER_DAY_BY_TYPE.boat * 1000
+    * vehicles.drivingModulatorFor(w, leader.id);
+  assert.equal(journey.metresPerDay, expectedMetresPerDay);
+  assert.equal(journey.vehicleType, 'boat');
+});
+
+// ---------------------------------------------------------------------
 // advanceJourneys + a real vehicle -- real fuel, real wear, real stall
 // ---------------------------------------------------------------------
 

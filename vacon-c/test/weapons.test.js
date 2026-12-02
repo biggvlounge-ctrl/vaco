@@ -276,6 +276,29 @@ test('regionHasTrackedMilitaryCapability recognizes a region built through the r
   assert.equal(weapons.regionHasTrackedMilitaryCapability(w, property.id), true);
 });
 
+// Task #112: found building the multi-region per-country weapon-
+// access test (test/multiRegion.test.js) -- the same COUNTRY_PROFILES
+// fallback gap task #110 already fixed once in
+// `migration.generateRegion`'s own country resolution, unfixed here.
+// `countryPacks.countryFor('brazil')` returns `null` because `brazil`
+// lives only in the separate `COUNTRY_PROFILES` table; without the
+// fallback this always read `false` for a real country with a real,
+// cited `militaryExpenditurePctGDP`.
+test('regionHasTrackedMilitaryCapability also recognizes a country whose entry lives in COUNTRY_PROFILES, not just COUNTRIES', () => {
+  const countryPacks = require('../server/countryPacks.js');
+  assert.equal(countryPacks.countryFor('brazil'), null, 'brazil is not in the COUNTRIES table');
+  assert.ok(countryPacks.countryProfileFor('brazil'), 'brazil IS in the real COUNTRY_PROFILES table');
+
+  const w = world();
+  const migration = require('../server/migration.js');
+  const region = migration.generateRegion(w, { name: 'Brazil Test Region', countryKey: 'brazil' });
+  const city = { id: nextId++, region_id: region.id };
+  w.cities.push(city);
+  const property = { id: nextId++, city_id: city.id };
+  w.properties.push(property);
+  assert.equal(weapons.regionHasTrackedMilitaryCapability(w, property.id), true);
+});
+
 test('availableAt refuses the switch everywhere, and gates machine_gun on a government-building in a militarily tracked region', () => {
   const w = world();
   assert.equal(weapons.availableAt(w, 1, weapons.SWITCH_ITEM), false, 'never a discovery location, by direct instruction');

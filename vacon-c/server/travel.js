@@ -174,6 +174,23 @@ function beginJourney(worldState, leaderEntityId, options = {}) {
     if (kmPerDay <= 0) {
       throw new Error(`beginJourney: this real ${vehicleType} is too damaged to move at all.`);
     }
+    // Task #112 -- a boat needs real navigable water at BOTH ends, not
+    // just a held vehicle. A narrower, different real question from
+    // the already-declined river-adjacency PROPERTY-VALUE mechanic
+    // (task #82): this gates whether the journey can happen at all,
+    // never what a nearby home is worth. Checked here, before the
+    // origin/destination cities are even resolved below, the same
+    // early-refusal shape every other vehicle check in this block
+    // already takes.
+    if (vehicleType === 'boat') {
+      const originCityId = cityOf(worldState, leaderEntityId);
+      if (!vehicles.waterAccessIn(worldState, originCityId)) {
+        throw new Error('beginJourney: this real city has no river, lake or port-terminal landmark -- there is no navigable water here to launch a boat from.');
+      }
+      if (!vehicles.waterAccessIn(worldState, Number(destinationCityId))) {
+        throw new Error('beginJourney: the destination city has no river, lake or port-terminal landmark -- there is no navigable water there for a boat to land.');
+      }
+    }
     // Task #109 -- a real electric/autonomous vehicle needs real grid
     // power, never a fuel item, and is refused honestly rather than
     // silently drawing fuel it does not use (`vehicles.isStalled`

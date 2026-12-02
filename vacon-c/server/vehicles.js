@@ -138,7 +138,22 @@ const heistTools = require('./heistTools.js');
 const crime = require('./crime.js');
 const { seededDraw } = require('./seeded.js');
 
-const VEHICLE_TYPES = ['car', 'motorcycle', 'scooter', 'electric_car', 'autonomous_car'];
+const VEHICLE_TYPES = ['car', 'motorcycle', 'scooter', 'electric_car', 'autonomous_car', 'boat'];
+
+// Task #112: a real, producible watercraft — same §28 `transport`
+// category and the same Tier-3/`mechanic`/`Technology` gate
+// `car`/`motorcycle`/`scooter` already use (see `salvage.js`'s own
+// `PRODUCTS`/`RECIPES` entries), never electric/remnant-only like
+// `ELECTRIC_VEHICLE_TYPES` — an ordinary hull and outboard motor are
+// exactly the kind of thing `salvage.js`'s materials-and-Tier model
+// already reproduces for the other three. Gated on real water access
+// at both ends of a journey (`waterAccessIn` below), a narrower,
+// different real question than the already-DECLINED river-adjacency
+// PROPERTY-VALUE mechanic (task #82's own "needs its own scoping
+// round") — this is travel eligibility, not what a home nearby is
+// worth, reusing the identical real landmark fact for a different
+// real consumer rather than reopening that decline.
+const WATER_LANDMARK_CATEGORIES = ['river', 'lake', 'port-terminal'];
 
 // Task #109, by direct backlog instruction: "stalled electric/
 // autonomous vehicles after the grid goes down (new mission source)."
@@ -200,6 +215,20 @@ function isStalled(worldState, entityId, vehicleType) {
   return gridAvailableIn(worldState, cityOf(worldState, entityId)) === false;
 }
 
+// Does this real city have a real, already-placed landmark that puts
+// it on navigable water? `landmarks.js`'s own `river`/`lake`/
+// `port-terminal` `KEY_BUILDING_TYPES` entries, read directly off
+// `worldState.properties` the same way `justice.js#answerByGroup`'s
+// prison lookup and `roguePolice.js`'s government-building lookup
+// already read a city's own landmarks — never a second city-water
+// flag invented here.
+function waterAccessIn(worldState, cityId) {
+  if (cityId == null) return false;
+  return (worldState.properties || []).some(
+    (p) => p.city_id === cityId && WATER_LANDMARK_CATEGORIES.includes(p.landmark_category),
+  );
+}
+
 //: The real item a vehicle actually burns. **Checked directly, not
 //: assumed**: `items.TRADE_CATEGORIES` (the real §28 item-category
 //: list) has no `fuel` entry — only `items.RESOURCE_TYPES` (the
@@ -231,6 +260,9 @@ const KM_PER_DAY_BY_TYPE = {
   // (`isStalled`), not the pace.
   electric_car: 400,
   autonomous_car: 400,
+  // Flagged interpretive like the rest of this table: ~20mph (a modest
+  // real outboard cruising speed) x 8hr -- 257km, rounded.
+  boat: 250,
 };
 
 //: Three real, commonly documented LEGACY vehicle-theft methods —
@@ -457,10 +489,12 @@ module.exports = {
   WEAR_PER_TRAVEL_DAY,
   DRIVING_MODULATOR_FLOOR,
   DRIVING_MODULATOR_SPAN,
+  WATER_LANDMARK_CATEGORIES,
   registerFuelItem,
   registerElectricVehicleItems,
   gridAvailableIn,
   isStalled,
+  waterAccessIn,
   drivingModulatorFor,
   kmPerDayFor,
   currentHolderOf,

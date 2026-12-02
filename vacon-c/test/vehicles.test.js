@@ -347,3 +347,63 @@ test('registerElectricVehicleItems is idempotent and registers both under the re
   assert.ok(freshWorld.barterItems.every((i) => i.category === 'transport'));
   assert.ok(freshWorld.barterItems.every((i) => i.origin === 'remnant'));
 });
+
+// ---------------------------------------------------------------------
+// Task #112: boat -- a real, producible watercraft, gated on real
+// water-landmark presence rather than remnant-only like the electric
+// pair above.
+// ---------------------------------------------------------------------
+
+test('boat is a real, producible vehicle -- craftable via salvage.make from scrap_metal + rubber only, no glass or wire', () => {
+  const owner = mechanic();
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'scrap_metal', quantity: 10, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'rubber', quantity: 2, tick: 0 });
+  salvage.make(w, owner.id, 'boat');
+  assert.ok(inventory.quantityOf(w, owner.id, 'boat') >= 1);
+});
+
+test('kmPerDayFor(\'boat\') is a real, cited pace, scaled by condition exactly like the other three producible types', () => {
+  const owner = person(); // average (50) Driving -- the unmodified rated pace
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'boat', quantity: 1, condition: 100, tick: 0 });
+  assert.equal(vehicles.kmPerDayFor(w, owner.id, 'boat'), 250);
+  inventory.findHolding(w, owner.id, 'boat').condition = 50;
+  assert.equal(vehicles.kmPerDayFor(w, owner.id, 'boat'), 125);
+});
+
+test('restoreVehicle repairs a boat from real HALF materials, the same mechanic-gated path as the other three', () => {
+  const owner = mechanic();
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'boat', quantity: 1, condition: 40, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'scrap_metal', quantity: 5, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'rubber', quantity: 1, tick: 0 });
+  const result = vehicles.restoreVehicle(w, owner.id, 'boat');
+  assert.equal(result.restored, true);
+  assert.deepEqual(result.consumed, { scrap_metal: 5, rubber: 1 });
+});
+
+test('waterAccessIn: false for a city with no river/lake/port-terminal landmark, true once one real one is placed', () => {
+  const freshWorld = { properties: [] };
+  assert.equal(vehicles.waterAccessIn(freshWorld, 1), false);
+  freshWorld.properties.push({ id: 1, city_id: 1, landmark_category: 'historical_site' });
+  assert.equal(vehicles.waterAccessIn(freshWorld, 1), false);
+  freshWorld.properties.push({ id: 2, city_id: 1, landmark_category: 'river' });
+  assert.equal(vehicles.waterAccessIn(freshWorld, 1), true);
+  assert.equal(vehicles.waterAccessIn(freshWorld, 2), false);
+});
+
+test('waterAccessIn: lake and port-terminal are real water-access categories too, not just river', () => {
+  assert.equal(
+    vehicles.waterAccessIn({ properties: [{ id: 1, city_id: 5, landmark_category: 'lake' }] }, 5),
+    true,
+  );
+  assert.equal(
+    vehicles.waterAccessIn({ properties: [{ id: 1, city_id: 5, landmark_category: 'port-terminal' }] }, 5),
+    true,
+  );
+});
+
+test('waterAccessIn: null cityId is always false, never a crash', () => {
+  assert.equal(vehicles.waterAccessIn({ properties: [] }, null), false);
+});
