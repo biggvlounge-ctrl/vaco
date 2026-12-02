@@ -13030,3 +13030,87 @@ are present under their real names and real categories, and
 `describePack`'s own output is asserted to split cleanly into
 RETAIL_CATEGORIES-vs-not, with `mall`/`train-station` confirmed off
 the missing list as a regression guard.
+
+**A two-hundred-and-twentieth, closing task #120 — "direct-reuse
+mission-variety batch 2 (community structure/territory/diplomacy/
+policing/betting)... a real local law-making mechanic" — and it split
+the same way batch 1 did: most of the five routed to a verb that was
+already real; one did not, and got one.**
+
+Checked each of the five against the real engine first, the same
+discipline `missionVariety.js`'s own header already names for batch 1
+and for business/drug/extortion:
+
+- **Community structure needed no new verb at all.**
+  `subGovernment.assignSubLeaders` turned out to be a BATCH
+  convenience over the IDENTICAL real primitive `assign-role` already
+  calls (`leadership.assignRole`), not a second command path — so
+  `offerCommunityStructureMission` names a real, currently-uncovered
+  sub-leader slot in the citizen's own LED, non-gang organization
+  (`subGovernment.requiredSubLeadersFor` above `currentSubLeadersOf`'s
+  count) and points at `assign-role`, which already exists.
+- **Territory** reuses `control.viableTargetsFor`, scale `'community'`
+  — the identical real mechanism `offerExpansionMission` (task #124)
+  already uses for scale `'property'` in a NEW city — restricted here
+  to the organization's OWN home city instead, the real difference
+  between growing dominance where a tribe already has a foothold
+  (tasks #48/#49) and reaching a city it does not.
+- **Diplomacy** reuses `call-meeting`, purpose `'negotiate'` — the one
+  purpose in `meetings.js`'s own `PURPOSES` table whose outcome
+  depends on real existing history (`contested: true`). The real
+  opportunity named is the resident of the citizen's own community they
+  have the HIGHEST real `relationships.conflict` against — the
+  identical field `crime.js`'s own escalation mechanism already reads
+  and moves — never a mission about a relationship with no real
+  friction.
+- **Betting** reuses `place-street-bet`
+  (`loanSharking.placeStreetBet`) — names a real bookie (a real gang
+  member whose real tier, `membership.gangTierFor`'s own live-trait
+  computation, lands on `'soldier'` or `'associate'`, checked per
+  candidate inside a try/catch around `operatorGangFor` rather than a
+  second, looser tier re-derivation) and two other real residents to
+  bet on.
+- **Policing did need a real new verb.** `policing.investigate`'s own
+  header already named this gap directly — "Exported so a scenario or
+  a player action can close one directly" — and `grep -rn
+  "policing\." server/actions.js` returned nothing. `investigate-
+  incident` (new, `engine.investigateIncident`) is that player action,
+  gated on the actor holding a real, active officer post
+  (`employmentRecords.position === 'officer'`, the identical real
+  vocabulary `roguePolice.js#localOfficersOf` already reads for "a real
+  officer... in this specific community") — never a looser gate that
+  would let anybody investigate a case. `offerPolicingMission` names a
+  real, genuinely uninvestigated incident in the citizen's own
+  community for exactly that real officer.
+
+**The "real local law-making mechanic" is the same shape as policing's
+gap, one level up: the automatic mechanism was already real, and only
+the player's own hand on it was missing.** `politics.enactLaw`/
+`repealLaw` have been real since the seventh standing rule's own
+legislation pass — `runLegislation`'s own tick-driven draw already
+calls them, city-scoped, every real `LEGISLATION_INTERVAL_TICKS` — but
+nothing let a human leader holding a real government seat act on their
+own authority directly. `enact-law`/`repeal-law` (new, leader-only —
+a citizen holds no government seat to legislate from) are that hand,
+and both gates are the IDENTICAL real jurisdiction check
+`runLegislation` itself already applies through `politics
+.scopeCitiesOf`, never a wider one just because a person rather than a
+draw is asking: the actor must actually lead the named real government
+organization (`organizations.leader_id`), and a law naming a real city
+must be a city that government's own real scope actually covers — a
+law with no named city requires a real civilization-scoped government,
+the same rule the automatic draw already follows for a world-wide law.
+`repeal-law` reads the SAME jurisdiction off the law's own stored
+`jurisdiction_city_id`, since the schema's `laws` row carries no
+government-of-origin column to check against instead.
+
+9 new tests across `test/missionVariety.test.js` (the five new
+`offer*Mission` functions, mostly reusing `test/missionVariety.test
+.js`'s own established isolated-world / `engine.WorldState` fixture
+conventions) and `test/actions.test.js` (the three new verbs, live-
+verified end to end through the real `engine.dispatchAction`, the same
+"live-verified through the real dispatcher, not just the module"
+discipline the forty-eighth standing rule already established) — plus
+the three new real verb names added to that file's own hardcoded
+`REQUIRED_VERBS` drift-prevention list, the honest consequence of three
+genuinely new verbs rather than drift.

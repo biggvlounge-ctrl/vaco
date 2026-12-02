@@ -60,6 +60,8 @@ const drugTrade = require('./drugTrade.js');
 const property = require('./property.js');
 const knowledge = require('./knowledge.js');
 const occupations = require('./occupations.js');
+const subGovernment = require('./subGovernment.js');
+const loanSharking = require('./loanSharking.js');
 
 const MISSION_RECRUIT_REWARD = 40;
 const MISSION_ALLIANCE_REWARD = 40;
@@ -75,6 +77,11 @@ const MISSION_DRUG_REWARD = 40;
 const MISSION_RAILWAY_REWARD = 40;
 const MISSION_ENCOUNTER_REWARD = 40;
 const MISSION_STALLED_VEHICLE_REWARD = 40;
+const MISSION_TERRITORY_REWARD = 40;
+const MISSION_DIPLOMACY_REWARD = 40;
+const MISSION_BETTING_REWARD = 40;
+const MISSION_COMMUNITY_STRUCTURE_REWARD = 40;
+const MISSION_POLICING_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -806,6 +813,263 @@ function offerEncounterMission(worldState, npcId, options = {}) {
   };
 }
 
+// **Task #120, "batch 2": community structure/territory/diplomacy/
+// policing/betting.** Checked each one against the real engine first,
+// the same discipline this file's own header already names for batch
+// 1 — and the result split the same way that round did: four of the
+// five route to a verb that was ALREADY real and player-facing
+// (`assign-role`, `attempt-takeover`, `call-meeting`, `place-street-
+// bet`); the fifth (policing) pointed at a real mechanism,
+// `policing.investigate`, with no player verb at all — its own header
+// says so directly ("Exported so a scenario or a player action can
+// close one directly") — so that verb (`investigate-incident`) is
+// built here, the same shape task #128-130 already used for business/
+// drug/extortion.
+//
+//   - community structure → `assign-role` (real, already wired to
+//     `leadership.assignRole` — `subGovernment.assignSubLeaders` is a
+//     BATCH convenience over the identical primitive, never a second
+//     command path)
+//   - territory       → `attempt-takeover`, scale `'community'`
+//   - diplomacy        → `call-meeting`, purpose `'negotiate'`
+//   - policing         → `investigate-incident` (new, below)
+//   - betting          → `place-street-bet`
+
+// Real territorial expansion — `control.viableTargetsFor`, scale
+// `'community'`, restricted to the organization's OWN home city
+// (homeCityIds, read the identical way `offerExpansionMission` already
+// derives them) rather than a new one — the real difference between
+// this and expansion: growing dominance where the organization
+// already has a foothold (tasks #48/#49) instead of reaching a city
+// it does not.
+function offerTerritoryMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerTerritoryMission: no NPC ${npcId}`);
+
+  const organizationId = ownOrganizationIdOf(worldState, npcId);
+  if (organizationId == null) return null;
+  const tribeId = ownFamilyIdOf(worldState, npcId);
+  if (tribeId == null) return null;
+
+  const homeProperties = (worldState.properties || [])
+    .filter((p) => p.operating_organization_id === organizationId);
+  if (homeProperties.length === 0) return null;
+
+  const homeCommunity = (worldState.communities || [])
+    .find((c) => c.id === homeProperties[0].community_id);
+  if (!homeCommunity) return null;
+
+  const tick = options.tick ?? worldState.tick ?? 0;
+  const targets = control.viableTargetsFor(worldState, { tribeId, cityId: homeCommunity.city_id, tick })
+    .filter((t) => t.scale === 'community' && t.locationId !== homeCommunity.id);
+  if (targets.length === 0) return null;
+  const [best] = targets;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, best.locationId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Extend your own organization's real territorial hold into community `
+      + `${best.locationId} — a real, viable takeover target in your own city`,
+    reward: options.reward ?? MISSION_TERRITORY_REWARD,
+  });
+  return {
+    mission, communityId: best.locationId, finalSuccessProbability: best.finalSuccessProbability,
+  };
+}
+
+// Real diplomacy — `negotiate` is `meetings.js`'s own one purpose
+// whose outcome genuinely depends on real existing history
+// (`PURPOSES.negotiate.contested`), so the real opportunity this names
+// is the resident of the citizen's own community they have the most
+// real tension with — the highest real `relationships.conflict`
+// involving them, the identical field `crime.js`'s own escalation
+// mechanism reads and moves. Never zero or negative: a relationship
+// with no real friction is not a diplomacy opportunity.
+function offerDiplomacyMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerDiplomacyMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const residentIds = new Set(
+    (worldState.npcs || [])
+      .filter((n) => n.communityId === npc.communityId && n.id !== npcId && n.status !== 'deceased')
+      .map((n) => n.id),
+  );
+
+  let worst = null;
+  for (const rel of worldState.relationships || []) {
+    let otherId = null;
+    if (rel.entity_a_id === npcId && residentIds.has(rel.entity_b_id)) otherId = rel.entity_b_id;
+    else if (rel.entity_b_id === npcId && residentIds.has(rel.entity_a_id)) otherId = rel.entity_a_id;
+    if (otherId == null) continue;
+    const conflict = Number(rel.conflict) || 0;
+    if (conflict > 0 && (worst === null || conflict > worst.conflict)) {
+      worst = { otherId, conflict };
+    }
+  }
+  if (!worst) return null;
+  const other = (worldState.npcs || []).find((n) => n.id === worst.otherId);
+  if (!other) return null;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Negotiate with ${other.name ?? `entity ${other.id}`} — call a meeting with `
+      + `them, purpose negotiate; real tension between you (conflict ${worst.conflict})`,
+    reward: options.reward ?? MISSION_DIPLOMACY_REWARD,
+  });
+  return { mission, otherEntityId: other.id, conflict: worst.conflict };
+}
+
+// Real street betting — names a real bookie (a real gang soldier or
+// associate, `loanSharking.operatorGangFor`'s own real tier check,
+// read per-candidate inside a try/catch for the same reason
+// `subGovernment.assignSubLeaders` tries each subordinate rather than
+// re-deriving the gate a second, looser way) and two other real
+// residents to bet on — `placeStreetBet`'s own `contest.rateEntity`
+// rates any real NPC, so no new selection criterion is invented here,
+// only two real, different people. Requires the citizen to actually
+// hold positive real savings, the one real precondition a stake of
+// any size needs.
+function offerBettingMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerBettingMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const finances = economy.getLatestFinances(worldState, npcId);
+  const savings = Number(finances?.savings ?? 0);
+  if (!(savings > 0)) return null;
+
+  const residents = (worldState.npcs || [])
+    .filter((n) => n.communityId === npc.communityId && n.id !== npcId && n.status !== 'deceased');
+
+  let bookie = null;
+  for (const resident of residents) {
+    try {
+      loanSharking.operatorGangFor(worldState, resident.id);
+      bookie = resident;
+      break;
+    } catch {
+      // Not a real bookie — the identical real tier check
+      // `placeStreetBet` itself would refuse on, read here rather
+      // than duplicated.
+    }
+  }
+  if (!bookie) return null;
+
+  const contestants = residents.filter((n) => n.id !== bookie.id);
+  if (contestants.length < 2) return null;
+  const [contestantA, contestantB] = contestants;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Place a real bet with ${bookie.name ?? `entity ${bookie.id}`}, a real street `
+      + `bookie, on ${contestantA.name ?? `entity ${contestantA.id}`} against `
+      + `${contestantB.name ?? `entity ${contestantB.id}`}`,
+    reward: options.reward ?? MISSION_BETTING_REWARD,
+  });
+  return {
+    mission, bookieEntityId: bookie.id, contestantIds: [contestantA.id, contestantB.id], savings,
+  };
+}
+
+// Real community/sub-government structure — `assign-role` is already
+// a real, player-facing verb (`leadership.assignRole`); this names a
+// real UNCOVERED sub-leader slot in the citizen's own LED organization
+// (`subGovernment.requiredSubLeadersFor` above `currentSubLeadersOf`'s
+// count) and a real ordinary member not already holding one. A gang
+// organization is excluded outright — `assignRole` itself refuses one
+// ("role_in_org is computed... and would be overwritten immediately"),
+// so offering this mission for a gang would be a mission the real verb
+// could never actually honour.
+function offerCommunityStructureMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerCommunityStructureMission: no NPC ${npcId}`);
+
+  const ledOrg = (worldState.organizations || []).find((o) => o.leader_id === npcId);
+  if (!ledOrg) return null;
+  if (membership.isGang(ledOrg)) return null;
+
+  const required = subGovernment.requiredSubLeadersFor(worldState, ledOrg.id);
+  if (required <= 0) return null;
+  const covered = new Set(subGovernment.currentSubLeadersOf(worldState, ledOrg.id));
+  if (covered.size >= required) return null;
+
+  const candidate = membership.membersOf(worldState, ledOrg.id)
+    .find((n) => n.id !== npcId && n.status !== 'deceased' && !covered.has(n.id));
+  if (!candidate) return null;
+
+  const [role] = subGovernment.subLeaderRolesFor(ledOrg);
+  if (!role) return null;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Assign ${candidate.name ?? `entity ${candidate.id}`} as ${role} in your own `
+      + `organization ${ledOrg.id} — a real, currently uncovered sub-leader slot`,
+    reward: options.reward ?? MISSION_COMMUNITY_STRUCTURE_REWARD,
+  });
+  return {
+    mission, organizationId: ledOrg.id, subordinateEntityId: candidate.id, role,
+  };
+}
+
+// Real policing — `policing.investigate`'s own header already says
+// this was "exported so a scenario OR A PLAYER ACTION can close one
+// directly"; `investigate-incident` (new verb, `server/actions.js`)
+// is that player action, and this names a real, genuinely
+// uninvestigated crime incident in the citizen's own community.
+// Requires the citizen to actually BE a real, employed officer —
+// `employmentRecords.position === 'officer'`, the identical real
+// vocabulary `roguePolice.js#localOfficersOf` already reads — because
+// "go investigate a crime" for someone with no real law-enforcement
+// post would be a mission the new verb's own gate would then refuse.
+function offerPolicingMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerPolicingMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const isOfficer = (worldState.employmentRecords || [])
+    .some((r) => r.status === 'active' && r.position === 'officer' && r.entity_id === npcId);
+  if (!isOfficer) return null;
+
+  const incident = (worldState.crimeIncidents || []).find(
+    (i) => i.community_id === npc.communityId
+      && (i.investigated_tick === null || i.investigated_tick === undefined),
+  );
+  if (!incident) return null;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Investigate real crime incident ${incident.id} in your own community — `
+      + 'you are a real, employed officer here',
+    reward: options.reward ?? MISSION_POLICING_REWARD,
+  });
+  return { mission, incidentId: incident.id };
+}
+
 module.exports = {
   MISSION_RECRUIT_REWARD,
   MISSION_ALLIANCE_REWARD,
@@ -821,6 +1085,11 @@ module.exports = {
   MISSION_RAILWAY_REWARD,
   MISSION_ENCOUNTER_REWARD,
   MISSION_STALLED_VEHICLE_REWARD,
+  MISSION_TERRITORY_REWARD,
+  MISSION_DIPLOMACY_REWARD,
+  MISSION_BETTING_REWARD,
+  MISSION_COMMUNITY_STRUCTURE_REWARD,
+  MISSION_POLICING_REWARD,
   offerRecruitMission,
   offerAllianceMission,
   offerSpyMission,
@@ -834,4 +1103,9 @@ module.exports = {
   offerDrugMission,
   offerRailwayMission,
   offerEncounterMission,
+  offerTerritoryMission,
+  offerDiplomacyMission,
+  offerBettingMission,
+  offerCommunityStructureMission,
+  offerPolicingMission,
 };

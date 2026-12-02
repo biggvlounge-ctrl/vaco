@@ -3343,3 +3343,17 @@ rail service), the St. Louis Galleria (Richmond Heights, a new area)
 and St. Louis Premium Outlets (Chesterfield) as two more `mall` rows.
 2 new tests in `test/landmark-packs.test.js`. See CLAUDE.md's
 two-hundred-and-nineteenth standing rule.
+
+### Mission-variety batch 2 + real local law-making (closes task #120)
+Four of the five new mission types (community structure, territory,
+diplomacy, betting) route to a verb that was already real
+(`assign-role`, `attempt-takeover`, `call-meeting`,
+`place-street-bet`); policing needed a real new verb,
+`investigate-incident`, since `policing.investigate`'s own header
+already said it was waiting for exactly this. Two new leader-only
+verbs, `enact-law`/`repeal-law`, are the real "local law-making
+mechanic" -- the same real jurisdiction check `runLegislation`'s own
+automatic tick-driven draw already applies, now reachable by a human
+leader holding the real seat. 9 new tests across
+`test/missionVariety.test.js` and `test/actions.test.js`. See
+CLAUDE.md's two-hundred-and-twentieth standing rule.

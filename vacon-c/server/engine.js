@@ -118,6 +118,7 @@ const ecosystemLinks = require('./ecosystemLinks.js');
 const behavior = require('./behavior.js');
 const actions = require('./actions.js');
 const politics = require('./politics.js');
+const policing = require('./policing.js');
 const media = require('./media.js');
 const objectives = require('./objectives.js');
 
@@ -950,6 +951,90 @@ function demandTribute(actorId, options = {}) {
   return extortion.demandTribute(WorldState, { ...options, factionOrganizationId: factionOrg.id });
 }
 
+// Task #120: the real player-facing half of `policing.js`'s own
+// mechanism. `policing.investigate`'s own header already says it was
+// "exported so a scenario or a player action can close one directly"
+// -- this is that player action, finally built. No caller-supplied
+// investigator id is trusted beyond the actor; the actor must actually
+// hold a real, active officer post (`employmentRecords.position ===
+// 'officer'`), the identical real vocabulary `roguePolice.js
+// #localOfficersOf` already reads for "a real officer, employed... in
+// this specific community" -- never a looser gate that would let
+// anybody "investigate" a case.
+function investigateIncident(actorId, options = {}) {
+  const incident = (WorldState.crimeIncidents || [])
+    .find((i) => i.id === Number(options.incidentId));
+  if (!incident) throw new Error(`investigateIncident: no real crime incident ${options.incidentId}.`);
+
+  const isOfficer = (WorldState.employmentRecords || []).some(
+    (r) => r.status === 'active' && r.position === 'officer' && r.entity_id === actorId,
+  );
+  if (!isOfficer) {
+    throw new Error(`investigateIncident: entity ${actorId} holds no real, active officer post.`);
+  }
+
+  return policing.investigate(WorldState, { incidentId: incident.id, tick: options.tick });
+}
+
+// Task #120's own "real local law-making mechanic." `politics.
+// enactLaw`/`repealLaw` have been real since the seventh standing
+// rule's own legislation pass, but only `runLegislation`'s own
+// tick-driven draw has ever called them -- a government's human
+// leader could not act on their own seat at all. Both gates below are
+// the identical real jurisdiction check `runLegislation` itself
+// already applies through `scopeCitiesOf` (never a WIDER one just
+// because a person, not a draw, is asking): the actor must actually
+// LEAD the named real government organization, and a law naming a
+// real city must be a city that government's own real scope covers.
+function realGovernmentLedBy(actorId, governmentOrganizationId) {
+  const government = politics.getGovernment(WorldState, Number(governmentOrganizationId));
+  if (!government) {
+    throw new Error(`enactLocalLaw: ${governmentOrganizationId} is not a real government organization.`);
+  }
+  const organization = (WorldState.organizations || [])
+    .find((o) => o.id === government.organization_id);
+  if (!organization || organization.leader_id !== actorId) {
+    throw new Error(`enactLocalLaw: entity ${actorId} does not lead government ${government.organization_id}.`);
+  }
+  return government;
+}
+
+function assertJurisdiction(government, jurisdictionCityId) {
+  if (jurisdictionCityId == null) {
+    if (government.scope_type != null && government.scope_type !== 'civilization') {
+      throw new Error(
+        'enactLocalLaw: this government\'s own real jurisdiction does not cover the whole '
+        + 'world -- a world-wide law needs a real civilization-scoped government.',
+      );
+    }
+    return;
+  }
+  const scopeCityIds = new Set(politics.scopeCitiesOf(WorldState, government).map((c) => c.id));
+  if (!scopeCityIds.has(Number(jurisdictionCityId))) {
+    throw new Error(
+      `enactLocalLaw: city ${jurisdictionCityId} is outside this government's own real jurisdiction.`,
+    );
+  }
+}
+
+function enactLocalLaw(actorId, options = {}) {
+  const government = realGovernmentLedBy(actorId, options.governmentOrganizationId);
+  assertJurisdiction(government, options.jurisdictionCityId ?? null);
+  return politics.enactLaw(WorldState, {
+    ...options,
+    jurisdictionCityId: options.jurisdictionCityId ?? null,
+    governmentOrganizationId: government.organization_id,
+  });
+}
+
+function repealLocalLaw(actorId, options = {}) {
+  const government = realGovernmentLedBy(actorId, options.governmentOrganizationId);
+  const law = (WorldState.laws || []).find((l) => l.id === Number(options.lawId));
+  if (!law) throw new Error(`repealLocalLaw: no real law ${options.lawId}.`);
+  assertJurisdiction(government, law.jurisdiction_city_id);
+  return politics.repealLaw(WorldState, { lawId: law.id });
+}
+
 function disposeOfCapture(capturedByEntityId, captureId, options = {}) {
   const record = disposition.capturesOf(WorldState, { capturedByEntityId })
     .find((c) => c.id === Number(captureId));
@@ -1439,6 +1524,9 @@ const ACTION_VERBS = {
   captureEntity: (...args) => captureEntity(...args),
   disposeOfCapture: (...args) => disposeOfCapture(...args),
   demandTribute: (...args) => demandTribute(...args),
+  investigateIncident: (...args) => investigateIncident(...args),
+  enactLocalLaw: (...args) => enactLocalLaw(...args),
+  repealLocalLaw: (...args) => repealLocalLaw(...args),
   foundBusiness: (...args) => foundBusiness(...args),
   produceMarijuana: (...args) => produceMarijuana(...args),
   convertCrack: (...args) => convertCrack(...args),

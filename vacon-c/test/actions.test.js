@@ -36,6 +36,7 @@ const inventory = require('../server/inventory.js');
 const economy = require('../server/economy.js');
 const membership = require('../server/membership.js');
 const worldStore = require('../server/worldStore.js');
+const politics = require('../server/politics.js');
 
 function citizen({ savings = 100 } = {}) {
   const npc = engine.generateNPC();
@@ -79,9 +80,9 @@ test('every verb an action names is one the engine actually supplies', () => {
   assert.deepEqual(
     actions.REQUIRED_VERBS,
     ['acceptMission', 'addScheduleEvent', 'applyHold', 'applyRecommendedSplit', 'askAround', 'assembleParty', 'assessTakeover', 'assessThreat', 'assignPartyRole', 'assignRole', 'attemptHeist', 'attemptTakeover',
-      'beginJourney', 'breakCamp', 'breakDownItem', 'broadcastMessage', 'buildBarricade', 'buildHome', 'callBluff', 'canHarvest', 'canMakeThing', 'captureEntity', 'consultBeforeHeist', 'convertCrack', 'dealDrugs', 'demandTribute', 'designateStashHouse', 'directMission', 'disposeOfCapture', 'drawPlay', 'establishCamp', 'findOrCreateContact', 'foundBusiness', 'guessFugitiveLocation', 'guessFugitiveLocationWithParty', 'guessMissingRelationLocation', 'guessMissingRelationLocationWithParty', 'harvest', 'holdMeeting',
-      'attemptInsideJob', 'collectDebt', 'enforceCollection', 'importSubstance', 'intimidate', 'investInTarget', 'issueLoan', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
-      'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
+      'beginJourney', 'breakCamp', 'breakDownItem', 'broadcastMessage', 'buildBarricade', 'buildHome', 'callBluff', 'canHarvest', 'canMakeThing', 'captureEntity', 'consultBeforeHeist', 'convertCrack', 'dealDrugs', 'demandTribute', 'designateStashHouse', 'directMission', 'disposeOfCapture', 'drawPlay', 'enactLocalLaw', 'establishCamp', 'findOrCreateContact', 'foundBusiness', 'guessFugitiveLocation', 'guessFugitiveLocationWithParty', 'guessMissingRelationLocation', 'guessMissingRelationLocationWithParty', 'harvest', 'holdMeeting',
+      'attemptInsideJob', 'collectDebt', 'enforceCollection', 'importSubstance', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
+      'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation'].sort(),
   );
 });
@@ -168,6 +169,121 @@ test('assign-role reaches leadership.js#assignRole through the real dispatcher, 
   assert.equal(
     membership.findMembership(engine.WorldState, worker.id, org.id).role_in_org, 'security',
   );
+});
+
+// Task #120: the real new verbs.
+
+test('investigate-incident reaches policing.js#investigate through the real dispatcher, for a real officer only', () => {
+  const officer = engine.generateNPC();
+  const community = engine.generateCommunity({ cityId: engine.generateCity({ name: 'Incident City' }).id });
+  officer.communityId = community.id;
+  const gov = engine.generateOrganization({ type: 'government' });
+  economy.hireEntity(engine.WorldState, {
+    entityId: officer.id, employerOrganizationId: gov.id, wage: 20, position: 'officer', tick: engine.WorldState.tick,
+  });
+  const incident = {
+    id: engine.WorldState.crimeIncidents.length + 1000, community_id: community.id,
+    perpetrator_entity_id: null, victim_entity_id: null, tick: engine.WorldState.tick,
+    investigated_tick: null, cleared: null,
+  };
+  engine.WorldState.crimeIncidents.push(incident);
+  const player = engine.generatePlayer({ linkedEntityId: officer.id });
+
+  const out = engine.dispatchAction(player.id, { action: 'investigate-incident', incidentId: incident.id });
+  assert.equal(out.result.incident.id, incident.id);
+  assert.equal(out.result.incident.investigated_tick, engine.WorldState.tick);
+});
+
+test('investigate-incident is refused through the real dispatcher for an actor with no real, active officer post', () => {
+  const resident = engine.generateNPC();
+  const community = engine.generateCommunity({ cityId: engine.generateCity({ name: 'No-Officer City' }).id });
+  resident.communityId = community.id;
+  const incident = {
+    id: engine.WorldState.crimeIncidents.length + 2000, community_id: community.id,
+    perpetrator_entity_id: null, victim_entity_id: null, tick: engine.WorldState.tick,
+    investigated_tick: null, cleared: null,
+  };
+  engine.WorldState.crimeIncidents.push(incident);
+  const player = engine.generatePlayer({ linkedEntityId: resident.id });
+
+  assert.throws(
+    () => engine.dispatchAction(player.id, { action: 'investigate-incident', incidentId: incident.id }),
+    /no real, active officer post/,
+  );
+});
+
+test('enact-law reaches politics.js#enactLaw through the real dispatcher, only for the leader of the real government, within its own real jurisdiction', () => {
+  const leaderNpc = engine.generateNPC();
+  const gov = engine.generateOrganization({ type: 'government', leaderId: leaderNpc.id });
+  const city = engine.generateCity({ name: 'Lawmaking City' });
+  politics.foundGovernment(engine.WorldState, {
+    organizationId: gov.id, systemType: 'democracy', scopeType: 'city', scopeId: city.id,
+  });
+  const player = engine.generatePlayer({ linkedEntityId: leaderNpc.id });
+  engine.promoteToLeader(player.id);
+
+  const out = engine.dispatchAction(player.id, {
+    action: 'enact-law', governmentOrganizationId: gov.id, category: 'property', jurisdictionCityId: city.id,
+  });
+  assert.equal(out.result.category, 'property');
+  assert.equal(out.result.jurisdiction_city_id, city.id);
+  assert.equal(out.result.status, 'active');
+});
+
+test('enact-law is refused through the real dispatcher for an actor who does not lead the named government', () => {
+  const leaderNpc = engine.generateNPC();
+  const outsider = engine.generateNPC();
+  const gov = engine.generateOrganization({ type: 'government', leaderId: leaderNpc.id });
+  politics.foundGovernment(engine.WorldState, { organizationId: gov.id, systemType: 'democracy' });
+  // `promoteToLeader` itself requires the actor to actually lead SOME
+  // real organization -- a different, real one, so the outsider is
+  // genuinely in leader mode but genuinely does not lead `gov`.
+  engine.generateOrganization({ type: 'business', leaderId: outsider.id });
+  const player = engine.generatePlayer({ linkedEntityId: outsider.id });
+  engine.promoteToLeader(player.id);
+
+  assert.throws(
+    () => engine.dispatchAction(player.id, {
+      action: 'enact-law', governmentOrganizationId: gov.id, category: 'property',
+    }),
+    /does not lead government/,
+  );
+});
+
+test('enact-law is refused through the real dispatcher for a city outside this government\'s own real jurisdiction', () => {
+  const leaderNpc = engine.generateNPC();
+  const gov = engine.generateOrganization({ type: 'government', leaderId: leaderNpc.id });
+  const ownCity = engine.generateCity({ name: 'Own City' });
+  const otherCity = engine.generateCity({ name: 'Other City' });
+  politics.foundGovernment(engine.WorldState, {
+    organizationId: gov.id, systemType: 'democracy', scopeType: 'city', scopeId: ownCity.id,
+  });
+  const player = engine.generatePlayer({ linkedEntityId: leaderNpc.id });
+  engine.promoteToLeader(player.id);
+
+  assert.throws(
+    () => engine.dispatchAction(player.id, {
+      action: 'enact-law', governmentOrganizationId: gov.id, category: 'property', jurisdictionCityId: otherCity.id,
+    }),
+    /outside this government's own real jurisdiction/,
+  );
+});
+
+test('repeal-law reaches politics.js#repealLaw through the real dispatcher, within the government\'s own real jurisdiction', () => {
+  const leaderNpc = engine.generateNPC();
+  const gov = engine.generateOrganization({ type: 'government', leaderId: leaderNpc.id });
+  const city = engine.generateCity({ name: 'Repeal City' });
+  politics.foundGovernment(engine.WorldState, {
+    organizationId: gov.id, systemType: 'democracy', scopeType: 'city', scopeId: city.id,
+  });
+  const law = politics.enactLaw(engine.WorldState, { jurisdictionCityId: city.id, category: 'trade' });
+  const player = engine.generatePlayer({ linkedEntityId: leaderNpc.id });
+  engine.promoteToLeader(player.id);
+
+  const out = engine.dispatchAction(player.id, {
+    action: 'repeal-law', governmentOrganizationId: gov.id, lawId: law.id,
+  });
+  assert.equal(out.result.status, 'repealed');
 });
 
 test('send-spy reaches espionage.js#sendSpy through the real dispatcher', () => {

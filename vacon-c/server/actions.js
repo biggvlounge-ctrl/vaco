@@ -591,6 +591,54 @@ const ACTIONS = {
     }),
   },
 
+  // Task #120. `policing.investigate`'s own header already names this
+  // exact gap: "Exported so a scenario or a player action can close
+  // one directly." No investigator id is taken from the body -- the
+  // actor must hold a real, active officer post themselves, the same
+  // gate `investigateIncident` re-checks against `employmentRecords`.
+  'investigate-incident': {
+    summary: 'Close a real, uninvestigated crime incident yourself -- you must hold a real, '
+      + 'active officer post.',
+    modes: ['citizen', 'leader'],
+    requires: ['incidentId'],
+    verbs: ['investigateIncident'],
+    run: (verbs, actorId, body) => verbs.investigateIncident(actorId, {
+      incidentId: Number(body.incidentId),
+    }),
+  },
+
+  // Task #120's "real local law-making mechanic." Leader-only -- a
+  // citizen holds no government seat to legislate from. Jurisdiction
+  // is optional and, if given, must be a real city inside this
+  // government's own real scope (`enactLocalLaw` re-checks via
+  // `politics.scopeCitiesOf`); omitted, the law is world-wide and
+  // requires a real civilization-scoped government, the identical
+  // rule `runLegislation`'s own tick-driven draw already follows.
+  'enact-law': {
+    summary: 'Enact a real law for your own government -- within its own real jurisdiction, '
+      + 'not the automatic tick-driven draw.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId', 'category'],
+    verbs: ['enactLocalLaw'],
+    run: (verbs, actorId, body) => verbs.enactLocalLaw(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      category: body.category,
+      description: body.description ?? null,
+      jurisdictionCityId: body.jurisdictionCityId != null ? Number(body.jurisdictionCityId) : null,
+    }),
+  },
+
+  'repeal-law': {
+    summary: 'Repeal a real, active law -- only within your own government\'s own real jurisdiction.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId', 'lawId'],
+    verbs: ['repealLocalLaw'],
+    run: (verbs, actorId, body) => verbs.repealLocalLaw(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      lawId: Number(body.lawId),
+    }),
+  },
+
   'apply-hold': {
     summary: 'Apply a real choke, knee-on-neck, or arm hold to a named opponent -- a live, '
       + 'round-by-round pressure bar (contest.resolveHold), not an instant result.',

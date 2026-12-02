@@ -24,6 +24,32 @@ const membership = require('../server/membership.js');
 const YEAR = 365;
 
 const SKILL_DEFINITIONS = engine.TRAIT_DEFINITIONS.filter((d) => d.family === 'skills');
+const FACTION_DEFINITIONS = engine.TRAIT_DEFINITIONS.filter((d) => d.family === 'faction');
+
+// A deterministic real gang `soldier` tier -- `membership.gangTierFor`
+// reads the live `faction` trait family (never the birth sheet) and
+// picks whichever of its four dimensions is the STRICT max; a fresh
+// NPC's random birth draw can land on any of the four, which is why
+// this is set explicitly rather than left to chance.
+function makeGangSoldier(worldState, npc, gangId) {
+  npc.createdTick = worldState.tick - Math.round(25 * YEAR);
+  worldState.entityOrganizationMemberships.push({
+    id: worldState.entityOrganizationMemberships.length + 1,
+    entity_id: npc.id, organization_id: gangId, status: 'active',
+  });
+  const set = (name, value) => {
+    const definition = FACTION_DEFINITIONS.find((d) => d.name === name);
+    worldState.entityTraits.push({
+      entity_id: npc.id, trait_id: definition.trait_id,
+      base_value: value, current_value: value, key_modifier: 0, temporary_modifier: 0,
+      permanent_modifier: 0, experience_modifier: 0, environmental_modifier: 0, relationship_modifier: 0,
+    });
+  };
+  set('Territorial Instinct', 90);
+  set('Ideological Alignment', 10);
+  set('Recruitment Draw', 10);
+  set('Defection Risk', 90);
+}
 
 // Real employment, the real Combat skill and Tier 2 (hunter's own real
 // requirement) -- the same standing-rule-9 discipline `produce.test
@@ -1003,4 +1029,280 @@ test('offerEncounterMission returns null for a citizen with no real community at
 
 test('offerEncounterMission throws for a nonexistent entity', () => {
   assert.throws(() => missionVariety.offerEncounterMission(engine.WorldState, 999999));
+});
+
+// ---------------------------------------------------------------------
+// Task #120 -- batch 2: community structure/territory/diplomacy/
+// policing/betting. See missionVariety.js's own header on this round:
+// four of the five route to a verb that was ALREADY real
+// (assign-role, attempt-takeover, call-meeting, place-street-bet);
+// policing needed a real new verb (investigate-incident), built and
+// tested in test/actions.test.js and test/engine.test.js, not here.
+// ---------------------------------------------------------------------
+
+// offerTerritoryMission -- an isolated world, for the identical reason
+// expansionWorld() above is isolated: this scans every real community
+// in the organization's own city, and `engine.WorldState` accumulates
+// communities across every test in this file.
+test('offerTerritoryMission points at a real, viable community within the organization\'s own home city', () => {
+  const w = expansionWorld();
+  expansionFounder(w, { npcId: 1, familyId: 900, organizationId: 500, tick: w.tick });
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100, name: 'Home City' });
+  expansionProperty(w, { id: 1000, communityId: 10, operatingOrganizationId: 500 });
+  // A second, real community in the SAME city, with no real residents
+  // at all -- trivially capturable, the identical "no holders, no
+  // operator" shape expansionProperty's own target already uses.
+  w.communities.push({ id: 11, city_id: 100 });
+  expansionProperty(w, { id: 2000, communityId: 11 });
+
+  const offer = missionVariety.offerTerritoryMission(w, 1);
+  assert.ok(offer, 'no territory mission was offered');
+  assert.equal(offer.communityId, 11, 'the real OTHER community in this city, not the home one');
+  assert.match(offer.mission.objective, /community 11/);
+  assert.ok(offer.finalSuccessProbability > 0);
+});
+
+test('offerTerritoryMission returns null when the organization has no real other community in its own city', () => {
+  const w = expansionWorld();
+  expansionFounder(w, { npcId: 1, familyId: 900, organizationId: 500, tick: w.tick });
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100, name: 'Home City' });
+  expansionProperty(w, { id: 1000, communityId: 10, operatingOrganizationId: 500 });
+
+  assert.equal(missionVariety.offerTerritoryMission(w, 1), null);
+});
+
+test('offerTerritoryMission returns null for a citizen with no real organization or no real family', () => {
+  const w = expansionWorld();
+  w.npcs.push({ id: 2, status: 'alive' });
+  assert.equal(missionVariety.offerTerritoryMission(w, 2), null);
+});
+
+test('offerTerritoryMission throws for a nonexistent entity', () => {
+  const w = expansionWorld();
+  assert.throws(() => missionVariety.offerTerritoryMission(w, 999999));
+});
+
+// offerDiplomacyMission
+test('offerDiplomacyMission names the real resident with the HIGHEST real conflict against the citizen', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69500;
+  engine.WorldState.communities.push({ id: 69500, city_id: 69960 });
+  landmark(engine.WorldState, 69500, 'shop', 69500);
+
+  const mildRival = engine.generateNPC({ name: 'Mild Rival' });
+  mildRival.communityId = 69500;
+  const bitterRival = engine.generateNPC({ name: 'Bitter Rival' });
+  bitterRival.communityId = 69500;
+
+  engine.WorldState.relationships.push(
+    { entity_a_id: citizen.id, entity_b_id: mildRival.id, conflict: 10 },
+    { entity_a_id: bitterRival.id, entity_b_id: citizen.id, conflict: 40 },
+  );
+
+  const offer = missionVariety.offerDiplomacyMission(engine.WorldState, citizen.id);
+  assert.ok(offer, 'no diplomacy mission was offered');
+  assert.equal(offer.otherEntityId, bitterRival.id, 'the real HIGHER-conflict resident must win');
+  assert.equal(offer.conflict, 40);
+  assert.match(offer.mission.objective, /Bitter Rival/);
+  assert.match(offer.mission.objective, /negotiate/);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_DIPLOMACY_REWARD);
+});
+
+test('offerDiplomacyMission returns null when no real relationship in this community carries any real conflict', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69501;
+  engine.WorldState.communities.push({ id: 69501, city_id: 69961 });
+  landmark(engine.WorldState, 69501, 'shop', 69501);
+
+  const neighbor = engine.generateNPC();
+  neighbor.communityId = 69501;
+  engine.WorldState.relationships.push({ entity_a_id: citizen.id, entity_b_id: neighbor.id, conflict: 0 });
+
+  assert.equal(missionVariety.offerDiplomacyMission(engine.WorldState, citizen.id), null);
+});
+
+test('offerDiplomacyMission returns null for a citizen with no real community at all', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = null;
+  assert.equal(missionVariety.offerDiplomacyMission(engine.WorldState, citizen.id), null);
+});
+
+test('offerDiplomacyMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerDiplomacyMission(engine.WorldState, 999999));
+});
+
+// offerBettingMission
+test('offerBettingMission names a real bookie (a real gang soldier/associate) and two other real residents', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69600;
+  engine.WorldState.communities.push({ id: 69600, city_id: 69962 });
+  landmark(engine.WorldState, 69600, 'shop', 69600);
+  economy.generateIndividualFinances(engine.WorldState, citizen.id, {
+    income: 10, savings: 50, debt: 0, assets: 0, tick: engine.WorldState.tick,
+  });
+
+  const gang = engine.generateOrganization({ name: 'Betting Gang', type: 'gang' });
+  const bookie = engine.generateNPC({ name: 'Real Bookie' });
+  bookie.communityId = 69600;
+  makeGangSoldier(engine.WorldState, bookie, gang.id);
+
+  const contestantA = engine.generateNPC({ name: 'Contestant A' });
+  contestantA.communityId = 69600;
+  const contestantB = engine.generateNPC({ name: 'Contestant B' });
+  contestantB.communityId = 69600;
+
+  const offer = missionVariety.offerBettingMission(engine.WorldState, citizen.id);
+  assert.ok(offer, 'no betting mission was offered');
+  assert.equal(offer.bookieEntityId, bookie.id);
+  assert.deepEqual(new Set(offer.contestantIds), new Set([contestantA.id, contestantB.id]));
+  assert.match(offer.mission.objective, /Real Bookie/);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_BETTING_REWARD);
+});
+
+test('offerBettingMission returns null when the citizen holds no real positive savings', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69601;
+  engine.WorldState.communities.push({ id: 69601, city_id: 69963 });
+  landmark(engine.WorldState, 69601, 'shop', 69601);
+
+  const gang = engine.generateOrganization({ name: 'No-Savings Gang', type: 'gang' });
+  const bookie = engine.generateNPC();
+  bookie.communityId = 69601;
+  makeGangSoldier(engine.WorldState, bookie, gang.id);
+
+  assert.equal(missionVariety.offerBettingMission(engine.WorldState, citizen.id), null);
+});
+
+test('offerBettingMission returns null when no real resident of this community is a real gang soldier/associate', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69602;
+  engine.WorldState.communities.push({ id: 69602, city_id: 69964 });
+  landmark(engine.WorldState, 69602, 'shop', 69602);
+  economy.generateIndividualFinances(engine.WorldState, citizen.id, {
+    income: 10, savings: 50, debt: 0, assets: 0, tick: engine.WorldState.tick,
+  });
+  const ordinaryNeighbor = engine.generateNPC();
+  ordinaryNeighbor.communityId = 69602;
+
+  assert.equal(missionVariety.offerBettingMission(engine.WorldState, citizen.id), null);
+});
+
+test('offerBettingMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerBettingMission(engine.WorldState, 999999));
+});
+
+// offerCommunityStructureMission
+test('offerCommunityStructureMission names a real, currently-uncovered sub-leader slot in the citizen\'s own led organization', () => {
+  const leader = engine.generateNPC();
+  leader.communityId = 69700;
+  engine.WorldState.communities.push({ id: 69700, city_id: 69965 });
+  landmark(engine.WorldState, 69700, 'shop', 69700);
+
+  const org = engine.generateOrganization({ name: 'Structure Org', type: 'business' });
+  // `generateOrganization` ignores a passed `leader_id` entirely
+  // (checked directly) -- set it on the real row afterward, the same
+  // pattern this file's own `rivalOrg.leader_id = ...` already uses.
+  org.leader_id = leader.id;
+  joinOrg(engine.WorldState, leader.id, org.id);
+  // §88: `MEMBERS_PER_SUBLEADER` is 10, so 10 real members (the leader
+  // plus 9 more) genuinely require one real sub-leader -- none exist.
+  const member = engine.generateNPC({ name: 'Ordinary Member' });
+  joinOrg(engine.WorldState, member.id, org.id);
+  for (let i = 0; i < 8; i += 1) {
+    joinOrg(engine.WorldState, engine.generateNPC().id, org.id);
+  }
+
+  const offer = missionVariety.offerCommunityStructureMission(engine.WorldState, leader.id);
+  assert.ok(offer, 'no community-structure mission was offered');
+  assert.equal(offer.organizationId, org.id);
+  assert.equal(offer.subordinateEntityId, member.id);
+  assert.equal(offer.role, 'lieutenant');
+  assert.match(offer.mission.objective, /Ordinary Member/);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_COMMUNITY_STRUCTURE_REWARD);
+});
+
+test('offerCommunityStructureMission returns null for a gang -- assignRole itself refuses one', () => {
+  const leader = engine.generateNPC();
+  leader.communityId = 69701;
+  engine.WorldState.communities.push({ id: 69701, city_id: 69966 });
+  landmark(engine.WorldState, 69701, 'shop', 69701);
+
+  const gang = engine.generateOrganization({ name: 'Structure Gang', type: 'gang' });
+  gang.leader_id = leader.id;
+  joinOrg(engine.WorldState, leader.id, gang.id);
+  for (let i = 0; i < 9; i += 1) {
+    joinOrg(engine.WorldState, engine.generateNPC().id, gang.id);
+  }
+
+  assert.equal(missionVariety.offerCommunityStructureMission(engine.WorldState, leader.id), null);
+});
+
+test('offerCommunityStructureMission returns null when the citizen does not lead any real organization', () => {
+  const citizen = engine.generateNPC();
+  citizen.communityId = 69702;
+  engine.WorldState.communities.push({ id: 69702, city_id: 69967 });
+  assert.equal(missionVariety.offerCommunityStructureMission(engine.WorldState, citizen.id), null);
+});
+
+test('offerCommunityStructureMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerCommunityStructureMission(engine.WorldState, 999999));
+});
+
+// offerPolicingMission
+test('offerPolicingMission names a real, genuinely uninvestigated crime incident, for a real employed officer', () => {
+  const officer = engine.generateNPC();
+  officer.communityId = 69800;
+  engine.WorldState.communities.push({ id: 69800, city_id: 69968 });
+  landmark(engine.WorldState, 69800, 'shop', 69800);
+  const gov = engine.generateOrganization({ name: 'City Police', type: 'government' });
+  economy.hireEntity(engine.WorldState, {
+    entityId: officer.id, employerOrganizationId: gov.id, wage: 20, position: 'officer', tick: engine.WorldState.tick,
+  });
+
+  engine.WorldState.crimeIncidents.push({
+    id: 69800001, community_id: 69800, perpetrator_entity_id: null, victim_entity_id: null,
+    tick: engine.WorldState.tick, investigated_tick: null, cleared: null,
+  });
+
+  const offer = missionVariety.offerPolicingMission(engine.WorldState, officer.id);
+  assert.ok(offer, 'no policing mission was offered');
+  assert.equal(offer.incidentId, 69800001);
+  assert.match(offer.mission.objective, /69800001/);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_POLICING_REWARD);
+});
+
+test('offerPolicingMission returns null for a real resident who holds no real officer post', () => {
+  const resident = engine.generateNPC();
+  resident.communityId = 69801;
+  engine.WorldState.communities.push({ id: 69801, city_id: 69969 });
+  landmark(engine.WorldState, 69801, 'shop', 69801);
+  engine.WorldState.crimeIncidents.push({
+    id: 69801001, community_id: 69801, perpetrator_entity_id: null, victim_entity_id: null,
+    tick: engine.WorldState.tick, investigated_tick: null, cleared: null,
+  });
+
+  assert.equal(missionVariety.offerPolicingMission(engine.WorldState, resident.id), null);
+});
+
+test('offerPolicingMission returns null when every real incident in this community is already investigated', () => {
+  const officer = engine.generateNPC();
+  officer.communityId = 69802;
+  engine.WorldState.communities.push({ id: 69802, city_id: 69970 });
+  landmark(engine.WorldState, 69802, 'shop', 69802);
+  const gov = engine.generateOrganization({ name: 'City Police 2', type: 'government' });
+  economy.hireEntity(engine.WorldState, {
+    entityId: officer.id, employerOrganizationId: gov.id, wage: 20, position: 'officer', tick: engine.WorldState.tick,
+  });
+  engine.WorldState.crimeIncidents.push({
+    id: 69802001, community_id: 69802, perpetrator_entity_id: null, victim_entity_id: null,
+    tick: engine.WorldState.tick, investigated_tick: engine.WorldState.tick, cleared: true,
+  });
+
+  assert.equal(missionVariety.offerPolicingMission(engine.WorldState, officer.id), null);
+});
+
+test('offerPolicingMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerPolicingMission(engine.WorldState, 999999));
 });
