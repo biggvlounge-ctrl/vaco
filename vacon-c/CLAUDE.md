@@ -12950,3 +12950,22 @@ and is honestly labelled `source: 'sample'`; a world built from it
 places both SubTropolis and Bagnell Dam in their own real area; and
 `dam` is confirmed to be a real, registered Key category genuinely
 distinct from `river`/`lake`.
+
+**A two-hundred-and-eighteenth, closing task #115 — "St. Louis's
+downtown MLS stadium (Energizer Park, formerly CityPark) missing from
+landmark data" — and it is a plain gap, named and closed, with one
+honest naming correction folded in rather than repeated.**
+
+St. Louis CITY SC's real home stadium, downtown (Chouteau's Landing/
+Downtown West, adjacent to Union Station), was genuinely absent from
+`data/st-louis.landmarks.json` despite the pack already carrying The
+Dome at America's Center and Francis Olympic Field as its other two
+`stadium-arena` rows. Added under its CURRENT real name, Energizer
+Park — the stadium opened in 2023 as CITYPARK, its real original
+name, and was real-world renamed after a 2024 naming-rights deal with
+Energizer Holdings. The request itself named it "Energizer Park,
+formerly CityPark," and the honest move is to add the real, current
+name as the one row rather than also adding a second row under the
+stale original name, which `test/landmark-packs.test.js`'s own new
+assertion checks directly (`'CityPark'` must NOT also appear as its
+own row).

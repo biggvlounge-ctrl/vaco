@@ -131,6 +131,15 @@ test('the St. Louis pack is usable, and is honest about being a sample', () => {
   assert.ok(p.note.includes('403'), 'the pack does not say why it is a sample');
 });
 
+test('task #115: the real downtown MLS stadium is present under its CURRENT real name, not the stale one the request itself used', () => {
+  const p = stLouis();
+  const energizer = p.locations.find((l) => l.name === 'Energizer Park');
+  assert.ok(energizer, 'Energizer Park is missing from the pack');
+  assert.equal(energizer.category, 'stadium-arena');
+  assert.equal(energizer.area, 'Downtown');
+  assert.equal(p.locations.find((l) => l.name === 'CityPark'), undefined, 'the stale name should not also appear as its own row');
+});
+
 test('the pack carries coordinates only where this repo already had them', () => {
   // Three locations appear with real coordinates in
   // `hvntz/lib/seedDemoData.js`; the rest omit them rather than invent

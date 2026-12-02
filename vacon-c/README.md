@@ -3320,3 +3320,12 @@ Bottle (Collinsville, IL, closing "Southern IL towns").
 in sync with the new `dam` category. 4 new tests in
 `test/landmark-packs.test.js`. See CLAUDE.md's two-hundred-and-
 seventeenth standing rule.
+
+### Downtown MLS stadium (closes task #115)
+St. Louis CITY SC's real home stadium was genuinely missing from
+`data/st-louis.landmarks.json` despite the pack already carrying two
+other `stadium-arena` rows. Added as `Energizer Park` -- its real,
+current name after a 2024 naming-rights deal, not the stale `CityPark`
+name it opened under in 2023, which the pack deliberately does NOT
+also carry as a second row. 1 new test in `test/landmark-packs.test.js`.
+See CLAUDE.md's two-hundred-and-eighteenth standing rule.
