@@ -3329,3 +3329,17 @@ current name after a 2024 naming-rights deal, not the stale `CityPark`
 name it opened under in 2023, which the pack deliberately does NOT
 also carry as a second row. 1 new test in `test/landmark-packs.test.js`.
 See CLAUDE.md's two-hundred-and-eighteenth standing rule.
+
+### Real public transit + missing malls (closes task #116)
+`server/landmarkPacks.js#describePack` already was the "systematic
+per-city landmark-category checklist" this task asked for -- run, not
+rebuilt, against the St. Louis pack. Of its 32 `missingCategories`, 19
+are RETAIL_CATEGORIES (expected, by-design absences); the other 13 are
+real gaps named for a future round. Four real landmarks close the two
+concrete asks: MetroLink Civic Center Station and MetroLink Delmar
+Loop Station (real light-rail stations, `train-station`, the same
+category Union Station uses for a structurally different kind of real
+rail service), the St. Louis Galleria (Richmond Heights, a new area)
+and St. Louis Premium Outlets (Chesterfield) as two more `mall` rows.
+2 new tests in `test/landmark-packs.test.js`. See CLAUDE.md's
+two-hundred-and-nineteenth standing rule.

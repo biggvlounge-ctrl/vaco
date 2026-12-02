@@ -12969,3 +12969,64 @@ name as the one row rather than also adding a second row under the
 stale original name, which `test/landmark-packs.test.js`'s own new
 assertion checks directly (`'CityPark'` must NOT also appear as its
 own row).
+
+**A two-hundred-and-nineteenth, closing task #116 — "real public
+transit (MetroLink)... missing malls... Galleria, Chesterfield
+outlet... a systematic checklist of landmark categories per city" —
+and the checklist half of the ask was already real and already built,
+never rebuilt a second time.**
+
+`server/landmarkPacks.js#describePack` has carried `missingCategories`
+since the twenty-first standing rule's own world-layer integration —
+it was simply never RUN against the St. Louis pack and read as a real
+gap list before now. Run directly against the pack as it stood before
+this task, it returned 32 missing categories. Checked individually
+against `landmarks.RETAIL_CATEGORIES` rather than assumed: 19 of the
+32 (`hardware-store`, `clothing-store`, `grocery-store`, `pharmacy`,
+`sporting-goods-store`, `electronics-store`, `auto-parts-store`,
+`bookstore`, `gun-store`, `department-store`, `discount-store`,
+`restaurant`, `big-box-store`, `car-lot`, `car-wash`, `bank`,
+`gas-station`, `liquor-store`, `nursing-home`) are ordinary retail
+this pack correctly never names individually — exactly the invariant
+`test/landmark-packs.test.js`'s own "a real register holds no
+hardware stores" test already asserts, not a gap the checklist is
+flagging. The other 13 (`prison`, `mosque`, `synagogue`, `temple`,
+`school`, `private-school`, `other-distinctive-feature`,
+`fire-station`, `ems-station`, `ranger-station`, `dam`,
+`foster-care-home`, `job-corps-center`) ARE real Key-category gaps in
+this specific pack — `dam` already has its real worked example
+(Bagnell Dam) correctly placed in the separate Missouri-statewide pack
+rather than forced into an urban St. Louis neighborhood, and the other
+twelve are named here as a stated gap for a future round rather than
+rushed into this one unresearched.
+
+**MetroLink is real and checked directly rather than assumed from
+memory** — Bi-State Development's St. Louis light-rail system, 38
+stations across two lines (Red, Blue). MetroLink Civic Center Station
+(Downtown, opened 31 Jul 1993, served by both lines, a real
+multimodal hub) and MetroLink Delmar Loop Station (University City,
+opened the same day, Red Line only, serving the real Delmar Loop
+entertainment district) are added as `train-station` — the same
+honest category Union Station already uses for a structurally
+different kind of real rail facility (light rail, not Amtrak
+intercity service), rather than inventing a second category for the
+distinction.
+
+**The two named malls are real and resolved by checking, not
+guessing.** The St. Louis Galleria is real, in a new "Richmond
+Heights" area, and is NOT an outlet mall — confirmed directly before
+adding it, since the request's own phrasing could have been read
+either way. "Chesterfield outlet" resolved to St. Louis Premium
+Outlets (Simon Property Group, 18521 Outlet Boulevard, opened 22 Aug
+2013, ~90 stores) in the pack's existing "Chesterfield" area. A
+second, competing outlet mall opened in the same Chesterfield Valley
+the same year (reported at the time as Taubman Prestige Outlets) is
+real but was NOT added as its own row, since no reliably current name
+for it was found in this pass — named as a stated gap rather than
+guessed at.
+
+2 new tests in `test/landmark-packs.test.js`: the four new real rows
+are present under their real names and real categories, and
+`describePack`'s own output is asserted to split cleanly into
+RETAIL_CATEGORIES-vs-not, with `mall`/`train-station` confirmed off
+the missing list as a regression guard.

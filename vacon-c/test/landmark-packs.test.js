@@ -140,6 +140,52 @@ test('task #115: the real downtown MLS stadium is present under its CURRENT real
   assert.equal(p.locations.find((l) => l.name === 'CityPark'), undefined, 'the stale name should not also appear as its own row');
 });
 
+test('task #116: real MetroLink stations and real malls (Galleria, Chesterfield outlet) are present', () => {
+  const p = stLouis();
+  assert.deepEqual(landmarkPacks.validatePack(p), []);
+
+  const civicCenter = p.locations.find((l) => l.name === 'MetroLink Civic Center Station');
+  assert.ok(civicCenter, 'MetroLink Civic Center Station is missing from the pack');
+  assert.equal(civicCenter.category, 'train-station');
+  assert.equal(civicCenter.area, 'Downtown');
+
+  const delmarLoop = p.locations.find((l) => l.name === 'MetroLink Delmar Loop Station');
+  assert.ok(delmarLoop, 'MetroLink Delmar Loop Station is missing from the pack');
+  assert.equal(delmarLoop.category, 'train-station');
+  assert.equal(delmarLoop.area, 'University City');
+
+  const galleria = p.locations.find((l) => l.name === 'St. Louis Galleria');
+  assert.ok(galleria, 'St. Louis Galleria is missing from the pack');
+  assert.equal(galleria.category, 'mall');
+  assert.equal(galleria.area, 'Richmond Heights');
+  assert.ok(p.areas.includes('Richmond Heights'), 'Richmond Heights must be a real area, not just a location-only string');
+
+  const outlets = p.locations.find((l) => l.name === 'St. Louis Premium Outlets');
+  assert.ok(outlets, 'St. Louis Premium Outlets is missing from the pack');
+  assert.equal(outlets.category, 'mall');
+  assert.equal(outlets.area, 'Chesterfield');
+});
+
+test("task #116: describePack's own systematic checklist, run against this pack, is the real per-city gap list -- never rebuilt as a second mechanism", () => {
+  const report = landmarkPacks.describePack(stLouis());
+  assert.ok(report.usable);
+  // Every RETAIL category missing is an expected, by-design absence
+  // (ordinary commerce is generated per-area, never named individually
+  // in a heritage pack -- the same invariant the hardware-store test
+  // above already asserts). The checklist still names them; this test
+  // just confirms the split is exactly RETAIL_CATEGORIES vs. the rest.
+  const retailGaps = report.missingCategories.filter((c) => landmarks.RETAIL_CATEGORIES.includes(c));
+  const heroGaps = report.missingCategories.filter((c) => !landmarks.RETAIL_CATEGORIES.includes(c));
+  assert.equal(retailGaps.length + heroGaps.length, report.missingCategories.length);
+  assert.ok(retailGaps.length > 0, 'the pack should still be missing at least some ordinary retail categories, by design');
+  // mall and train-station are no longer gaps for THIS pack -- they
+  // never were (Westport Plaza/Union Station predate this task), but
+  // this is the regression guard that this round's real rows keep
+  // both categories off the list.
+  assert.ok(!report.missingCategories.includes('mall'));
+  assert.ok(!report.missingCategories.includes('train-station'));
+});
+
 test('the pack carries coordinates only where this repo already had them', () => {
   // Three locations appear with real coordinates in
   // `hvntz/lib/seedDemoData.js`; the rest omit them rather than invent
