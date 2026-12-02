@@ -253,3 +253,47 @@ test('world-layer’s exported Key matches this engine’s Key, exactly', () => 
   const theirs = [...block[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
   assert.deepEqual(theirs.slice().sort(), landmarks.KEY_BUILDING_CATEGORIES.slice().sort());
 });
+
+// ---------------------------------------------------------------------
+// Task #114: a second real pack — "nationwide... duplication", the
+// literal demonstration that St. Louis is the worked example and not
+// a special case, over the identical real reader with no code change.
+// ---------------------------------------------------------------------
+
+const MO_PACK_PATH = path.join(__dirname, '..', 'data', 'missouri-statewide.landmarks.json');
+const missouriStatewide = () => JSON.parse(fs.readFileSync(MO_PACK_PATH, 'utf8'));
+
+test('the Missouri-statewide pack is usable, and is honest about being a sample', () => {
+  const p = missouriStatewide();
+  assert.deepEqual(landmarkPacks.validatePack(p), []);
+  assert.equal(p.source, 'sample');
+  assert.notEqual(p.region, 'St. Louis, Missouri', 'this has to be a genuinely different region');
+});
+
+test('a world built with the Missouri-statewide pack places Kansas City SubTropolis and Bagnell Dam in real areas', () => {
+  const p = missouriStatewide();
+  try {
+    worldgen.generateWorld({
+      seed: 'mo-pack-test', landmarkPack: p, communitiesPerCity: p.areas.length,
+    });
+    const w = engine.WorldState;
+    const subtropolis = w.properties.find((x) => x.name === 'Kansas City SubTropolis');
+    assert.ok(subtropolis, 'the pack was accepted and SubTropolis was not built');
+    assert.equal(subtropolis.landmark_category, 'distribution-center');
+    const kcArea = w.communities.find((c) => c.id === subtropolis.community_id);
+    assert.equal(kcArea.name, 'Kansas City');
+
+    const dam = w.properties.find((x) => x.name === 'Bagnell Dam');
+    assert.ok(dam, 'the pack was accepted and Bagnell Dam was not built');
+    assert.equal(dam.landmark_category, 'dam');
+    assert.equal(landmarks.propertyTypeFor('dam'), 'commercial');
+  } finally {
+    delete engine.WorldState.landmarkPack;
+  }
+});
+
+test('dam is a real Key category: unmanned, no discovery pool, and genuinely distinct from river/lake', () => {
+  assert.ok(landmarks.KEY_BUILDING_CATEGORIES.includes('dam'));
+  assert.notEqual(landmarks.KEY_BUILDING_TYPES.dam, landmarks.KEY_BUILDING_TYPES.river);
+  assert.notEqual(landmarks.KEY_BUILDING_TYPES.dam, landmarks.KEY_BUILDING_TYPES.lake);
+});

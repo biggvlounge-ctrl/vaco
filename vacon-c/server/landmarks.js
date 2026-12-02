@@ -392,6 +392,25 @@ const KEY_BUILDING_TYPES = {
     discovery: 'natural resources',
   },
 
+  // Task #114: a real engineering structure, not covered by `river`/
+  // `lake` -- a dam is a built thing a river or lake sits behind,
+  // genuinely distinct from either (a lake can be natural; a dam
+  // never is). `propertyType: 'commercial'` rather than `government`,
+  // checked rather than assumed: Missouri's own real Bagnell Dam (the
+  // worked example this task names, creator of Lake of the Ozarks) is
+  // privately owned and operated by Ameren Missouri, a commercial
+  // utility, not a government body -- a federal Army Corps dam would
+  // genuinely be `government`, but that is not the universal case this
+  // one real, named example actually is. Significance set higher than
+  // an ordinary river/lake, the same way `monument-memorial` already
+  // sits above an ordinary `historic-site` -- a dam this size is
+  // regionally significant infrastructure, not an incidental feature.
+  dam: {
+    form: 'site',
+    significance: [55, 85], propertyType: 'commercial', staff: null,
+    discovery: null,
+  },
+
   // **A thirty-eighth, by direct instruction ("big apartment
   // complexes... Cochran... O'Fallon Place... Peabodys... Streets of
   // St. Charles... Windham Chase"): a real, named multi-family housing
@@ -946,6 +965,7 @@ const CREW_BY_CATEGORY = {
   forest: 'unmanned',
   river: 'unmanned',
   lake: 'unmanned',
+  dam: 'unmanned',
   'apartment-complex': 'apartment-manager',
   'foster-care-home': 'foster-care',
   'job-corps-center': 'job-corps',

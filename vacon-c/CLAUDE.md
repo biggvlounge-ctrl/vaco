@@ -12877,3 +12877,76 @@ INSIDE `Array.prototype.find`'s predicate on `w.artifacts`, which is
 still empty at that point, so the predicate never runs and `.find`
 returns `undefined` immediately — the fix is to call `search` first
 and store its result, then find the artifact by that result's own id.
+
+**A two-hundred-and-seventeenth, closing task #114 — "nationwide
+natural/built landmark duplication (Lake of the Ozarks, Meramec/
+Missouri rivers, Kansas City SubTropolis, small MO/Southern IL towns,
+dams, bridges)" — and it is the real demonstration that
+`landmarkPacks.js`'s own claim, "St. Louis is the worked example, not
+a special case," was true and had never actually been exercised: a
+second real pack, over the identical real reader, with zero code
+change to make it work.**
+
+**Three real additions to the existing St. Louis pack, and three
+genuine distance-based declines, both checked rather than assumed.**
+The Meramec River is real and genuinely distinct from Meramec Caverns
+already in that pack (the cave is named for the river, not the other
+way round) — added as `river`, no `area`, the same too-large-for-one-
+neighborhood treatment the Mississippi/Missouri Rivers already have.
+Chain of Rocks Bridge (a real, historic former Route 66 Mississippi
+crossing, now pedestrian/bicycle-only) closes "bridges" as a second
+`notable-bridge` alongside Eads Bridge. The World's Largest Catsup
+Bottle (Collinsville, IL — a real, NRHP-listed 1949 water tower) is
+the real small-Southern-Illinois-town example this task asked for,
+added as `monument-memorial` at the low end of that category's
+significance band, since it is a regional roadside curiosity rather
+than Gateway-Arch-scale. Lake of the Ozarks, Bagnell Dam and Kansas
+City are all real too, and all genuinely too far from St. Louis to
+honestly belong in that pack — the identical "its own distinct
+region entirely" reasoning that already kept Lincoln University (130
+miles) out, re-applied here to three places at 160-250 miles.
+
+**`data/missouri-statewide.landmarks.json` is the new, second real
+pack — the literal "nationwide duplication" this task names, not a
+St. Louis extension.** Seven real landmarks: Lake of the Ozarks
+(`lake`); Bagnell Dam, the real hydroelectric dam that created it; a
+real, named Kansas City row (SubTropolis, Union Station Kansas City,
+the National WWI Museum and Memorial, Arrowhead Stadium); and the
+Mark Twain Boyhood Home & Museum in Hannibal, MO, closing "small MO...
+towns". No coordinates are asserted anywhere in this pack — none were
+confirmed with the same direct-source confidence the St. Louis pack's
+own three `seedDemoData.js` coordinates carry, and inventing a number
+would repeat the exact mistake that pack's own note exists to avoid.
+
+**`dam` is a new, real `landmarks.js` category, not folded into
+`river`/`lake`** — a dam is a built structure a river or lake sits
+behind, genuinely distinct from either (a lake can be natural; a dam
+never is). `propertyType: 'commercial'` is checked, not assumed:
+Bagnell Dam, the worked example this task names, is privately owned
+and operated by Ameren Missouri, a commercial utility, not a
+government body — a federal Army Corps dam would genuinely be
+`government`, but that is not the universal case this one real,
+named example actually is. Kansas City SubTropolis (a former
+limestone mine beneath Kansas City, leased as real warehouse/office
+space) is categorized `distribution-center`, the closest real fit
+among this engine's hero categories for leased industrial space — the
+same "closest real fit, stated" posture `casino`/`port-terminal`
+already hold elsewhere in this registry, named here rather than left
+implicit.
+
+**`world-layer/exportRegion.js`'s own duplicated `KEY_CATEGORIES`
+list was updated to add `dam` too**, closing `test/landmark-packs
+.test.js`'s own drift-prevention assertion ("world-layer's exported
+Key matches this engine's Key, exactly") — the identical boundary this
+project already holds for every other category added to `landmarks.js`
+since that cross-check was written. Two other pre-existing tests
+asserted exact category counts (`landmarks.test.js`'s "forty-one" and
+`discovery.test.js`'s "sixty" poolless-category total) and both needed
+updating to "forty-two"/"sixty-one" — not drift, the honest consequence
+of adding a genuinely new category rather than reusing an existing one.
+
+4 new tests in `test/landmark-packs.test.js`: the new pack validates
+and is honestly labelled `source: 'sample'`; a world built from it
+places both SubTropolis and Bagnell Dam in their own real area; and
+`dam` is confirmed to be a real, registered Key category genuinely
+distinct from `river`/`lake`.

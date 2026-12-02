@@ -91,6 +91,11 @@ const KEY_CATEGORIES = [
   // (VACON-C task #231) -- see `vacon-c/server/landmarks.js`'s own
   // comment above these two entries for the real citations.
   'foster-care-home', 'job-corps-center',
+  // One more, "nationwide natural/built landmark duplication... dams,
+  // bridges" (VACON-C task #114) -- a real engineering structure, not
+  // covered by `river`/`lake`. See `vacon-c/server/landmarks.js`'s own
+  // comment above this entry.
+  'dam',
 ];
 
 // UNESCO inscription is treated as maximal historical importance by

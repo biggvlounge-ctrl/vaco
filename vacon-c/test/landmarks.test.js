@@ -102,9 +102,14 @@ test('THE KEY’s twenty-three categories are all here, plus the school and five
   // **Forty-one, after `foster-care-home`/`job-corps-center`** — task
   // #231, by direct request. See CLAUDE.md's hundred-and-eighty-
   // seventh standing rule.
-  assert.equal(landmarks.KEY_BUILDING_CATEGORIES.length, 41);
+  //
+  // **Forty-two, after `dam`** — task #114, "nationwide... landmark
+  // duplication... dams, bridges" — a real engineering structure
+  // `river`/`lake` do not cover. See CLAUDE.md's two-hundred-and-
+  // seventeenth standing rule.
+  assert.equal(landmarks.KEY_BUILDING_CATEGORIES.length, 42);
   assert.ok(landmarks.KEY_BUILDING_CATEGORIES.includes('school'));
-  for (const category of ['casino', 'fire-station', 'ems-station', 'ranger-station', 'port-terminal', 'mall', 'park', 'distribution-center', 'industrial-plant', 'military-base', 'forest', 'river', 'lake', 'apartment-complex', 'private-school', 'foster-care-home', 'job-corps-center']) {
+  for (const category of ['casino', 'fire-station', 'ems-station', 'ranger-station', 'port-terminal', 'mall', 'park', 'distribution-center', 'industrial-plant', 'military-base', 'forest', 'river', 'lake', 'apartment-complex', 'private-school', 'foster-care-home', 'job-corps-center', 'dam']) {
     assert.ok(landmarks.KEY_BUILDING_CATEGORIES.includes(category), category);
   }
   for (const category of landmarks.KEY_BUILDING_CATEGORIES) {

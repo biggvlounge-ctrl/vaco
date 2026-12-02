@@ -535,8 +535,8 @@ test('describeDiscovery names the poolless categories rather than hiding them', 
   // (military-base/forest/river/lake) + 1 (apartment-complex) + 4
   // (bank/gas-station/liquor-store/nursing-home) + 1 (private-school,
   // "school system depth") + 2 (foster-care-home/job-corps-center,
-  // task #231) = 60.
-  assert.equal(report.categories, 60);
+  // task #231) + 1 (dam, task #114) = 61.
+  assert.equal(report.categories, 61);
   assert.ok(report.poolless.includes('prison'));
   assert.ok(report.poolless.length < report.categories, 'nothing is searchable at all');
 });

@@ -1,0 +1,61 @@
+{
+  "region": "Missouri (statewide — beyond the St. Louis metro)",
+  "source": "sample",
+  "note": "Task #114's own real 'nationwide duplication' demonstration: `server/landmarkPacks.js`'s header already says St. Louis is the worked example, not a special case -- this is the second real pack, over the same real reader, with no code change required. `data/st-louis.landmarks.json`'s own note already explained why Lake of the Ozarks, Bagnell Dam and Kansas City do not belong in THAT pack: all three are genuinely further from St. Louis than Lincoln University (130 miles, already declined there as 'its own distinct region entirely') -- Lake of the Ozarks is roughly 160 miles/2.5 hours southwest, Kansas City roughly 250 miles/4 hours west. `source: 'sample'` for the identical real reason the St. Louis pack states one: the three real automated-import sources (UNESCO, NRHP, Cesium OSM Buildings) are unreachable from this build environment (403 CONNECT at the agent proxy, re-checked rather than assumed stale). Lake of the Ozarks (Camden/Miller/Morgan counties, central Missouri) is a real, large reservoir -- added as `lake`, no coordinates (same 'no coordinates invented' posture Meramec Caverns/the Ozarks region hold in the St. Louis pack), area 'Lake of the Ozarks'. Bagnell Dam is the real structure that created it -- a hydroelectric dam completed 1931, privately owned and operated by Ameren Missouri (a commercial utility, not a government body, which is exactly why `server/landmarks.js`'s new `dam` category reads `propertyType: 'commercial'` rather than `government`) -- added as the new `dam` category, same area. Kansas City SubTropolis is real -- a former limestone mine beneath Kansas City, MO, marketed by its own operators as the world's largest underground business complex, leased as warehouse/office/cold-storage space to real tenants -- added as `distribution-center`, the closest real fit among this engine's hero categories for leased industrial/warehouse space (the same 'closest real fit, stated' posture `casino`/`port-terminal` already hold elsewhere in this project), area 'Kansas City'. Three more real Kansas City landmarks close out that area with genuine hero-tier variety rather than one isolated row: Union Station Kansas City (a real, still-operating historic train station, opened 1914) as `train-station`; the National WWI Museum and Memorial (the real, congressionally designated official national WWI museum of the United States, on the site of the Liberty Memorial) as `art-museum` -- the same closest-fit category `Missouri History Museum` already uses in the St. Louis pack for a history-type museum, with its own memorial half stated here rather than hidden; and Arrowhead Stadium (the real, current home of the NFL's Kansas City Chiefs) as `stadium-arena`. Mark Twain Boyhood Home & Museum (Hannibal, MO, the real preserved childhood home of Samuel Clemens, operating as a museum) closes 'small MO... towns' -- added as `historic-site` (a preserved historic house, the closer real fit than `art-museum` for a boyhood HOME specifically), a new 'Hannibal' area. No coordinates are asserted for any row in this pack -- none were confirmed with the same direct-source confidence the St. Louis pack's own three seedDemoData.js coordinates carry, and inventing a number here would repeat the exact mistake that pack's own note was written to avoid.",
+  "areas": [
+    "Lake of the Ozarks",
+    "Kansas City",
+    "Hannibal"
+  ],
+  "locations": [
+    {
+      "name": "Lake of the Ozarks",
+      "category": "lake",
+      "area": "Lake of the Ozarks",
+      "tier": "regional",
+      "significance": 55
+    },
+    {
+      "name": "Bagnell Dam",
+      "category": "dam",
+      "area": "Lake of the Ozarks",
+      "tier": "regional",
+      "significance": 65
+    },
+    {
+      "name": "Kansas City SubTropolis",
+      "category": "distribution-center",
+      "area": "Kansas City",
+      "tier": "regional",
+      "significance": 60
+    },
+    {
+      "name": "Union Station Kansas City",
+      "category": "train-station",
+      "area": "Kansas City",
+      "tier": "hero",
+      "significance": 78
+    },
+    {
+      "name": "National WWI Museum and Memorial",
+      "category": "art-museum",
+      "area": "Kansas City",
+      "tier": "hero",
+      "significance": 85
+    },
+    {
+      "name": "Arrowhead Stadium",
+      "category": "stadium-arena",
+      "area": "Kansas City",
+      "tier": "hero",
+      "significance": 80
+    },
+    {
+      "name": "Mark Twain Boyhood Home & Museum",
+      "category": "historic-site",
+      "area": "Hannibal",
+      "tier": "regional",
+      "significance": 60
+    }
+  ]
+}

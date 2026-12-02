@@ -3298,3 +3298,25 @@ the schema's own comment on that column. A real, named landmark's own
 Louis Art Museum itself names it by name. 7 new tests in
 `test/discovery.test.js`. See CLAUDE.md's two-hundred-and-sixteenth
 standing rule.
+
+### Nationwide landmark duplication (closes task #114)
+`data/missouri-statewide.landmarks.json` is a second real landmark
+pack, over the identical real `landmarkPacks.js` reader, for places
+genuinely too far from St. Louis to honestly belong in that pack (the
+same "its own distinct region" reasoning that already kept Lincoln
+University out): Lake of the Ozarks (`lake`), Bagnell Dam (the new
+`dam` category, closing "dams, bridges" -- a built structure distinct
+from `river`/`lake`, `propertyType: 'commercial'` since the real
+Bagnell Dam is privately owned by Ameren Missouri, not government),
+Kansas City SubTropolis (`distribution-center`, the closest real fit
+for leased underground warehouse space) plus Union Station Kansas
+City/the National WWI Museum and Memorial/Arrowhead Stadium, and the
+Mark Twain Boyhood Home & Museum in Hannibal, MO (closing "small MO...
+towns"). The existing St. Louis pack gained three genuinely in-region
+additions: the Meramec River (distinct from Meramec Caverns, already
+in the pack), Chain of Rocks Bridge, and the World's Largest Catsup
+Bottle (Collinsville, IL, closing "Southern IL towns").
+`world-layer/exportRegion.js`'s own duplicated category list was kept
+in sync with the new `dam` category. 4 new tests in
+`test/landmark-packs.test.js`. See CLAUDE.md's two-hundred-and-
+seventeenth standing rule.

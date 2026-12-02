@@ -166,6 +166,10 @@ const POOLS = {
   forest: { itemCategories: ['materials'] },
   river: { itemCategories: ['materials', 'metals'] },
   lake: { itemCategories: ['materials', 'metals'] },
+  //: Task #114's new `dam` category -- an operating structure, not a
+  //: place with loose materials lying around, the same honest `null`
+  //: `stadium-arena`/`notable-bridge` already hold.
+  dam: null,
   //: Occupied housing, not an institution with an inventory -- the
   //: same honest `null` `stadium-arena`/`notable-bridge`/`park`
   //: already hold.
