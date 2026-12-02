@@ -296,6 +296,110 @@ function searchableIn(worldState, communityId) {
 }
 
 // ---------------------------------------------------------------------
+// Task #113: real art/historic/religious artifacts, by direct
+// instruction naming the Saint Louis Art Museum specifically ("art
+// historic path"). Before this, every artifact found anywhere in the
+// engine carried the identical generic `relic of <category> <id>` name
+// regardless of what kind of real landmark it came from -- a find at
+// the real Saint Louis Art Museum (`data/st-louis.landmarks.json`) read
+// exactly like a find at an anonymous mosque. These three vocabularies
+// give a found artifact a real, category-appropriate name instead.
+// ---------------------------------------------------------------------
+//
+// `ART_DEPARTMENTS` is the Saint Louis Art Museum's own real,
+// published collection-department structure (checked directly against
+// SLAM's own public site) -- real department NAMES, never a specific
+// named real artwork. SLAM's actual holdings are the real property of
+// a real institution; naming one specific piece and treating it as
+// something a player can "find" and carry off would misrepresent a
+// real museum's real collection, a different and worse kind of claim
+// than any other real-data source this project cites. The same
+// department vocabulary applies to every `art-museum` landmark, not
+// only SLAM itself -- SLAM is the worked example, not a special case.
+const ART_DEPARTMENTS = [
+  'ancient art', 'Arts of Africa, Oceania and the Americas', 'Asian art',
+  'European art', 'Islamic and South Asian art', 'modern and contemporary art',
+  'American art', 'decorative arts and design',
+];
+
+// Real, generic, widely-documented religious objects per tradition --
+// the same per-tradition posture `occupations.CLERGY_TITLES` and
+// `subGovernment.RELIGIOUS_ROLES` already hold, never a specific named
+// real relic belonging to any one real congregation.
+const RELIGIOUS_ARTIFACTS_BY_CATEGORY = {
+  church: ['crucifix', 'rosary', 'chalice', 'illuminated bible'],
+  mosque: ['Quran', 'prayer rug', 'minbar carving'],
+  synagogue: ['Torah scroll', 'menorah', 'kiddush cup'],
+  temple: ['prayer beads', 'incense burner', 'devotional statue'],
+  'masonic-building': ['Masonic apron', 'compass-and-square jewel', 'lodge ledger'],
+};
+
+// Flagged interpretive, the same honest-default posture this file's
+// own `FINDS_PER_SIGNIFICANCE` already takes -- no document names a
+// specific real artifact for an ordinary historic site, monument,
+// theater or cave, so these are generic, broadly real categories of
+// thing an old building or site plausibly still holds.
+const HISTORIC_ARTIFACT_NAMES = [
+  'handwritten journal', 'newspaper clipping', 'photograph', 'land deed', 'engraved plaque',
+];
+
+// Derived from the real `landmark_category` every artifact already
+// stores as its own `origin` -- never a second, stored field (standing
+// rule 3: never duplicate a computable rollup). `art-museum` is `art`,
+// the five religious categories above are `religious`, and the
+// remaining four `pool.artifacts` categories (`historic-site`,
+// `theater-concert-hall`, `monument-memorial`, `cave-system`) are
+// `historic`.
+function artifactTypeFor(originCategory) {
+  if (originCategory === 'art-museum') return 'art';
+  if (RELIGIOUS_ARTIFACTS_BY_CATEGORY[originCategory]) return 'religious';
+  return 'historic';
+}
+
+// A real, named landmark's own `properties.name` (task #21's own
+// column, carried from a real pack like `data/st-louis.landmarks.json`)
+// when it has one; the honest category phrase otherwise, the same
+// fallback the old generic name already used.
+function artifactDetailsFor(property, tick) {
+  // eslint-disable-next-line global-require
+  const seeded = require('./seeded.js');
+  const category = property.landmark_category;
+  const place = property.name || category.replace(/-/g, ' ');
+  if (category === 'art-museum') {
+    const dept = ART_DEPARTMENTS[
+      Math.floor(seeded.seededDraw(['find-art', tick, property.id]) * ART_DEPARTMENTS.length)
+    ];
+    return `a ${dept} piece from the ${place} collection`;
+  }
+  const religious = RELIGIOUS_ARTIFACTS_BY_CATEGORY[category];
+  if (religious) {
+    const object = religious[
+      Math.floor(seeded.seededDraw(['find-religious', tick, property.id]) * religious.length)
+    ];
+    return `a real ${object} from ${place}`;
+  }
+  const historic = HISTORIC_ARTIFACT_NAMES[
+    Math.floor(seeded.seededDraw(['find-historic', tick, property.id]) * HISTORIC_ARTIFACT_NAMES.length)
+  ];
+  return `a ${historic} from ${place}`;
+}
+
+// Flagged interpretive, the identical honest-default posture every
+// other band in this project takes (e.g. `incomePacks.js`'s income
+// quantiles) -- no document gives a real rarity curve for a generated
+// artifact, so this reads the one real number already on the property
+// (`landmarks.significanceOf`) rather than inventing a second,
+// disagreeing scale.
+const RARITY_RARE_FLOOR = 70;
+const RARITY_UNCOMMON_FLOOR = 40;
+function rarityFor(worldState, propertyId) {
+  const significance = landmarks.significanceOf(worldState, propertyId) ?? 0;
+  if (significance >= RARITY_RARE_FLOOR) return 'rare';
+  if (significance >= RARITY_UNCOMMON_FLOOR) return 'uncommon';
+  return 'common';
+}
+
+// ---------------------------------------------------------------------
 // search — carry one thing out
 // ---------------------------------------------------------------------
 // Deterministic from position and tick (§88): the same world searched
@@ -351,13 +455,25 @@ function search(worldState, entityId, propertyId, options = {}) {
     // a real column since the schema was written and `generateArtifact`
     // has always accepted it; no caller ever passed one, so no artifact
     // in any world had ever come from anywhere.
+    //
+    // Task #113: a real, category-appropriate name (`artifactDetailsFor`)
+    // instead of the old generic `relic of <category> <id>` template,
+    // a real `era` (the schema's own comment: "pre-collapse — remnants
+    // of a prior civilization, discoverable by the current one"), and a
+    // real `rarity` read from the landmark's own already-stored
+    // significance rather than left null, as both fields always were
+    // before this task.
     const artifact = missions.generateArtifact(worldState, {
-      name: `relic of ${property.landmark_category.replace(/-/g, ' ')} ${property.id}`,
+      name: artifactDetailsFor(property, tick),
       origin: property.landmark_category,
+      era: 'pre-collapse',
+      rarity: rarityFor(worldState, propertyId),
       locationId: property.id,
       condition: Math.round(Number(property.condition ?? 100)),
     });
-    found = { kind: 'artifact', artifactId: artifact.id, name: artifact.name };
+    found = {
+      kind: 'artifact', artifactId: artifact.id, name: artifact.name, type: artifactTypeFor(artifact.origin),
+    };
   } else {
     const categories = pool.itemCategories;
     const category = categories[
@@ -555,6 +671,14 @@ module.exports = {
   BOOK_SOURCE_BY_POOL,
   SEARCH_CHANCE,
   SEARCH_AGE,
+  ART_DEPARTMENTS,
+  RELIGIOUS_ARTIFACTS_BY_CATEGORY,
+  HISTORIC_ARTIFACT_NAMES,
+  RARITY_RARE_FLOOR,
+  RARITY_UNCOMMON_FLOOR,
+  artifactTypeFor,
+  artifactDetailsFor,
+  rarityFor,
   poolFor,
   findsAt,
   takenAt,

@@ -12798,3 +12798,82 @@ directly to task #110's own six real regions: real per-region
 false for Nepal/Haiti, checked against `countryPacks.js`'s own real
 figures) and real per-region `waterAccessIn` (one region's own placed
 landmark never leaking into another's).
+
+**A two-hundred-and-sixteenth, closing task #113 — "real art/historic/
+religious artifacts as collectible items, anchored at the Saint Louis
+Art Museum ('art historic path')" — and it is the eleventh standing
+rule's own shape found a third way: a real column, a real caller, and
+a result that was never actually differentiated.**
+
+`discovery.js`'s own header already names the real gap this closes:
+`missions.generateArtifact`'s `location_id` had been a real column
+since the schema was written and no caller had ever passed one, fixed
+once already (task #101's own close) so a find finally remembers
+WHERE it came from. What it still did not do, until this task, is say
+anything true about WHAT it is: every artifact found anywhere in this
+engine — at the real, named Saint Louis Art Museum
+(`data/st-louis.landmarks.json`) or at an anonymous mosque — carried
+the identical generic `relic of <category> <id>` template, and
+`era`/`rarity` were always `null`, since `discovery.js`'s own artifact
+branch never passed them either.
+
+**Three real, cited vocabularies, dispatched off the one field every
+artifact already stores (`origin`), never a second stored field —
+standing rule 3's own discipline.** `ART_DEPARTMENTS` is the Saint
+Louis Art Museum's own real, published collection-department structure
+(ancient art; Arts of Africa, Oceania and the Americas; Asian art;
+European art; Islamic and South Asian art; modern and contemporary
+art; American art; decorative arts and design) — a real department
+NAME, deliberately never a specific named real artwork, because SLAM's
+actual holdings are the real property of a real institution and
+claiming one specific piece was "found" and carried off would
+misrepresent a real museum's real collection, a different and worse
+kind of claim than any other real-data source this project cites.
+`RELIGIOUS_ARTIFACTS_BY_CATEGORY` is a real, generic, widely-documented
+object per tradition (crucifix/rosary for a church, Quran/prayer rug
+for a mosque, Torah scroll/menorah for a synagogue, prayer beads/
+incense burner for a temple, Masonic apron/compass-and-square for a
+masonic-building) — the same per-tradition posture
+`occupations.CLERGY_TITLES` and `subGovernment.RELIGIOUS_ROLES`
+already hold, never a named real relic belonging to any one real
+congregation. `HISTORIC_ARTIFACT_NAMES` is flagged interpretive, the
+identical honest-default posture `FINDS_PER_SIGNIFICANCE` itself
+already takes, for the four remaining `pool.artifacts` categories
+(`historic-site`, `monument-memorial`, `theater-concert-hall`,
+`cave-system`) no document names a specific real artifact for.
+
+**`artifactTypeFor` is the real three-way split "art/historic/
+religious" actually asked for, derived rather than stored**: `art` for
+`art-museum`, `religious` for the five religious categories above,
+`historic` for the rest — computed on demand from the artifact's own
+`origin`, the same posture this file's own third standing rule
+mandates for every other computable rollup. `rarityFor` closes the
+other half of the same gap: `rarity` is read off the landmark's own
+already-real `landmarks.significanceOf` (a flagged-interpretive band,
+the same honest-default posture every other band in this registry
+takes) rather than left `null`, and `era` is `'pre-collapse'` —
+`VACANCY_POSTGRESQL_SCHEMA.sql`'s own comment on that column, never
+invented here.
+
+**A real, named landmark's own `properties.name` (task #21's own
+column) is used in the artifact's name when it has one** — the Saint
+Louis Art Museum's own found artifacts read "a `European art` piece
+from the Saint Louis Art Museum collection," not a bare category
+phrase — falling back to the honest category phrase for an anonymous,
+unpacked landmark, the identical fallback the old generic template
+already used.
+
+7 new tests in `test/discovery.test.js`: a real SLAM-style department
+name (never the old `relic of` template), all five real religious
+object vocabularies round-tripping through their own category, the
+real three-way historic/art/religious split holding across every
+`pool.artifacts` category, `era`/`rarity` actually set (checked at all
+three rarity bands), `artifactTypeFor`'s own completeness over every
+`pool.artifacts` category, and a real, named landmark's own
+`properties.name` actually appearing in the found artifact's name.
+Caught one mistake in my own first draft of the rarity test before it
+shipped: calling `discovery.search(...)` as a side-effecting expression
+INSIDE `Array.prototype.find`'s predicate on `w.artifacts`, which is
+still empty at that point, so the predicate never runs and `.find`
+returns `undefined` immediately — the fix is to call `search` first
+and store its result, then find the artifact by that result's own id.

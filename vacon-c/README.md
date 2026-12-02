@@ -3273,3 +3273,28 @@ real per-region `machine_gun` availability (true for Israel/Brazil/
 Spain/the UK, false for Nepal/Haiti) and real per-region
 `waterAccessIn` (one region's landmark never leaking into another's).
 See CLAUDE.md's two-hundred-and-fifteenth standing rule.
+
+### Real art/historic/religious artifacts (closes task #113)
+Every artifact found anywhere in this engine -- at the real, named
+Saint Louis Art Museum (`data/st-louis.landmarks.json`) or at an
+anonymous mosque -- carried the identical generic `relic of <category>
+<id>` name, and `era`/`rarity` were always `null`. `discovery.js`'s new
+`artifactDetailsFor` names a real, category-appropriate thing instead:
+a real SLAM-style collection-department name for `art-museum` (ancient
+art, Asian art, European art, and so on -- a real department name,
+never a specific named real artwork, since SLAM's actual holdings are
+a real institution's real property), a real generic religious object
+per tradition for `church`/`mosque`/`synagogue`/`temple`/
+`masonic-building` (crucifix, Quran, Torah scroll, and so on), and a
+real generic historic-document name for the remaining four
+(`historic-site`/`monument-memorial`/`theater-concert-hall`/
+`cave-system`). New `artifactTypeFor` derives the real `art`/
+`religious`/`historic` split purely from the artifact's own
+already-stored `origin` -- never a second stored field -- and new
+`rarityFor` reads a real rarity band off the landmark's own
+already-real `landmarks.significanceOf`; `era` is now `'pre-collapse'`,
+the schema's own comment on that column. A real, named landmark's own
+`properties.name` is used when it has one, so a find at the Saint
+Louis Art Museum itself names it by name. 7 new tests in
+`test/discovery.test.js`. See CLAUDE.md's two-hundred-and-sixteenth
+standing rule.

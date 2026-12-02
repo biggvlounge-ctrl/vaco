@@ -267,6 +267,98 @@ test('a cathedral yields an artifact, and the artifact remembers where', () => {
   assert.equal(artifact.origin, 'church');
 });
 
+// ---------------------------------------------------------------------
+// Task #113: real art/historic/religious artifacts, by direct
+// instruction naming the Saint Louis Art Museum specifically.
+// ---------------------------------------------------------------------
+
+test('an art-museum artifact names a real SLAM-style department, never the old generic "relic of" template', () => {
+  const w = world();
+  const p = person(w, 1);
+  landmark(w, 10, 'art-museum', 95);
+  const result = discovery.search(w, p.id, 10);
+  assert.equal(result.found.kind, 'artifact');
+  assert.equal(result.found.type, 'art');
+  const artifact = w.artifacts.find((a) => a.id === result.found.artifactId);
+  assert.ok(
+    discovery.ART_DEPARTMENTS.some((dept) => artifact.name.includes(dept)),
+    `expected a real department name in "${artifact.name}"`,
+  );
+  assert.doesNotMatch(artifact.name, /^relic of/);
+});
+
+test('a church/mosque/synagogue/temple/masonic-building artifact names a real, generic religious object for that tradition', () => {
+  const w = world();
+  const p = person(w, 1);
+  let i = 0;
+  for (const [category, objects] of Object.entries(discovery.RELIGIOUS_ARTIFACTS_BY_CATEGORY)) {
+    i += 1;
+    const propertyId = 2000 + i;
+    landmark(w, propertyId, category, 60);
+    const result = discovery.search(w, p.id, propertyId, { tick: w.tick + i });
+    assert.equal(result.found.kind, 'artifact');
+    assert.equal(result.found.type, 'religious');
+    const artifact = w.artifacts.find((a) => a.id === result.found.artifactId);
+    assert.ok(
+      objects.some((object) => artifact.name.includes(object)),
+      `expected a real ${category} object in "${artifact.name}"`,
+    );
+  }
+});
+
+test('a historic-site/monument-memorial/theater-concert-hall/cave-system artifact is typed historic, the real remaining three-way split', () => {
+  const w = world();
+  const p = person(w, 1);
+  for (const category of ['historic-site', 'monument-memorial', 'theater-concert-hall', 'cave-system']) {
+    const propertyId = 3000 + category.length;
+    landmark(w, propertyId, category, 60);
+    const result = discovery.search(w, p.id, propertyId, { tick: w.tick + propertyId });
+    assert.equal(result.found.kind, 'artifact');
+    assert.equal(result.found.type, 'historic');
+    const artifact = w.artifacts.find((a) => a.id === result.found.artifactId);
+    assert.ok(discovery.HISTORIC_ARTIFACT_NAMES.some((name) => artifact.name.includes(name)));
+  }
+});
+
+test('a found artifact carries a real era and a real rarity read off the landmark\'s own significance, never left null', () => {
+  const w = world();
+  const p = person(w, 1);
+  landmark(w, 10, 'church', 95); // >= RARITY_RARE_FLOOR
+  landmark(w, 11, 'church', 50); // between the two floors
+  landmark(w, 12, 'church', 10); // below RARITY_UNCOMMON_FLOOR
+  const rareFound = discovery.search(w, p.id, 10).found;
+  const uncommonFound = discovery.search(w, p.id, 11, { tick: w.tick + 1 }).found;
+  const commonFound = discovery.search(w, p.id, 12, { tick: w.tick + 2 }).found;
+  const rare = w.artifacts.find((a) => a.id === rareFound.artifactId);
+  const uncommon = w.artifacts.find((a) => a.id === uncommonFound.artifactId);
+  const common = w.artifacts.find((a) => a.id === commonFound.artifactId);
+  assert.equal(rare.era, 'pre-collapse');
+  assert.equal(rare.rarity, 'rare');
+  assert.equal(uncommon.rarity, 'uncommon');
+  assert.equal(common.rarity, 'common');
+});
+
+test('artifactTypeFor classifies every real pool.artifacts category into exactly one of art/religious/historic', () => {
+  for (const [category, pool] of Object.entries(discovery.POOLS)) {
+    if (!pool?.artifacts) continue;
+    const type = discovery.artifactTypeFor(category);
+    assert.ok(['art', 'religious', 'historic'].includes(type), `${category} -> ${type}`);
+  }
+  assert.equal(discovery.artifactTypeFor('art-museum'), 'art');
+  assert.equal(discovery.artifactTypeFor('church'), 'religious');
+  assert.equal(discovery.artifactTypeFor('historic-site'), 'historic');
+});
+
+test('a real, named landmark\'s own properties.name is used in the artifact name instead of the bare category', () => {
+  const w = world();
+  const p = person(w, 1);
+  const property = landmark(w, 10, 'art-museum', 95);
+  property.name = 'Saint Louis Art Museum';
+  const result = discovery.search(w, p.id, 10);
+  const artifact = w.artifacts.find((a) => a.id === result.found.artifactId);
+  assert.ok(artifact.name.includes('Saint Louis Art Museum'), artifact.name);
+});
+
 test('a pool drawing on a category no item belongs to finds nothing, and still costs a find', () => {
   // Otherwise a fruitless category is searchable forever — the same
   // infinite-supply shape the capacity limit exists to prevent. This is
