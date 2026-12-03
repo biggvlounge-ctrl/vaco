@@ -3414,3 +3414,16 @@ exists anywhere in this engine's economy, and inventing one to match
 a narrative label would be fabricating a mechanic nobody asked for.
 Bunkers stay deferred to task #181 by name. See CLAUDE.md's
 two-hundred-and-twenty-third standing rule.
+
+### Regional cryptid/folklore lore (closes task #132)
+`dev-docs/CRYPTID_FOLKLORE_LORE.md` -- the task's own wording already
+scopes it narrative-only, same posture as tasks #108/#131. Covers four
+real, documented regional folklore phenomena: Momo (Louisiana, MO,
+1972, a direct tie to this engine's own Missouri worked example,
+outside the generated pack's own bounds), Mothman (Point Pleasant, WV,
+1966-67), the Jersey Devil (NJ Pine Barrens, documented since the
+18th century, a dated 1909 sighting panic), and Bigfoot (named as a
+region rather than a single incident). The sightings, press coverage,
+museums and tourism are real human culture; the creatures themselves
+are never asserted as real animals. No code changed. See CLAUDE.md's
+two-hundred-and-twenty-fourth standing rule.

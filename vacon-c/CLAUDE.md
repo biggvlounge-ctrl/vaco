@@ -13265,3 +13265,22 @@ not duplicated — the twenty-first standing rule's own "two
 disagreeing answers" trap, avoided before it could happen. No code
 changed; no new tests, the identical consequence task #108 already
 recorded for the identical reason.
+
+**A two-hundred-and-twenty-fourth, closing task #132 — "regional
+cryptid/folklore landmarks (Bigfoot, Mothman, Jersey Devil, etc.) for
+lore" — and its own wording already scopes it narrative-only, the
+identical posture tasks #108 and #131 already hold, named explicitly
+so a future pass does not mistake the lack of code for an
+oversight.** `dev-docs/CRYPTID_FOLKLORE_LORE.md` covers four real,
+documented regional folklore phenomena — Momo (Louisiana, MO, 1972,
+the one with a direct real tie to this engine's own St. Louis/Missouri
+worked example, though outside `data/st-louis.landmarks.json`'s own
+generated bounds), Mothman (Point Pleasant, WV, 1966-67), the Jersey
+Devil (NJ Pine Barrens, documented since the 18th century with a real,
+dated 1909 sighting panic), and Bigfoot (named as a region rather than
+a single incident, the honest shape of its real, century-spanning,
+national sighting record). The one claim held throughout and stated
+once rather than left ambiguous: the sightings, press coverage,
+museums and tourism are real, documented human culture; the creatures
+themselves are never asserted as real animals. No code changed, no
+new landmark category or row, no new tests.
