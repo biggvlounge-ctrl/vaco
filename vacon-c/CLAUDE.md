@@ -13413,3 +13413,100 @@ rule's shape, not a regression. 6 tests in `test/statCards.test.js`,
 New read-only routes: `GET /api/entities/:id/stat-card`,
 `GET /api/entities/:id/progression`,
 `GET /api/entities/:id/recommend-training` (optional `?topN=`).
+
+**A two-hundred-and-twenty-eighth, closing task #140 — "government
+fiscal collapse: taxation, ticketing, and prison labor producing a
+real product" — three parts, and the third of the task's own named
+sub-questions (a multi-tier government) turned out to already be
+answered.**
+
+**Checked first, before writing anything: does a state/national tier
+exist above city?** Yes. `politics.js#GOVERNMENT_SCOPE_TYPES`
+(`'city'`, `'region'`, `'civilization'`) and `foundGovernment`/
+`scopeCitiesOf`/`scopePopulationOf` are real, with `region` already
+named in that file's own header as this engine's real state-
+equivalent tier — a government at any of the three can already run
+its own real elections/legislature/revolutions. Nothing needed
+building for "community/local/city/state/country... all trying to
+regain power... simultaneously"; what was missing was the fiscal
+half, not the tier structure.
+
+**"The government has no money" needed no new column, because a
+government already has a real place to keep it.** A government is an
+organization (standing rule 4), and `organizations.assets`/`.income`
+are real, already-mutated columns — `economy.js#runPayroll` already
+debits an employer's `assets` to pay wages. `server/fiscalPolicy.js#
+collectTax` is that identical real, append-only `individual_finances`
+ledger shape (keyed `entity_id`/`tick`, a fresh row per cycle carrying
+the balance forward) run in the other direction: `TAX_RATE` (0.15,
+flagged interpretive) against every real resident of a government's
+own real jurisdiction (`scopePopulationOf`, never the whole world for
+a city- or region-scoped government), crediting the SAME organization
+`assets`/`income` columns `runPayroll` already writes. A resident with
+zero or negative real savings is skipped outright — never taxed into
+debt, the same floor other collection logic in this engine already
+holds.
+
+**`issueTicket` composes two already-real things — `property.
+has_camera` (task #123) and `media.sendMessage` (task #199) — for "a
+digital ticket sent through your phone/cameras," gated on the
+issuer's own real, active `officer` post, the identical gate `engine.
+js#investigateIncident` already enforces for closing a crime
+incident.** `CIVIL_INFRACTIONS` is a small, bounded, honestly-invented
+vocabulary — no document in this package names a civil-infraction
+catalogue, the same posture `tacticalAdvisor.APPROACH_TYPES`/
+`espionage.js`'s own `stance` already hold for a real mechanic with no
+spec to cite — and it is deliberately NOT a `crime.js` category: those
+are criminal offenses that already resolve through
+`authority.prosecutes`/court, and a ticket is the civil, no-court
+alternative. An unaffordable fine becomes real `individual_finances.
+debt` rather than vanishing, the identical "shortfall becomes debt"
+floor `loanSharking.js`'s own collection logic already holds for a
+short payment.
+
+**Found by testing directly, not assumed: `media.sendMessage` is not a
+generic notification system — it relays a real fact the sender already
+HOLDS, and throws "has nothing to tell" for a sender with none.** The
+first version of `issueTicket` called it bare and the test caught the
+real shape immediately: in a world with no walkie-talkie, no phone,
+and no broadcast era reached, `sendMessage` does not throw at all — it
+honestly returns `null` (`bestDirectedChannel` found no real channel),
+which is this engine's own real tech-reemergence constraint, not a
+bug. The fix writes the officer's own real knowledge of the ticket
+first (`worldStore.addKnowledge`, the identical writer `sendMessage`
+itself uses), then calls `sendMessage` and reports `messageSent:
+Boolean(message)` honestly rather than forcing a result the real
+substrate does not support. The ninth standing rule's shape, one file
+over: checking a function's actual contract before building on an
+assumption of what it does.
+
+**Task #43's `justice.inmatesOf` already named who is really,
+currently serving time; nothing had them produce anything.**
+`server/prisonLabor.js#produceInPrison` reuses `salvage.PRODUCTS.
+furniture` directly — the real, documented UNICOR/state-prison-
+industries output — rather than inventing a second item or crafting
+system. Deliberately NOT routed through `salvage.canMake`/`make`,
+which consumes materials from the CRAFTER's own personal inventory: a
+real inmate holds none of the raw materials a furniture recipe calls
+for, so this is closer in shape to `produce.js#harvest` (an
+occupation-gated give with no personal material cost) than to
+crafting.
+
+**The inmate is never this verb's own actor, and that is a real,
+pre-existing constraint this task had to be designed around rather
+than work past.** `actions.js`'s own player dispatcher already refuses
+every action from an imprisoned player outright ("a player serving a
+sentence cannot act"). So `produceInPrison` is staff-assigned: a real
+guard or warden names the real inmate, the identical two real
+positions `justice.js`'s own CO-trust check already names, and the
+output credits the prison's own real warden — `inventory.give`
+requires a living holder and an organization is not one, so crediting
+"the institution" means crediting whichever real, living staff member
+currently holds that prison's own warden post, the identical
+resolution `penitentiary.js` already uses to name who runs a prison.
+Selling the result reuses the real, existing market once it is held —
+no second economy.
+
+New `collect-tax`/`issue-ticket`/`assign-prison-labor` player verbs.
+17 tests across `test/fiscalPolicy.test.js` and
+`test/prisonLabor.test.js`.

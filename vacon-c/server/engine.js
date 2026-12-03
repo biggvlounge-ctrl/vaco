@@ -80,6 +80,8 @@ const tacticalAdvisor = require('./tacticalAdvisor.js');
 const craftingAdvisor = require('./craftingAdvisor.js');
 const statCards = require('./statCards.js');
 const trainingAdvisor = require('./trainingAdvisor.js');
+const fiscalPolicy = require('./fiscalPolicy.js');
+const prisonLabor = require('./prisonLabor.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
@@ -1051,6 +1053,33 @@ function repealLocalLaw(actorId, options = {}) {
   return politics.repealLaw(WorldState, { lawId: law.id });
 }
 
+// Task #140: a real levy against a government's own real jurisdiction
+// -- a government act, so the actor must actually lead the named
+// government, the identical `realGovernmentLedBy` gate
+// `enactLocalLaw` already uses. See fiscalPolicy.js's own header.
+function collectTax(actorId, options = {}) {
+  const government = realGovernmentLedBy(actorId, options.governmentOrganizationId);
+  return fiscalPolicy.collectTax(WorldState, government.organization_id, options);
+}
+
+// Task #140: a real civil fine, gated on the actor's own real,
+// active officer post (fiscalPolicy.js re-checks this itself) --
+// never a leadership requirement, since an ordinary officer, not the
+// government's own leader, is who writes a ticket.
+function issueTicket(actorId, options = {}) {
+  return fiscalPolicy.issueTicket(WorldState, { ...options, issuerEntityId: actorId });
+}
+
+// Task #140: real prison labor, assigned by a real guard/warden --
+// never the inmate themselves, who `actions.js`'s own dispatcher
+// already refuses to let act at all while serving a sentence. See
+// prisonLabor.js's own header.
+function assignPrisonLabor(actorId, options = {}) {
+  return prisonLabor.produceInPrison(
+    WorldState, actorId, options.inmateEntityId, options.prisonPropertyId, options,
+  );
+}
+
 // Task #123: three real verbs over `server/surveillance.js`, not one
 // mechanism wearing three names — see that file's own header for why
 // `installCamera` carries a real ownership gate and the other two
@@ -1616,6 +1645,9 @@ const ACTION_VERBS = {
   getStatCard: (...args) => getStatCard(...args),
   getProgression: (...args) => getProgression(...args),
   recommendTrainingPartner: (...args) => recommendTrainingPartner(...args),
+  collectTax: (...args) => collectTax(...args),
+  issueTicket: (...args) => issueTicket(...args),
+  assignPrisonLabor: (...args) => assignPrisonLabor(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),

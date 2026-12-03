@@ -79,9 +79,9 @@ test('every verb an action names is one the engine actually supplies', () => {
   );
   assert.deepEqual(
     actions.REQUIRED_VERBS,
-    ['acceptMission', 'addScheduleEvent', 'applyHold', 'applyRecommendedSplit', 'askAround', 'assembleParty', 'assessTakeover', 'assessThreat', 'assignPartyRole', 'assignRole', 'attemptHeist', 'attemptTakeover',
+    ['acceptMission', 'addScheduleEvent', 'applyHold', 'applyRecommendedSplit', 'askAround', 'assembleParty', 'assessTakeover', 'assessThreat', 'assignPartyRole', 'assignPrisonLabor', 'assignRole', 'attemptHeist', 'attemptTakeover',
       'beginJourney', 'breakCamp', 'breakDownItem', 'broadcastMessage', 'buildBarricade', 'buildHome', 'callBluff', 'canHarvest', 'canMakeThing', 'captureEntity', 'consultBeforeHeist', 'convertCrack', 'dealDrugs', 'demandTribute', 'designateStashHouse', 'directMission', 'disableCamera', 'disposeOfCapture', 'drawPlay', 'enactLocalLaw', 'establishCamp', 'exploitCamera', 'findOrCreateContact', 'foundBusiness', 'guessFugitiveLocation', 'guessFugitiveLocationWithParty', 'guessMissingRelationLocation', 'guessMissingRelationLocationWithParty', 'harvest', 'holdMeeting',
-      'attemptInsideJob', 'collectDebt', 'enforceCollection', 'importSubstance', 'installCamera', 'installTelephone', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
+      'attemptInsideJob', 'collectDebt', 'collectTax', 'enforceCollection', 'importSubstance', 'installCamera', 'installTelephone', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'issueTicket', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
       'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation'].sort(),
   );

@@ -639,6 +639,52 @@ const ACTIONS = {
     }),
   },
 
+  // Task #140. A government act, leader-only -- a real levy against
+  // every real resident of this government's own jurisdiction, at a
+  // flagged interpretive rate. See fiscalPolicy.js's own header.
+  'collect-tax': {
+    summary: 'Levy a real tax against every resident of your own government\'s real jurisdiction.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId'],
+    verbs: ['collectTax'],
+    run: (verbs, actorId, body) => verbs.collectTax(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+    }),
+  },
+
+  // Task #140. Gated on a real, active officer post (re-checked by
+  // `fiscalPolicy.issueTicket` itself) and a real camera-covered
+  // property -- "a digital ticket sent through your phone/cameras."
+  'issue-ticket': {
+    summary: 'Issue a real civil fine against someone caught at a real camera-covered property -- '
+      + 'requires holding a real, active officer post.',
+    modes: ['citizen', 'leader'],
+    requires: ['violatorEntityId', 'governmentOrganizationId', 'propertyId', 'infraction'],
+    verbs: ['issueTicket'],
+    run: (verbs, actorId, body) => verbs.issueTicket(actorId, {
+      violatorEntityId: Number(body.violatorEntityId),
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      propertyId: Number(body.propertyId),
+      infraction: body.infraction,
+    }),
+  },
+
+  // Task #140. Real prison labor -- the inmate is never the actor
+  // here (`actions.js`'s own dispatcher already refuses every action
+  // from an imprisoned player), so this is staff-assigned: the actor
+  // must hold a real, active guard/warden post at this prison.
+  'assign-prison-labor': {
+    summary: 'Assign a real, currently serving inmate to produce a real product -- requires '
+      + 'holding a real, active guard/warden post at this prison.',
+    modes: ['citizen', 'leader'],
+    requires: ['inmateEntityId', 'prisonPropertyId'],
+    verbs: ['assignPrisonLabor'],
+    run: (verbs, actorId, body) => verbs.assignPrisonLabor(actorId, {
+      inmateEntityId: Number(body.inmateEntityId),
+      prisonPropertyId: Number(body.prisonPropertyId),
+    }),
+  },
+
   // Task #123: the defensive half. Citizen or leader, because any
   // real owner/occupant/staff member can wire up their own property --
   // `installCamera` re-checks the identical real `property.canLock`

@@ -3484,3 +3484,25 @@ across `test/statCards.test.js`, `test/trainingAdvisor.test.js`, and
 `GET /api/entities/:id/progression`,
 `GET /api/entities/:id/recommend-training`. See CLAUDE.md's
 two-hundred-and-twenty-seventh standing rule.
+
+### Government fiscal collapse: taxation, ticketing, prison labor (closes task #140)
+The multi-tier government question (community/city/state/country) was
+already answered: `politics.js`'s real `city`/`region`/`civilization`
+scopes. What was missing was the money. A government is an
+organization, so its real "treasury" is simply `organizations.assets`
+-- no new column. `server/fiscalPolicy.js#collectTax` reuses
+`economy.js#runPayroll`'s own append-only finances-ledger shape to
+levy a real rate against every resident of a government's own real
+jurisdiction; a resident with nothing is skipped, never taxed into
+debt. `issueTicket` composes the real camera field (task #123) and
+`media.sendMessage` (task #199) for "a digital ticket sent through
+your phone/cameras," gated on a real, active officer post -- found
+along the way that `sendMessage` relays a fact the sender already
+holds rather than sending arbitrary text, so the officer's own
+knowledge of the ticket is recorded first. `server/prisonLabor.js`
+reuses the real `furniture` item (UNICOR's own documented product)
+for real prison labor, assigned by a real guard/warden since an
+imprisoned player cannot act at all; output credits the prison's own
+real warden. New `collect-tax`/`issue-ticket`/`assign-prison-labor`
+player verbs. 17 new tests. See CLAUDE.md's
+two-hundred-and-twenty-eighth standing rule.
