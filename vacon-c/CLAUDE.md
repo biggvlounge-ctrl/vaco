@@ -13804,3 +13804,76 @@ New `direct-sabotage` player verb (leader-only). 7 tests, two of them
 through the real dispatcher, including the real `social_media`
 denial proof and a refused-compliance case that leaves the real
 infrastructure row untouched.
+
+**A two-hundred-and-thirty-third, closing task #146 — pre-collapse
+recorded-media items (books/tapes/vinyl/recording equipment) +
+thrift stores/Goodwill as a real retail category — and it is a
+third instance of the thirteenth/twenty-eighth rules' own shape: the
+first draft shipped a real §26/§28 vocabulary mismatch, and a
+pre-existing guard caught it before it reached a commit.**
+
+Direct instruction, reinforced in a later message, named the real
+economic claim precisely: "demand for entertainment/leisure goods is
+high and supply is fixed or shrinking" — scarcity pricing, not an
+invented value bump. §26 has no "entertainment" trade category and
+§28 has no matching resource type either; `luxury goods`
+(`items.SOURCED_ITEMS`'s own "Rare Musical Instrument") is the
+closest real fit for the physical items themselves.
+
+**The first draft generated a `resources` row typed `luxury goods`
+to hook into `barter.js#environmentModifier`'s existing scarcity
+swing, and `test/barter.test.js`'s own "every resource a generated
+world creates is a §28 resource type" failed immediately** —
+`luxury goods` is real in §26's TRADE_CATEGORIES and absent from
+§28's thirteen RESOURCE_TYPES, which is exactly the "three
+vocabularies, no canon" defect that test exists to keep closed.
+Re-reading `economy.js`'s own header supplied the real fix rather
+than a workaround: it already draws the distinction this file should
+have reached for first — "`market_listings` — finished goods actually
+bought/sold, distinct from resources (raw inputs)." A used record or
+a paperback is a finished good someone trades, never a raw material a
+community consumes, so `server/recordedMedia.js#
+generateEntertainmentListings` creates one real `market_listings` row
+per item per city instead — a column that is explicitly nullable and
+carries no §28 canon, because it only optionally names a raw input
+these items genuinely have none of.
+
+**Reuses `economy.js`'s own price-resolution shape twice over, never
+inventing a second formula.** `tick.js`'s Economy phase already calls
+`economy.resolveMarketPrice` on every real listing in
+`worldState.marketListings` every tick — this file's own listings
+included, with no new call needed to make that happen.
+`refreshEntertainmentDemand` only ever moves `demand`, the identical
+"target, slow drift, report only what moved" shape
+`economy.refreshDemand` already uses for `resources` (standing rule
+7) — pointed at a different real population, because the generic
+mechanism's "more people want more" is the wrong driver for a leisure
+good. `crime.isIdleYouth` (task #166) is the one real idle-time
+population this engine already measures; a fully employed, fully
+populated city has no particular appetite for old records, and a
+mutation-verified test confirms demand drifts to zero when nobody is
+idle rather than staying scarce forever. Supply is fixed by
+construction rather than by a new rule: nothing in this engine raises
+a market listing's `supply` once generated, so the listing created
+here just IS the finite remnant stock ("origin: 'remnant'" — nothing
+alive can press a new vinyl record with Tier 1-2 tools) the
+instruction describes.
+
+**`thrift-store` closes the retail half**, a new `landmarks.
+RETAIL_TYPES`/`discovery.POOLS` entry generic over the real brand
+named ("thrift stores/Goodwill"), the same "generic over brand"
+precedent `discount-store`/`big-box-store` already hold. Its own
+merchandise mix is the one real building this project's `clothing`
+category and this round's `luxury goods` catalogue are BOTH an honest
+fit for — a real thrift store's actual stock — plus a weaker `books:
+'all'` pool alongside `bookstore`/`library`/`school`'s stronger ones,
+since a thrift store genuinely carries donated books, just fewer.
+Placement needed no new code: `worldgen.js`'s retail-shop loop already
+draws generically from `landmarks.RETAIL_CATEGORIES`.
+
+11 new tests (`test/recordedMedia.test.js`), including the real
+end-to-end claim proven directly rather than only asserted: a real
+idle population drives a listing's demand, and `economy.
+resolveMarketPrice` — called exactly as `tick.js` already calls it,
+never a special-cased second call — prices the identical item higher
+in the idle city than in the fully-employed one.

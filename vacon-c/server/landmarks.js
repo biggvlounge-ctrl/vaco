@@ -690,6 +690,19 @@ const RETAIL_TYPES = {
     // home plausibly holds, same as `pharmacy`.
     significance: [25, 50], discovery: 'medicine, medical supplies',
   },
+
+  // **Task #146, by direct instruction: "thrift stores/Goodwill as a
+  // real retail category."** Generic over the real brand named, same
+  // precedent `discount-store`/`big-box-store` already hold. A real
+  // thrift store's own actual merchandise mix — used clothing, and
+  // (per the same instruction, elaborated: "old music, old records,
+  // old tapes, old CDs"/"books") the one real place this project's
+  // own `recordedMedia.js` catalogue and `discovery.js`'s `books: all`
+  // pool are BOTH an honest fit for the same building, which neither
+  // `bookstore` nor `clothing-store` alone can claim.
+  'thrift-store': {
+    significance: [10, 30], discovery: 'clothing, used books, recorded media',
+  },
 };
 
 const RETAIL_CATEGORIES = Object.keys(RETAIL_TYPES);

@@ -99,6 +99,7 @@ const statecraft = require('./statecraft.js');
 const media = require('./media.js');
 const occupations = require('./occupations.js');
 const knowledge = require('./knowledge.js');
+const recordedMedia = require('./recordedMedia.js');
 const landmarks = require('./landmarks.js');
 const control = require('./control.js');
 const salvage = require('./salvage.js');
@@ -3160,6 +3161,25 @@ function generateWorld(options = {}) {
     }
   }
 
+  // **Task #146's fixed, never-replenished recorded-media market —
+  // see `recordedMedia.js`'s own header for why this is a separate
+  // `market_listings` row per real item rather than a `resources` row:
+  // a finished good actually bought/sold, not a raw input a community
+  // consumes, and `market_listings.resource_type` carries no §28 canon
+  // the way `resources.resource_type` does.** Seeded on position
+  // (§88), the same `random.range` call the loop above just used,
+  // never `Math.random()`.
+  summary.recordedMediaListings = 0;
+  for (const cityId of summary.cities) {
+    const created = recordedMedia.generateEntertainmentListings(w, cityId, {
+      tick,
+      supplyFor: (definition) => Math.round(random.range(
+        recordedMedia.SUPPLY_RANGE[0], recordedMedia.SUPPLY_RANGE[1], 'media-supply', cityId, definition.name,
+      )),
+    });
+    summary.recordedMediaListings += created.length;
+  }
+
   // ---- investments --------------------------------------------------------
   // `investments` was empty in every world this engine has ever
   // generated — genuinely unbuilt rather than deferred, per
@@ -3285,6 +3305,11 @@ function generateWorld(options = {}) {
   // above — registered through `worldState.barterItems`, handed out
   // to nobody at generation.
   summary.walkieTalkieItems = media.registerWalkieTalkie(w);
+  // **Task #146's recorded-media catalogue.** Same posture as every
+  // catalogue above — registered through `worldState.barterItems` so
+  // a real thrift-store/bookstore/mall discovery pool (`luxury goods`)
+  // can actually find one.
+  summary.recordedMediaItems = recordedMedia.registerItems(w);
   summary.knowledgeItems = 0;
   made.people.forEach((npc, pi) => {
     if (random.unit('book', pi) > config.survivingBookRate) return;

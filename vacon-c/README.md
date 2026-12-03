@@ -3596,3 +3596,29 @@ test proves exactly that chain -- `media.availableChannels` loses
 `social_media` the moment the real row fails. New `direct-sabotage`
 player verb. 7 new tests. See CLAUDE.md's two-hundred-and-thirty-second
 standing rule.
+
+### Pre-collapse recorded-media items + thrift stores/Goodwill as a real retail category (closes task #146)
+"Old music, old records, old tapes, old CDs... books become valuable
+because people have more time on their hands" -- the real economic
+claim named directly ("demand for entertainment/leisure goods is high
+and supply is fixed or shrinking") reuses `economy.js`'s own existing
+price-resolution shape rather than inventing a second formula. **A
+first draft got the real vocabulary wrong, and a pre-existing guard
+caught it before it shipped**: generating a `resources` row typed
+`luxury goods` failed `test/barter.test.js`'s own "every resource a
+generated world creates is a §28 resource type" test immediately --
+`luxury goods` is a real §26 trade category and not one of §28's
+thirteen resource types. `economy.js`'s own header names the real
+fix: these are finished goods actually bought/sold, never a raw input
+a community consumes, so new `server/recordedMedia.js` creates one
+real `market_listings` row per item per city instead -- a column with
+no such canon. `tick.js`'s Economy phase already resolves every real
+listing's price every tick; this file only ever moves `demand`,
+toward a target scaled by real idle population (`crime.isIdleYouth`,
+task #166) rather than total population, since a fully-employed city
+has no particular appetite for old records. `thrift-store` closes the
+retail half, a new, generic (never branded) `landmarks.RETAIL_TYPES`/
+`discovery.POOLS` entry. 11 new tests, including the real end-to-end
+proof: a real idle population measurably prices the identical item
+higher through the unmodified `economy.resolveMarketPrice`. See
+CLAUDE.md's two-hundred-and-thirty-third standing rule.

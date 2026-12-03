@@ -62,6 +62,7 @@ const mortality = require('./mortality.js');
 const travel = require('./travel.js');
 const births = require('./births.js');
 const crime = require('./crime.js');
+const recordedMedia = require('./recordedMedia.js');
 const infrastructure = require('./infrastructure.js');
 const policing = require('./policing.js');
 const keys = require('./keys.js');
@@ -314,6 +315,14 @@ function runResourcePhase(worldState) {
   // the link that was missing. See economy.js#refreshDemand for what is
   // fixed and what is declared instead.
   economy.refreshDemand(worldState);
+
+  // Task #146: the recorded-media market listings' demand tracks real
+  // idle time, not population — see `recordedMedia.js`'s own header
+  // for why the generic mechanism just above (for `resources`, not
+  // `market_listings`) is the wrong driver for this one. The price
+  // itself needs no call here: `runEconomyPhase` below already resolves
+  // every listing in `worldState.marketListings`, this one included.
+  recordedMedia.refreshEntertainmentDemand(worldState, { tick: worldState.tick });
 
   return [];
 }

@@ -233,6 +233,14 @@ const POOLS = {
   'gas-station': { itemCategories: ['repair', 'transport'] },
   'liquor-store': { itemCategories: ['food'] },
   'nursing-home': { itemCategories: ['medicine'] },
+  //: Task #146 -- a real thrift store's own actual mix: used clothing
+  //: (`clothing`, same real category `clothing-store` already draws
+  //: from) and the recorded-media/entertainment catalogue
+  //: (`recordedMedia.js`'s own `luxury goods` items), plus a weaker
+  //: real used-book source alongside `bookstore`/`library`/`school`'s
+  //: stronger ones -- a thrift store genuinely carries donated books,
+  //: just fewer of them.
+  'thrift-store': { itemCategories: ['clothing', 'luxury goods'], books: 'all' },
 };
 
 //: How much a place holds, per point of historical significance.

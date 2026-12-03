@@ -118,17 +118,18 @@ test('THE KEY’s twenty-three categories are all here, plus the school and five
   }
 });
 
-test('the retail list’s ten are here and are not hero-tier, plus five more by direct instruction', () => {
+test('the retail list’s ten are here and are not hero-tier, plus six more by direct instruction', () => {
   // Twelve, after `discount-store`/`restaurant` ("Family Dollars,
   // Dollar Generals... grocery stores, restaurants, hardware stores").
   // Thirteen, after `big-box-store` ("Walmart's, Targets, Sam's,
   // Costco's"). Fifteen, after `car-lot`/`car-wash` ("inventory and
   // car lots, car washes"). Nineteen, after `bank`/`gas-station`/
   // `liquor-store`/`nursing-home` ("franchise banks... gas
-  // stations... liquor stores... nursing homes").
-  assert.equal(landmarks.RETAIL_CATEGORIES.length, 19);
+  // stations... liquor stores... nursing homes"). Twenty, after
+  // `thrift-store` (task #146 -- "thrift stores/Goodwill").
+  assert.equal(landmarks.RETAIL_CATEGORIES.length, 20);
   assert.ok(landmarks.RETAIL_CATEGORIES.includes('hardware-store'));
-  for (const category of ['discount-store', 'restaurant', 'big-box-store', 'car-lot', 'car-wash', 'bank', 'gas-station', 'liquor-store', 'nursing-home']) {
+  for (const category of ['discount-store', 'restaurant', 'big-box-store', 'car-lot', 'car-wash', 'bank', 'gas-station', 'liquor-store', 'nursing-home', 'thrift-store']) {
     assert.ok(landmarks.RETAIL_CATEGORIES.includes(category), category);
   }
   for (const category of landmarks.RETAIL_CATEGORIES) {
