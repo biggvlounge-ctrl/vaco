@@ -13284,3 +13284,32 @@ once rather than left ambiguous: the sightings, press coverage,
 museums and tourism are real, documented human culture; the creatures
 themselves are never asserted as real animals. No code changed, no
 new landmark category or row, no new tests.
+
+**A two-hundred-and-twenty-fifth, closing task #134 — "physical
+telephone item + per-community restoration (not just a world-era
+gate)."** `media.js`'s own `telephone` entry had been gated since it
+was written on a single flat `eraReached(worldState, 'electricity')`
+boolean — real the instant ANY civilization anywhere reached that
+era, which is not what a telephone call actually needs: a real phone
+at each end, and a real local exchange. Removed from
+`DIRECTED_CHANNELS`/the era ladder entirely (the identical "left the
+era ladder entirely" move `WALKIE_TALKIE_CHANNEL` already made) and
+replaced with `canUseTelephone`, gated on two real things:
+`property.js`'s new in-memory-only `has_telephone` field (same posture
+as `has_camera`, task #123 — a phone is wired to a BUILDING, the real
+distinction from a held item like `walkie_talkie`, read off
+`npcs.home_property_id`, already real and already set by `worldgen`)
+at BOTH ends, and `telephoneReachIn`'s own real, per-CITY check of
+`infrastructure.js`'s existing `electricity`-type rows actually
+existing and not fully failed — the real, historical fact that a
+classic analog landline is powered from the exchange, not the
+household, is what justifies reading the city's own grid infrastructure
+rather than the caller's own home power. `installTelephone` is the
+identical real authorization-plus-consume-on-use shape
+`surveillance.installCamera` already holds, registered through
+`worldState.barterItems` the identical idempotent way
+`registerWalkieTalkie`/`registerSecurityCamera` already are. New
+`install-telephone` player verb. 2 of the file's own pre-existing
+tests asserted the old era-ladder behavior directly and were rewritten
+to the real new one, rather than left to quietly contradict it; 7 new
+tests across `test/media.test.js` and `test/actions.test.js`.

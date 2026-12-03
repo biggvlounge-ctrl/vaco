@@ -214,6 +214,11 @@ function generateProperty(worldState, options = {}) {
     // has wired has genuinely gone unwatched. `server/surveillance.js`
     // is the only real writer (task #123).
     has_camera: options.hasCamera ?? false,
+    // Not a schema column, same posture as `has_camera` above. False,
+    // not null: a property nobody has wired a phone to has genuinely
+    // gone without one. `server/media.js#installTelephone` is the
+    // only real writer (task #134).
+    has_telephone: options.hasTelephone ?? false,
     former_type: null,
     repurposed_tick: null,
     // Not schema columns. Kept so a property can be placed in the world

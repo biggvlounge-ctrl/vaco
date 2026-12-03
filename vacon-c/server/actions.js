@@ -681,6 +681,21 @@ const ACTIONS = {
     }),
   },
 
+  // Task #134: a real physical telephone fixture at a real property
+  // you control -- the identical real `property.canLock` authorization
+  // `installCamera` already re-checks, plus a held, real `telephone`
+  // item (consumed on use).
+  'install-telephone': {
+    summary: 'Install a real telephone at a property you actually control -- requires '
+      + 'holding one.',
+    modes: ['citizen', 'leader'],
+    requires: ['propertyId'],
+    verbs: ['installTelephone'],
+    run: (verbs, actorId, body) => verbs.installTelephone(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
   'apply-hold': {
     summary: 'Apply a real choke, knee-on-neck, or arm hold to a named opponent -- a live, '
       + 'round-by-round pressure bar (contest.resolveHold), not an instant result.',

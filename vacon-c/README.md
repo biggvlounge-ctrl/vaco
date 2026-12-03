@@ -3427,3 +3427,24 @@ region rather than a single incident). The sightings, press coverage,
 museums and tourism are real human culture; the creatures themselves
 are never asserted as real animals. No code changed. See CLAUDE.md's
 two-hundred-and-twenty-fourth standing rule.
+
+### Physical telephone item + per-city restoration (closes task #134)
+`media.js`'s own `telephone` channel used to be gated on a single
+flat world-era boolean (`eraReached(worldState, 'electricity')`) --
+real everywhere the instant any civilization anywhere reached that
+era. Removed from the era ladder entirely (the same move
+`WALKIE_TALKIE_CHANNEL` already made) and replaced with
+`canUseTelephone`: a real physical phone at BOTH ends
+(`property.has_telephone`, new, wired to a building via
+`npcs.home_property_id` rather than carried, the same real distinction
+`has_camera` already holds), and `telephoneReachIn`'s own real,
+per-CITY check that `infrastructure.js`'s existing `electricity` rows
+actually exist there and have not fully failed -- the real fact that
+a landline is powered from the exchange, not the household, is why
+this reads the city's own grid rather than the caller's own home
+power. New `installTelephone` (identical shape to
+`surveillance.installCamera`) and `install-telephone` player verb. 2
+pre-existing tests asserting the old era-ladder behavior were rewritten
+to the real new one; 7 new tests across `test/media.test.js` and
+`test/actions.test.js`. See CLAUDE.md's two-hundred-and-twenty-fifth
+standing rule.

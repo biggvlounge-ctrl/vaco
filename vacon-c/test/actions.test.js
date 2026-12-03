@@ -81,7 +81,7 @@ test('every verb an action names is one the engine actually supplies', () => {
     actions.REQUIRED_VERBS,
     ['acceptMission', 'addScheduleEvent', 'applyHold', 'applyRecommendedSplit', 'askAround', 'assembleParty', 'assessTakeover', 'assessThreat', 'assignPartyRole', 'assignRole', 'attemptHeist', 'attemptTakeover',
       'beginJourney', 'breakCamp', 'breakDownItem', 'broadcastMessage', 'buildBarricade', 'buildHome', 'callBluff', 'canHarvest', 'canMakeThing', 'captureEntity', 'consultBeforeHeist', 'convertCrack', 'dealDrugs', 'demandTribute', 'designateStashHouse', 'directMission', 'disableCamera', 'disposeOfCapture', 'drawPlay', 'enactLocalLaw', 'establishCamp', 'exploitCamera', 'findOrCreateContact', 'foundBusiness', 'guessFugitiveLocation', 'guessFugitiveLocationWithParty', 'guessMissingRelationLocation', 'guessMissingRelationLocationWithParty', 'harvest', 'holdMeeting',
-      'attemptInsideJob', 'collectDebt', 'enforceCollection', 'importSubstance', 'installCamera', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
+      'attemptInsideJob', 'collectDebt', 'enforceCollection', 'importSubstance', 'installCamera', 'installTelephone', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'joinCamp', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
       'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation'].sort(),
   );
@@ -343,6 +343,36 @@ test('disable-camera and exploit-camera reach surveillance.js through the real d
   assert.throws(
     () => engine.dispatchAction(intruderPlayer.id, { action: 'exploit-camera', propertyId: property.id }),
     /no real, installed, working camera/,
+  );
+});
+
+// Task #134: a real physical telephone fixture, player-facing.
+test('install-telephone reaches media.js#installTelephone through the real dispatcher, for a real occupant holding a real telephone only', () => {
+  const owner = engine.generateNPC();
+  const property = engine.generateProperty({ type: 'commercial', value: 500 });
+  property.occupants.push(owner.id);
+  const player = engine.generatePlayer({ linkedEntityId: owner.id });
+
+  assert.throws(
+    () => engine.dispatchAction(player.id, { action: 'install-telephone', propertyId: property.id }),
+    /is not holding a real telephone/,
+  );
+
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'telephone', quantity: 1 });
+  const out = engine.dispatchAction(player.id, { action: 'install-telephone', propertyId: property.id });
+  assert.equal(out.result.has_telephone, true);
+  assert.equal(inventory.quantityOf(engine.WorldState, owner.id, 'telephone'), 0);
+});
+
+test('install-telephone is refused through the real dispatcher for an actor with no real claim on the property', () => {
+  const stranger = engine.generateNPC();
+  const property = engine.generateProperty({ type: 'commercial', value: 500 });
+  inventory.give(engine.WorldState, { entityId: stranger.id, itemName: 'telephone', quantity: 1 });
+  const player = engine.generatePlayer({ linkedEntityId: stranger.id });
+
+  assert.throws(
+    () => engine.dispatchAction(player.id, { action: 'install-telephone', propertyId: property.id }),
+    /not a real occupant, staff member, or owner/,
   );
 });
 

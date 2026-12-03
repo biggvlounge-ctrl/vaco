@@ -505,13 +505,13 @@ test('describeMedia says why a shut channel is shut', () => {
 // distance, through the same two eras `bulletin`/`radio` already gate
 // on.
 
-test('bestDirectedChannel climbs the same era ladder bulletin and radio use', () => {
+test('bestDirectedChannel climbs the real writing-era ladder, and stops at letter -- telephone left the era ladder entirely (task #134)', () => {
   assert.equal(media.bestDirectedChannel(mediaWorld({ eras: ['stone_tools'] })), null);
   assert.equal(media.bestDirectedChannel(mediaWorld({ eras: ['writing'] })), 'letter');
   assert.equal(
     media.bestDirectedChannel(mediaWorld({ eras: ['writing', 'electricity'] })),
-    'telephone',
-    'telephone is strictly more advanced and should win once both are reached',
+    'letter',
+    'reaching the electricity era alone no longer makes telephone real -- that needs a real phone at both ends and real local grid power, not a world-wide boolean',
   );
 });
 
@@ -592,9 +592,19 @@ test('sendMessage reaches the one named recipient, degraded by the real channel 
   assert.equal(result.acquired_tick, 50);
 });
 
-test('telephone is chosen over letter once both eras are reached, and carries radio\'s own distortion', () => {
-  const w = mediaWorld({ eras: ['writing', 'electricity'] });
+// Task #134: telephone now needs a real physical fixture at each
+// end's own home property AND a real, not-fully-failed local
+// `electricity` infrastructure row in each one's own city -- never a
+// flat world-era boolean.
+test('telephone is chosen over letter once both ends hold a real phone and their city has real, working electricity -- never from the era alone', () => {
+  const w = mediaWorld({ eras: ['writing'] });
   const [sender, recipient] = w.npcs;
+  const senderHome = { id: 9001, city_id: 1, has_telephone: true };
+  const recipientHome = { id: 9002, city_id: 1, has_telephone: true };
+  w.properties.push(senderHome, recipientHome);
+  sender.home_property_id = senderHome.id;
+  recipient.home_property_id = recipientHome.id;
+  w.infrastructure.push({ id: 900, city_id: 1, type: 'electricity', condition: 70, maintenance_level: 50 });
   w.entityKnowledge.push({
     entity_id: sender.id, subject_entity_id: null, fact_type: 'known',
     fact_content: 'news:flood', confidence_level: 0.8,
@@ -602,6 +612,41 @@ test('telephone is chosen over letter once both eras are reached, and carries ra
   });
   const result = media.sendMessage(w, { fromEntityId: sender.id, toEntityId: recipient.id });
   assert.equal(result.distortion_level, media.CHANNELS.radio.distortion);
+});
+
+test('telephone is refused with no real electricity in the local city, even with a real phone at each end -- falls back to the real letter channel', () => {
+  const w = mediaWorld({ eras: ['writing'] });
+  const [sender, recipient] = w.npcs;
+  const senderHome = { id: 9003, city_id: 1, has_telephone: true };
+  const recipientHome = { id: 9004, city_id: 1, has_telephone: true };
+  w.properties.push(senderHome, recipientHome);
+  sender.home_property_id = senderHome.id;
+  recipient.home_property_id = recipientHome.id;
+  // No real `electricity` infrastructure row at all in this city.
+  w.entityKnowledge.push({
+    entity_id: sender.id, subject_entity_id: null, fact_type: 'known',
+    fact_content: 'news:drought', confidence_level: 0.8,
+    source_entity_id: null, spread_rate: null, distortion_level: null, acquired_tick: 1,
+  });
+  const result = media.sendMessage(w, { fromEntityId: sender.id, toEntityId: recipient.id });
+  assert.equal(result.distortion_level, media.CHANNELS.bulletin.distortion, 'fell back to letter, not telephone');
+});
+
+test('telephone is refused without a real physical phone at both ends, even with a real writing era reached and real local power', () => {
+  const w = mediaWorld({ eras: ['writing'] });
+  const [sender, recipient] = w.npcs;
+  const senderHome = { id: 9005, city_id: 1, has_telephone: true };
+  w.properties.push(senderHome);
+  sender.home_property_id = senderHome.id;
+  // recipient has no home property at all -- no phone on their end.
+  w.infrastructure.push({ id: 901, city_id: 1, type: 'electricity', condition: 70, maintenance_level: 50 });
+  w.entityKnowledge.push({
+    entity_id: sender.id, subject_entity_id: null, fact_type: 'known',
+    fact_content: 'news:fire', confidence_level: 0.8,
+    source_entity_id: null, spread_rate: null, distortion_level: null, acquired_tick: 1,
+  });
+  const result = media.sendMessage(w, { fromEntityId: sender.id, toEntityId: recipient.id });
+  assert.equal(result.distortion_level, media.CHANNELS.bulletin.distortion, 'fell back to letter, not telephone');
 });
 
 test('sendMessage is a real no-op for a recipient who was already told', () => {
@@ -662,6 +707,72 @@ test('registerWalkieTalkie adds the item exactly once, idempotently', () => {
   assert.equal(
     w.barterItems.filter((i) => i.name === media.WALKIE_TALKIE_ITEM).length, 1,
   );
+});
+
+// ---------------------------------------------------------------------
+// Task #134 — a real physical telephone fixture, restored per city
+// ---------------------------------------------------------------------
+
+test('registerTelephone adds the item exactly once, idempotently', () => {
+  const w = mediaWorld();
+  assert.equal(media.registerTelephone(w), 1);
+  assert.ok(w.barterItems.some((i) => i.name === media.TELEPHONE_ITEM));
+  assert.equal(media.registerTelephone(w), 0);
+  assert.equal(w.barterItems.filter((i) => i.name === media.TELEPHONE_ITEM).length, 1);
+});
+
+test('installTelephone requires real ownership/occupancy/staff authorization and a held real telephone, and consumes it', () => {
+  const w = mediaWorld();
+  const property = require('../server/property.js');
+  const inventory = require('../server/inventory.js');
+  w.nextEntityId = 100000;
+  const owner = w.npcs[0];
+  const prop = property.generateProperty(w, { type: 'commercial', value: 500 });
+  prop.occupants.push(owner.id);
+
+  assert.throws(
+    () => media.installTelephone(w, owner.id, prop.id),
+    /is not holding a real telephone/,
+  );
+
+  media.registerTelephone(w);
+  inventory.give(w, { entityId: owner.id, itemName: media.TELEPHONE_ITEM, quantity: 1 });
+  const installed = media.installTelephone(w, owner.id, prop.id);
+  assert.equal(installed.has_telephone, true);
+  assert.equal(inventory.quantityOf(w, owner.id, media.TELEPHONE_ITEM), 0);
+
+  const stranger = w.npcs[1];
+  const prop2 = property.generateProperty(w, { type: 'commercial', value: 500 });
+  inventory.give(w, { entityId: stranger.id, itemName: media.TELEPHONE_ITEM, quantity: 1 });
+  assert.throws(
+    () => media.installTelephone(w, stranger.id, prop2.id),
+    /not a real occupant, staff member, or owner/,
+  );
+});
+
+test('telephoneReachIn is true only with a real, not-fully-failed electricity row in that city', () => {
+  const w = mediaWorld();
+  assert.equal(media.telephoneReachIn(w, 1), false, 'no electricity row at all in this fixture city');
+  w.infrastructure.push({ id: 950, city_id: 1, type: 'electricity', condition: 0, maintenance_level: 0 });
+  assert.equal(media.telephoneReachIn(w, 1), false, 'a fully failed row is not real reach');
+  w.infrastructure[w.infrastructure.length - 1].condition = 40;
+  assert.equal(media.telephoneReachIn(w, 1), true);
+  assert.equal(media.telephoneReachIn(w, null), false);
+});
+
+test('canUseTelephone requires a real phone at both ends and real reach in both of their own cities', () => {
+  const w = mediaWorld();
+  const [a, b] = w.npcs;
+  const propA = { id: 9100, city_id: 1, has_telephone: true };
+  const propB = { id: 9101, city_id: 1, has_telephone: false };
+  w.properties.push(propA, propB);
+  a.home_property_id = propA.id;
+  b.home_property_id = propB.id;
+  w.infrastructure.push({ id: 960, city_id: 1, type: 'electricity', condition: 70, maintenance_level: 50 });
+
+  assert.equal(media.canUseTelephone(w, a.id, b.id), false, 'b has no real phone yet');
+  propB.has_telephone = true;
+  assert.equal(media.canUseTelephone(w, a.id, b.id), true);
 });
 
 test('carriesWalkieTalkie is true only once the item is actually equipped', () => {

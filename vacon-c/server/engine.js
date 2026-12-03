@@ -1069,6 +1069,14 @@ function exploitCamera(actorId, options = {}) {
   return surveillance.exploitCamera(WorldState, actorId, Number(options.propertyId), options);
 }
 
+// Task #134: the real player-facing half of media.js's own new
+// telephone fixture. `registerTelephone` is idempotent, the same
+// convention `installCamera` above already follows for its own item.
+function installTelephone(actorId, options = {}) {
+  media.registerTelephone(WorldState);
+  return media.installTelephone(WorldState, actorId, Number(options.propertyId));
+}
+
 function disposeOfCapture(capturedByEntityId, captureId, options = {}) {
   const record = disposition.capturesOf(WorldState, { capturedByEntityId })
     .find((c) => c.id === Number(captureId));
@@ -1564,6 +1572,7 @@ const ACTION_VERBS = {
   installCamera: (...args) => installCamera(...args),
   disableCamera: (...args) => disableCamera(...args),
   exploitCamera: (...args) => exploitCamera(...args),
+  installTelephone: (...args) => installTelephone(...args),
   foundBusiness: (...args) => foundBusiness(...args),
   produceMarijuana: (...args) => produceMarijuana(...args),
   convertCrack: (...args) => convertCrack(...args),

@@ -429,17 +429,22 @@ function broadcast(worldState, options = {}) {
 // community/city/world ladder would force a "reach" onto something
 // that has none. This is its own, smaller function instead.
 //
-// Era-gated on the SAME two thresholds `bulletin` and `radio` already
-// use — a civilization that can post a bulletin can address one
-// letter to one person, and one that can broadcast on radio can place
-// a call, not a second, invented technology ladder. Distortion reuses
-// `bulletin`'s and `radio`'s own figures for the same reason: a
-// letter is a written channel like a bulletin, a call is an electric
-// one like radio, and giving the addressed version of each a
+// Era-gated on the SAME threshold `bulletin` already uses — a
+// civilization that can post a bulletin can address one letter to one
+// person, not a second, invented technology ladder. Distortion reuses
+// `bulletin`'s own figure for the same reason: a letter is a written
+// channel like a bulletin, and giving the addressed version a
 // different number from its broadcast twin would be asserting a
 // difference nobody measured.
+//
+// **`telephone` is deliberately NOT here any more (task #134).** It
+// used to be gated the identical era way, on `eraReached(worldState,
+// 'electricity')` — a single WORLD-WIDE boolean that came real the
+// instant ANY civilization anywhere reached that era, which is not
+// what a telephone call actually needs. See `canUseTelephone` below
+// for the real, two-part replacement: a real physical phone at each
+// end, and the real LOCAL grid, checked per city, not a flat era flag.
 const DIRECTED_CHANNELS = {
-  telephone: { era: 'electricity', distortion: CHANNELS.radio.distortion },
   letter: { era: 'writing', distortion: CHANNELS.bulletin.distortion },
 };
 
@@ -459,7 +464,6 @@ const DIRECTED_CHANNELS = {
 // `bestChannel` rests on. `sendMessage` refuses rather than inventing
 // a channel with no requirement at all.
 function bestDirectedChannel(worldState) {
-  if (eraReached(worldState, DIRECTED_CHANNELS.telephone.era)) return 'telephone';
   if (eraReached(worldState, DIRECTED_CHANNELS.letter.era)) return 'letter';
   return null;
 }
@@ -520,6 +524,108 @@ function carriesWalkieTalkie(worldState, entityId) {
     .some((h) => h.item_name === WALKIE_TALKIE_ITEM);
 }
 
+// ---------------------------------------------------------------------
+// Telephones — a real physical fixture at a real property, restored
+// per city rather than gated on one flat world-era boolean (task #134)
+// ---------------------------------------------------------------------
+//
+// **Fixed to a property, not carried, because that is what a landline
+// actually is.** Every other addressed item in this file
+// (`walkie_talkie`) is something a person holds and equips; a
+// telephone is wired to a building, the same real distinction
+// `property.js`'s own `has_camera` already models for a security
+// camera (task #123) rather than a held item. `npcs.home_property_id`
+// — already real, already set by `worldgen` — is the real anchor: a
+// call needs a real phone fixture at the CALLER's own home and a real
+// one at the RECIPIENT's.
+const TELEPHONE_ITEM = 'telephone';
+
+// Reuses `radio`'s own distortion figure, the identical real class of
+// channel the old era-gated entry already borrowed it for. `era: null`
+// for the same reason `WALKIE_TALKIE_CHANNEL` already carries one —
+// this channel is gated below, never by the era ladder.
+const TELEPHONE_CHANNEL = { era: null, distortion: CHANNELS.radio.distortion };
+
+// Idempotent-by-name, the identical shape `registerWalkieTalkie` and
+// `surveillance.registerSecurityCamera` already use.
+function registerTelephone(worldState) {
+  if (!Array.isArray(worldState.barterItems)) worldState.barterItems = [];
+  if (worldState.barterItems.some((i) => i?.name === TELEPHONE_ITEM)) return 0;
+  worldState.barterItems.push({
+    name: TELEPHONE_ITEM, category: 'tools', origin: 'remnant', telephone: true,
+  });
+  return 1;
+}
+
+// Wires a real, held telephone item into a real property this entity
+// actually controls — the identical real authorization and
+// consume-on-use shape `surveillance.installCamera` already holds,
+// required lazily to avoid a require cycle (`property.js` does not
+// require this file, but keeping the direction explicit here matches
+// `gripTerm`'s own lazy `statecraft` require for the same reason).
+function installTelephone(worldState, entityId, propertyId) {
+  // eslint-disable-next-line global-require
+  const property = require('./property.js');
+  const target = (worldState.properties || []).find((p) => p.id === Number(propertyId));
+  if (!target) throw new Error(`installTelephone: no property ${propertyId}.`);
+  if (!property.canLock(worldState, target.id, entityId)) {
+    throw new Error(
+      `installTelephone: entity ${entityId} is not a real occupant, staff member, or owner of property ${target.id}.`,
+    );
+  }
+  if (inventory.quantityOf(worldState, entityId, TELEPHONE_ITEM) < 1) {
+    throw new Error(`installTelephone: entity ${entityId} is not holding a real ${TELEPHONE_ITEM}.`);
+  }
+  if (target.has_telephone) {
+    throw new Error(`installTelephone: property ${target.id} already has a real, installed telephone.`);
+  }
+  inventory.take(worldState, { entityId, itemName: TELEPHONE_ITEM, quantity: 1 });
+  target.has_telephone = true;
+  return target;
+}
+
+// The real, per-city half of the replacement: whether this city's own
+// real `electricity`-type infrastructure (the central office, in the
+// real, historical sense that an analog landline is powered over the
+// line from the exchange, not from the household's own power) is
+// there at all and has not fully failed. Real, not invented: a classic
+// POTS landline famously still rings in a household blackout, because
+// the exchange — not the house — is what has to have power, which is
+// exactly why this reads `infrastructure.js`'s own CITY-level
+// `electricity` rows rather than anything about the caller's own home
+// power.
+function telephoneReachIn(worldState, cityId) {
+  if (cityId === null || cityId === undefined) return false;
+  const rows = infrastructure.infrastructureIn(worldState, cityId, 'electricity');
+  if (rows.length === 0) return false;
+  return rows.some((row) => Number(row.condition) > 0);
+}
+
+// Both ends need a real, installed phone AND a real, reachable local
+// exchange — home city read off the real property's own `city_id`
+// first (the same field `installCamera`'s own property row already
+// carries), falling back to the entity's real `communityId`'s own
+// `city_id` only when the property itself names none, so a property
+// generated before `city_id` was ever written is not refused solely
+// for predating the column.
+function homeCityIdOf(worldState, property, entityId) {
+  if (property.city_id !== null && property.city_id !== undefined) return property.city_id;
+  const npc = (worldState.npcs || []).find((n) => n.id === entityId);
+  const community = (worldState.communities || []).find((c) => c.id === npc?.communityId);
+  return community?.city_id ?? null;
+}
+
+function canUseTelephone(worldState, fromEntityId, toEntityId) {
+  const npcs = worldState.npcs || [];
+  const fromNpc = npcs.find((n) => n.id === fromEntityId);
+  const toNpc = npcs.find((n) => n.id === toEntityId);
+  const fromProperty = (worldState.properties || []).find((p) => p.id === fromNpc?.home_property_id);
+  const toProperty = (worldState.properties || []).find((p) => p.id === toNpc?.home_property_id);
+  if (!fromProperty?.has_telephone || !toProperty?.has_telephone) return false;
+  return telephoneReachIn(worldState, homeCityIdOf(worldState, fromProperty, fromEntityId))
+    && telephoneReachIn(worldState, homeCityIdOf(worldState, toProperty, toEntityId));
+}
+
 // Sends ONE fact `fromEntityId` already holds to ONE named
 // `toEntityId`, regardless of distance — the real difference from
 // every channel above, all of which reach whoever is nearby rather
@@ -559,6 +665,9 @@ function sendMessage(worldState, options = {}) {
   if (carriesWalkieTalkie(worldState, fromEntityId) && carriesWalkieTalkie(worldState, toEntityId)) {
     channelName = 'walkie_talkie';
     channel = WALKIE_TALKIE_CHANNEL;
+  } else if (canUseTelephone(worldState, fromEntityId, toEntityId)) {
+    channelName = 'telephone';
+    channel = TELEPHONE_CHANNEL;
   } else {
     channelName = bestDirectedChannel(worldState);
     if (channelName === null) return null;
@@ -803,5 +912,10 @@ module.exports = {
   WALKIE_TALKIE_ITEM,
   registerWalkieTalkie,
   carriesWalkieTalkie,
+  TELEPHONE_ITEM,
+  registerTelephone,
+  installTelephone,
+  telephoneReachIn,
+  canUseTelephone,
   sendMessage,
 };
