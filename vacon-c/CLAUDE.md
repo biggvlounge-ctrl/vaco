@@ -14145,3 +14145,69 @@ contain no reference to this module at all, and that the module's own
 source never reads `npc.ethnicity`/`npc.ancestry`/`npc.religion` — the
 identical §9 firewall already held everywhere else in this registry,
 proved rather than assumed.
+
+**A two-hundred-and-thirty-eighth, closing task #162 — real GRYD-
+style gang-intervention program data, reported rather than wired to
+any mechanic, exactly as the hundred-and-fifty-fourth standing rule
+already said this would need its own round.** That rule found GRYD's
+real figures while closing task #156, and declared why it was not
+built there: a multi-field descriptive fact, not a scalar, and
+`statistics.js`'s own catalogue is numeric/ordinal-only — forcing it
+in would have repeated the exact mistake already named there for
+`landCoverClass`/`dominantPathway`. `server/
+gangInterventionPrograms.js` is that deferred round, closed the same
+shape task #161's `organizedCrimeReference.js` already took: a flat,
+real, cited reference table, read by nothing that decides an outcome.
+
+**A real correction, checked fresh rather than trusted from the
+earlier round's own figure.** That round cited GRYD's FY2023-24
+budget as "≈$12.9M." A fresh check this round found that wrong: Los
+Angeles's own City Administrative Officer reports the real figure as
+$41,373,869 (~$41.4M), with roughly 85% going to contracted services
+from non-city providers. Carried here as the corrected figure rather
+than silently repeating the earlier, lower one — the thirty-eighth
+standing rule's own "an error here was mine, not the code's," aimed
+at a citation rather than a schema claim this time.
+
+**Two real programs, carried with two genuinely different
+evidentiary pictures on purpose, rather than smoothed into one
+shape.** GRYD's effectiveness claims are SELF-REPORTED ONLY, and the
+real figures themselves disagree with each other — a 44% decline per
+GRYD's own overview page, 45%/56% per the LA Mayor's Office depending
+on the comparison year, and a 27% drop in "most impacted" areas
+against a 19% citywide drop in 2025 — kept as separate, named claims
+rather than averaged into one number. The Los Angeles Times (via
+ABC7) is quoted directly noting the citywide decline tracks a broader
+multi-city national trend, so causation specifically attributable to
+GRYD is carried as contested, not confirmed, and every figure is
+flagged as a city office announcing its own program's results, not
+independently audited in the sources checked this round.
+
+Cure Violence/CeaseFire's Chicago implementation has the opposite
+profile, and that contrast is itself the finding worth keeping: real
+INDEPENDENT evaluation exists for it, and it found genuinely MIXED
+results. The 2008 Skogan evaluation (summarized by OJP CrimeSolutions)
+found statistically significant shooting/killing drops in only some
+of seven Chicago intervention neighborhoods, a significant gun-
+homicide reduction in just one of the seven, and NO statistically
+significant difference in gang homicides specifically between
+intervention and comparison areas — not a success story softened for
+presentation, the real mixed result. A separate NIJ-sponsored study
+found retaliatory killings fell more than in comparison areas across
+four sites. Cure Violence's own self-reported 75% killing-reduction
+claim is for Charlotte, a different city's implementation, and is
+explicitly carried here as the organization's own claim about
+Charlotte rather than independent evidence about Chicago. The real,
+documented funding instability (a 2004 increase, lapses in 2007 and
+2011, a budget cut under Illinois Governor Bruce Rauner) and the
+Chicago implementation's own 2021 discontinuation are both carried as
+real findings rather than omitted to make the program look more
+settled than the sources support.
+
+**Reported, not wired to any mechanic — confirmed by a direct scan
+rather than only claimed, the identical proof task #161's own module
+already carries.** `test/gangInterventionPrograms.test.js` asserts
+directly that `worldgen.js`, `crime.js`, `justice.js` and
+`namedGangPacks.js` contain no reference to this module, and that its
+own source never reads `npc.ethnicity`/`npc.ancestry`/`npc.religion`
+— the same §9 firewall held everywhere else in this registry.

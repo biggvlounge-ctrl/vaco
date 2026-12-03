@@ -3733,3 +3733,26 @@ of that framing. Reported, not wired to any mechanic -- confirmed by a
 direct scan that no generator file references it, and that it never
 reads `npc.ethnicity`/`npc.ancestry`/`npc.religion`. 10 tests. See
 CLAUDE.md's two-hundred-and-thirty-seventh standing rule.
+
+### Real GRYD-style gang-intervention program data (closes task #162)
+A multi-field descriptive fact, not a scalar, so it was deliberately
+left out of an earlier round that built everything else statistics.js
+can hold -- closed now the same way task #161's organized-crime
+reference module was: a flat, real, cited reference table, reported
+and read by nothing that decides an outcome. A real correction made
+this round: GRYD's earlier-cited FY2023-24 budget (~$12.9M) was
+wrong -- Los Angeles's own City Administrative Officer reports the
+real figure as $41,373,869. GRYD's effectiveness claims are carried
+as self-reported-only, with the real, genuinely disagreeing figures
+(44%/45%/56%/27%, depending on year and office) kept separate rather
+than averaged, plus a real causation caveat from the LA Times (via
+ABC7) noting the citywide decline tracks a broader national trend.
+Cure Violence/CeaseFire's Chicago implementation carries the opposite
+picture on purpose: real independent evaluation (the 2008 Skogan
+study) found genuinely mixed results -- significant in only one of
+seven neighborhoods, no significant gang-homicide difference at all
+-- plus its real documented funding instability and 2021
+discontinuation, rather than a smoothed-over success story. Reported,
+not wired to any mechanic, confirmed by a direct scan that no
+generator file references it. 10 tests. See CLAUDE.md's
+two-hundred-and-thirty-eighth standing rule.
