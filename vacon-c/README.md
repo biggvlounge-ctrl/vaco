@@ -3399,3 +3399,18 @@ Both reuse the identical real magnitude `SHOWDOWN_SPARRING_REINFORCEMENT`
 already uses for a one-on-one contest. 4 new tests across
 `test/group-fights.test.js` and `test/contest-hold.test.js`. See
 CLAUDE.md's two-hundred-and-twenty-second standing rule.
+
+### Act 2 "government return" storyline (closes task #131)
+`dev-docs/GOVERNMENT_RETURN_LORE.md` -- narrative only, no code
+changed, same posture task #108's own collapse-origin lore holds.
+Checked first and found that four of five named beats (data-center
+grid restoration, capital retake, second conflict, and implicitly
+bunkers) already resolve through a real, generic mechanism this
+engine runs today -- `infrastructure.advanceInfrastructure`,
+`control.attempt` at the real `'city'` scale, and the unmodified
+`resolveGroupFight`/`authority.js` regime mechanism. "Government
+coin" is declared rather than built: no currency-issuance mechanic
+exists anywhere in this engine's economy, and inventing one to match
+a narrative label would be fabricating a mechanic nobody asked for.
+Bunkers stay deferred to task #181 by name. See CLAUDE.md's
+two-hundred-and-twenty-third standing rule.

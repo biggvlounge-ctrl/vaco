@@ -13238,3 +13238,30 @@ contest — a group brawl or a hold is not a bigger lesson than a duel,
 just a different shape of the same one, and inventing a second number
 for either would be asserting something nobody measured. 4 new tests
 across `test/group-fights.test.js` and `test/contest-hold.test.js`.
+
+**A two-hundred-and-twenty-third, closing task #131 — "Act 2
+'government return' storyline (data-center grid, government coin,
+bunkers, capital retake, second conflict)" — and the finding that
+shapes it is the inverse of the usual one in this file: every beat
+named already has a real, generic mechanism behind it, checked before
+writing a line of narrative.** `dev-docs/GOVERNMENT_RETURN_LORE.md` is
+task #108's own sequel, same posture (narrative only, nothing in
+`server/` reads it, §9's firewall intact). Four of five beats resolve
+through a mechanism this engine already runs generically — data-center/
+grid restoration is `infrastructure.advanceInfrastructure`'s own real
+repair cycle; capital retake is `control.attempt` at the real,
+already-supported `'city'` scale (no `is_capital` field invented,
+since nothing would read one); second conflict is the unmodified real
+`resolveGroupFight`/`authority.js` regime mechanism every other
+contested takeover already runs through. The fifth — "government
+coin" — is declared rather than built: `grep -n "currency\|'coin'"
+server/economy.js server/barter.js` returns nothing, this engine's
+whole economy is savings/assets/debt and barter, and inventing a
+currency-issuance mechanic to match a narrative label would be the
+thirty-third standing rule's own mistake repeated ("a real fact put
+to a use nothing licenses," here inverted to "an invented mechanic
+dressed as a real one"). Bunkers stay deferred to task #181 by name,
+not duplicated — the twenty-first standing rule's own "two
+disagreeing answers" trap, avoided before it could happen. No code
+changed; no new tests, the identical consequence task #108 already
+recorded for the identical reason.
