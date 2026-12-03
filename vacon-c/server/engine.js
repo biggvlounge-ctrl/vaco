@@ -78,6 +78,8 @@ const vehicles = require('./vehicles.js');
 const tribeWealth = require('./tribeWealth.js');
 const tacticalAdvisor = require('./tacticalAdvisor.js');
 const craftingAdvisor = require('./craftingAdvisor.js');
+const statCards = require('./statCards.js');
+const trainingAdvisor = require('./trainingAdvisor.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
@@ -1227,6 +1229,25 @@ function suggestCrafting(options = {}) {
   return craftingAdvisor.suggestCrafting(WorldState, options);
 }
 
+// Task #139: a real "bump-into" stat card and progression view --
+// see statCards.js's own header for why the birth snapshot it diffs
+// against is `npc.traits`, already real, never a new tracked field.
+function getStatCard(entityId, options = {}) {
+  return statCards.statCardFor(WorldState, entityId, options);
+}
+
+function getProgression(entityId) {
+  return statCards.progressionFor(WorldState, entityId);
+}
+
+// Task #139: "send him to learn to fight from so-and-so" -- see
+// trainingAdvisor.js's own header for why the rating is
+// contest.rateEntity('combat') directly and the resolution path is
+// the real 'enter-contest' verb.
+function recommendTrainingPartner(entityId, options = {}) {
+  return trainingAdvisor.recommendTrainingPartner(WorldState, entityId, options);
+}
+
 // A real Carmen Sandiego-style pursuit over a real, pre-existing
 // "identified and free" state -- see fugitives.js's own header for
 // the full design.
@@ -1592,6 +1613,9 @@ const ACTION_VERBS = {
   recommendSplit: (...args) => recommendSplit(...args),
   applyRecommendedSplit: (...args) => applyRecommendedSplit(...args),
   suggestCrafting: (...args) => suggestCrafting(...args),
+  getStatCard: (...args) => getStatCard(...args),
+  getProgression: (...args) => getProgression(...args),
+  recommendTrainingPartner: (...args) => recommendTrainingPartner(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),

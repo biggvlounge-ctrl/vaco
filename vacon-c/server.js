@@ -367,6 +367,40 @@ app.get('/api/families/:id/suggest-crafting', (req, res) => {
   }
 });
 
+// Task #139: a real "bump-into" stat card -- basic info, live traits,
+// and combat/sports carved out as `fightStats` -- pure read, never
+// stored. See statCards.js's own header.
+app.get('/api/entities/:id/stat-card', (req, res) => {
+  try {
+    res.json(engine.getStatCard(Number(req.params.id)));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// A real "started at X, now at Y" progression view -- the diff
+// between the real birth sheet (npc.traits, frozen at generation) and
+// the real live sheet. See statCards.js's own header.
+app.get('/api/entities/:id/progression', (req, res) => {
+  try {
+    res.json(engine.getProgression(Number(req.params.id)));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// A real, combat-rated training-partner recommendation -- "send him
+// to learn to fight from so-and-so." Pure read; `topN` is optional
+// (`?topN=3`). See trainingAdvisor.js's own header.
+app.get('/api/entities/:id/recommend-training', (req, res) => {
+  const topN = req.query.topN != null ? Number(req.query.topN) : undefined;
+  try {
+    res.json(engine.recommendTrainingPartner(Number(req.params.id), { topN }));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // A real Carmen Sandiego-style pursuit -- see fugitives.js's own
 // header. The list is real, computed, never stored; a clue is a real
 // fact about the fugitive's own current real location, never

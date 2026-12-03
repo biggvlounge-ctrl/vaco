@@ -13335,3 +13335,81 @@ already holds) — a lazy require, the identical caution
 `MISSION_ZOO_ESCAPE_REWARD` (40, the same magnitude every other
 `MISSION_*_REWARD` constant in this engine uses). 5 new tests in
 `test/missionTriggers.test.js`.
+
+**A two-hundred-and-twenty-seventh, closing task #139 — "NPC/player
+stat cards (bump-into view, fight stats, progression, training
+recommendations)" — and it is two real finds inside what looked like
+a straightforward reporting task.**
+
+**First: the task's own description said a birth-trait snapshot
+"currently is not" stored anywhere, and that was wrong, checked
+directly rather than trusted.** `engine.js#generateNPC` sets
+`npc.traits` exactly once, at generation, from the same
+`entity_traits` rows `getLiveEntity` reads live — and
+`grep -rn "\.traits\s*=" server/*.js` finds no second write to it
+anywhere outside `statecraft.js`'s own unrelated `city.traits`/
+`civilization.traits` sheets. That is the ninth standing rule's
+"frozen sheet" read forward: the warning has always been about
+reading it as a LIVE value, and exactly the same frozen-ness is what
+a progression view needs as its STARTING value. `server/statCards.js`
+is therefore two pure reads over two already-real things, never a new
+column: `statCardFor` (basic info plus the live sheet via
+`getLiveEntity`, with `combat`/`sports` carved out as `fightStats` —
+the two trait families the request names by name) and `progressionFor`
+(a diff of `npc.traits` at birth against the live sheet now, "started
+at X, now at Y" for every family and trait either sheet names).
+
+**Second: the "training recommendation" half needed a real resolution
+path, and the obvious one — `knowledge.study` — does not teach
+fighting, by that file's own header.** `knowledge.js#fieldForSkill`
+says so directly: "Art, Music, Business, Athletics, Combat, Management
+and Research have no §24 field," and `sourcesFor`'s own person-loop
+already filters out any occupation whose skill is `Combat` for exactly
+this reason. `server/trainingAdvisor.js#recommendTrainingPartner` is
+the sixth real "AI" advisor this engine builds (after
+`influenceRatingOf`/`espionageAptitudeOf`/`heists.robberyAptitudeOf`/
+`tacticalAdvisor.approachAptitudeOf`/`craftingAdvisor`'s own
+aptitude-over-recipes read) — it ranks every real community peer by
+`contest.rateEntity(..., 'combat')` directly, the identical real
+weighting `contest.js` already uses to decide who wins a fight, rather
+than inventing a second "who's a good trainer" formula. The real
+resolution path it names is the already-player-facing `enter-contest`
+verb (`contest.resolveContest` with `discipline: 'combat'`).
+
+**That second find exposed a third, older one: this engine's own
+contest resolver had been promising something in its own header for
+months and never delivering it.** `contest.js`'s header has read,
+since before this task, "`resolveContest` returns a result object and
+writes nothing except, optionally, the trait wear of having competed"
+— and `grep -n "wear\|reinforceHabit" server/contest.js` found zero
+hits before this change. Recommending `enter-contest` as real combat
+training while the verb itself grew nothing would have been exactly
+the eleventh standing rule's shape one level up — a recommendation
+pointing at a mechanism that changes nothing. Closed in `contest.js`
+itself: for `discipline: 'combat'` only (nobody spars over a card
+game, a footrace, or a hand of cards — `sport`/`teamSport`/
+`precision`/`wits` are unaffected), every participant — the winner AND
+every loser alike — reinforces the real `sparring` habit via
+`behavior.reinforceHabit`, at the identical real magnitude
+`groupFights.GROUP_FIGHT_SPARRING_REINFORCEMENT` task #126 already
+established. Unlike that file's own group-fight reinforcement, there
+is no "unless dead" branch here, because nobody dies in a scored bout
+the way a `groupFights.js` brawl can — every real `loserOutcomes` value
+`resolveContest` can produce (`defeated`/`fled`/`submitted`) is a
+survivor. Both `behavior.js` and `groupFights.js` are lazy-required
+inside the function body rather than at module load, because
+`groupFights.js` itself already requires `contest.js` at its own top
+level — a top-level require the other way would be circular, the
+identical caution this file's lazy-require precedent
+(`missionTriggers.js`, `tick.js`, `media.js`) already holds elsewhere.
+
+One pre-existing test asserted the stale half of this promise
+literally — `'resolving a contest changes nothing in the world'`,
+using the default `combat` discipline — and was updated to assert the
+real remaining case (a non-combat discipline) rather than left to
+contradict the new, intentional behavior; the twenty-fourth standing
+rule's shape, not a regression. 6 tests in `test/statCards.test.js`,
+4 in `test/trainingAdvisor.test.js`, 3 more in `test/contest.test.js`.
+New read-only routes: `GET /api/entities/:id/stat-card`,
+`GET /api/entities/:id/progression`,
+`GET /api/entities/:id/recommend-training` (optional `?topN=`).

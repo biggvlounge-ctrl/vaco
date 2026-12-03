@@ -288,6 +288,27 @@ function resolveContest(worldState, options = {}) {
     )
     : null;
 
+  // **Closes this file's own header promise** -- "writes nothing
+  // except, optionally, the trait wear of having competed" -- for
+  // `combat` specifically, the one discipline `resolveLoserOutcome`
+  // already treats as a real fight rather than a game. Nobody dies in
+  // a scored bout the way a `groupFights.js` brawl can, so unlike that
+  // file's own reinforcement (task #126) every participant, winner and
+  // every loser alike, trained today. Lazy-required: `groupFights.js`
+  // itself requires `contest.js`, so a top-level require here would be
+  // circular; `behavior.js` does not require either file but is kept
+  // lazy too, for the same reason every other cross-cutting writer in
+  // this engine is (missionTriggers.js, tick.js, media.js).
+  if (discipline === 'combat') {
+    // eslint-disable-next-line global-require
+    const behavior = require('./behavior.js');
+    // eslint-disable-next-line global-require
+    const { GROUP_FIGHT_SPARRING_REINFORCEMENT } = require('./groupFights.js');
+    for (const id of participantIds) {
+      behavior.reinforceHabit(worldState, id, 'sparring', { amount: GROUP_FIGHT_SPARRING_REINFORCEMENT });
+    }
+  }
+
   return {
     contestId,
     discipline,

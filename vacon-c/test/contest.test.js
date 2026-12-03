@@ -31,7 +31,9 @@ const assert = require('node:assert/strict');
 
 const contest = require('../server/contest.js');
 const engine = require('../server/engine.js');
+const behavior = require('../server/behavior.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
+const { GROUP_FIGHT_SPARRING_REINFORCEMENT } = require('../server/groupFights.js');
 
 // A fighter with traits set by hand, so a test asserts on arithmetic it
 // controls rather than on whatever random generation produced.
@@ -346,14 +348,19 @@ test('more than two entrants resolve to exactly one winner from the field', () =
   assert.equal(r.ratings.length, 4);
 });
 
-test('resolving a contest changes nothing in the world', () => {
+test('resolving a non-combat contest changes nothing in the world', () => {
   // The engine decides who wins. Paying, booking and broadcasting
   // belong to VAGO, VDP and Vavlt Stvdios, and a second place that
-  // moves money is how two systems start disagreeing.
+  // moves money is how two systems start disagreeing. `combat`
+  // specifically now DOES write one real thing -- the sparring habit
+  // (see the reinforcement tests above, task #139) -- closing this
+  // file's own header promise that discipline was always exempt from.
+  // A non-combat discipline (nobody spars over a card game) is the
+  // real remaining case this test was always actually about.
   const a = fighter();
   const b = fighter();
   const before = JSON.stringify(engine.WorldState);
-  contest.resolveContest(engine.WorldState, { participantIds: [a.id, b.id], contestId: 'inert' });
+  contest.resolveContest(engine.WorldState, { participantIds: [a.id, b.id], contestId: 'inert', discipline: 'wits' });
   assert.equal(JSON.stringify(engine.WorldState), before);
 });
 
@@ -500,6 +507,66 @@ test('loserOutcomes is real for combat and null for every other discipline', () 
     contestId: 'flee-2', participantIds: [strong.id, weak.id], discipline: 'precision',
   });
   assert.equal(gameResult.loserOutcomes, null, 'nobody flees a game of pool');
+});
+
+// Task #139's own real gap, found while wiring a training
+// recommendation to this verb: this file's own header already
+// promised "writes nothing except, optionally, the trait wear of
+// having competed," and never did. Closed here for `combat` only --
+// the one discipline a real fight, not a card game, applies to.
+test('resolveContest reinforces the real sparring habit for combat -- winner and every loser, nobody dies in a scored bout', () => {
+  const strong = fighter({
+    combat: { 'Melee Skill': 95, 'Weapon Mastery': 90, 'Tactical Awareness': 85, 'Composure Under Fire': 90 },
+  });
+  const weak = fighter({
+    combat: { 'Melee Skill': 10, 'Weapon Mastery': 10, 'Tactical Awareness': 10, 'Composure Under Fire': 10 },
+  });
+
+  contest.resolveContest(engine.WorldState, {
+    contestId: 'sparring-reinforce', participantIds: [strong.id, weak.id], discipline: 'combat',
+  });
+
+  const strongHabit = behavior.listHabits(engine.WorldState, strong.id)
+    .find((h) => h.habit_name === 'sparring');
+  const weakHabit = behavior.listHabits(engine.WorldState, weak.id)
+    .find((h) => h.habit_name === 'sparring');
+  assert.ok(strongHabit, 'the winner trained today');
+  assert.ok(weakHabit, 'the loser trained today too -- nobody died in a scored bout');
+  assert.ok(strongHabit.strength > 0);
+  assert.ok(weakHabit.strength > 0);
+});
+
+test('resolveContest reinforces nothing for a non-combat discipline -- nobody sparred over a card game', () => {
+  const a = fighter({ mental: { 'Risk Assessment': 70 } });
+  const b = fighter({ mental: { 'Risk Assessment': 20 } });
+
+  contest.resolveContest(engine.WorldState, {
+    contestId: 'wits-no-reinforce', participantIds: [a.id, b.id], discipline: 'wits',
+  });
+
+  assert.equal(behavior.listHabits(engine.WorldState, a.id).find((h) => h.habit_name === 'sparring'), undefined);
+  assert.equal(behavior.listHabits(engine.WorldState, b.id).find((h) => h.habit_name === 'sparring'), undefined);
+});
+
+test('resolveContest\'s sparring reinforcement uses the same real magnitude groupFights.js already does', () => {
+  const strong = fighter({
+    combat: { 'Melee Skill': 95, 'Weapon Mastery': 90, 'Tactical Awareness': 85, 'Composure Under Fire': 90 },
+  });
+  const weak = fighter({
+    combat: { 'Melee Skill': 10, 'Weapon Mastery': 10, 'Tactical Awareness': 10, 'Composure Under Fire': 10 },
+  });
+
+  contest.resolveContest(engine.WorldState, {
+    contestId: 'sparring-magnitude', participantIds: [strong.id, weak.id], discipline: 'combat',
+  });
+
+  const strongHabit = behavior.listHabits(engine.WorldState, strong.id)
+    .find((h) => h.habit_name === 'sparring');
+  // A fresh habit's first reinforcement has no diminishing-returns
+  // room penalty yet (see behavior.js's HABIT_ROOM_FACTOR), so its
+  // raw gain is directly comparable to the constant itself.
+  assert.ok(strongHabit.strength <= GROUP_FIGHT_SPARRING_REINFORCEMENT * 1.5);
+  assert.ok(strongHabit.strength > 0);
 });
 
 test('fled vs. submitted is a real trait comparison -- found by mutation, not asserted on a lucky seed', () => {

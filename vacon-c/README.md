@@ -3461,3 +3461,26 @@ property-lifecycle loop on the real crossing into condemned, never
 refired while the condition stays low. New `MISSION_ZOO_ESCAPE_REWARD`
 (40). 5 new tests in `test/missionTriggers.test.js`. See CLAUDE.md's
 two-hundred-and-twenty-sixth standing rule.
+
+### NPC/player stat cards + progression + training recommendations (closes task #139)
+A real "bump-into" stat card (`server/statCards.js#statCardFor`) read
+LIVE through `getLiveEntity`, never the frozen `npc.traits`, with
+`combat`/`sports` carved out as `fightStats`. The progression half
+needed no new storage at all: `npc.traits` is set once at generation
+and reassigned nowhere else in `server/*.js`, so it already IS the
+real birth snapshot to diff the live sheet against --
+`progressionFor` reports "started at X, now at Y" for every trait.
+`server/trainingAdvisor.js#recommendTrainingPartner` ("send him to
+learn to fight from so-and-so") ranks real community peers by
+`contest.rateEntity(..., 'combat')` directly and points at the real
+`enter-contest` verb rather than `knowledge.study`, which its own
+header excludes Combat from. That exposed a real, long-standing gap:
+`contest.resolveContest`'s header had promised "the trait wear of
+having competed" without ever writing it -- closed for `discipline:
+'combat'` only, reinforcing the real `sparring` habit for the winner
+and every loser alike (nobody dies in a scored bout). 13 new tests
+across `test/statCards.test.js`, `test/trainingAdvisor.test.js`, and
+`test/contest.test.js`. New routes: `GET /api/entities/:id/stat-card`,
+`GET /api/entities/:id/progression`,
+`GET /api/entities/:id/recommend-training`. See CLAUDE.md's
+two-hundred-and-twenty-seventh standing rule.
