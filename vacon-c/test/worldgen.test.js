@@ -713,8 +713,11 @@ test('a commercial-type hero landmark always gets a real operator -- a fresh bus
   // (`institutions.push({ org: faction, post: 'enforcer' })`, a few
   // lines above the housing block itself) -- a gang can claim a
   // commercial-ranked landmark the identical way a school/hospital/
-  // library institution can.
-  const realOperatorTypes = new Set(['business', 'school', 'hospital', 'library', 'gang']);
+  // library institution can. 'sports' (task #147) is the one real,
+  // deliberate exception to "everything else gets a fresh business":
+  // a real stadium-arena gets a real sports organization instead, the
+  // same "defining post" shape `CITY_INSTITUTIONS` already uses.
+  const realOperatorTypes = new Set(['business', 'school', 'hospital', 'library', 'gang', 'sports']);
   let checkedAtLeastOne = false;
   let sawAFreshBusiness = false;
   for (const cat of commercialStaffed) {

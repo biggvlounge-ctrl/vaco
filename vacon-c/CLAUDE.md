@@ -13877,3 +13877,71 @@ idle population drives a listing's demand, and `economy.
 resolveMarketPrice` — called exactly as `tick.js` already calls it,
 never a special-cased second call — prices the identical item higher
 in the idle city than in the fully-employed one.
+
+**A two-hundred-and-thirty-fourth, closing task #147 — sports fandom /
+local-team cohesion — and it is the eleventh standing rule found
+twice over in the same file before a line of new code was written.**
+
+`grep -rn "fandom|fan_base|team.?spirit" server/*.js` returned
+nothing, as the task itself already said. What it did not say, and
+what checking the real building blocks found instead: both real
+pieces this needed were already sitting there, generated or resolved
+and read by nothing.
+
+- `organizations.type = 'sports'` is a real, already-enumerated
+  employer type — `occupations.DEFINING_POST.sports = 'athlete'` and
+  `OCCUPATIONS.athlete.employers = ['sports', 'club']` both exist —
+  and `worldgen.js#CITY_INSTITUTIONS`'s own header had already named
+  it by name as deliberately unfilled: "`museum`, `sports`, `club`,
+  `religion` and `research` are real org types with real occupations
+  attached and no world generates one... a design decision about the
+  setting." A real `stadium-arena` landmark (task #92) standing in a
+  city is the real evidence this round needed to close that
+  deliberate gap for exactly this one case, rather than the whole
+  declared list — `worldgen.js` now gives a stadium-arena a real
+  `type: 'sports'` organization with a real hired `athlete` (the
+  identical "defining post" hiring shape `CITY_INSTITUTIONS` already
+  uses a few hundred lines above it) instead of the generic business
+  every other hero landmark with a staff slot gets.
+- `server/competition.js#runCompetition` already resolves a real,
+  non-combat game roughly every fortnight and records the winner in
+  `worldState.contests` — "a real resolver that nothing called" closed
+  for individual entrants, and never read again by anything that cared
+  who the winner worked for. `server/sportsFandom.js` is the first
+  reader.
+
+**"The same discipline the forty-eighth standing rule already used
+for influence" meant reuse the primitive, not invent a parallel one.**
+`competition.js#recordResult` already raises real `respect` between a
+game's own entrants through `worldStore.adjustRelationship`; this
+closes the fandom half the identical way — real `trust`, between
+residents of the winning team's host city — rather than a second,
+bespoke relationship-mover. The one real guard worth stating plainly:
+`adjustRelationship` happily CREATES a relationship for any pair asked
+about (`getOrCreateRelationship`'s whole job), so raising trust for
+every possible resident PAIR in a city would have quietly built a
+complete graph nobody asked for. `celebrateWin` checks
+`worldStore.findRelationship` first and only ever touches a pair that
+already has one — a real win moves real, already-existing bonds a
+little; it does not invent new ones.
+
+`fandomCohesionOf` is a third, real, live, computed-never-stored
+(standing rule 3) tier-cohesion reader, the same "a target, read live,
+never a persisted figure with its own momentum" shape
+`familyTraits.cohesionOf`/`organizationTraits.cohesionOf` already
+hold for their own tiers — mere existence of a real home team plus a
+bounded term for its real recent wins, read off `worldState.contests`
+directly rather than a second, invented record of who won what.
+
+Wired into `tick.js` immediately after `competition.runCompetition`,
+in the same cross-cutting slot, so a real win is celebrated the same
+tick it happens rather than a tick later. 11 new tests
+(`test/sportsFandom.test.js`), including a real worldgen-level proof
+that a stadium-arena actually gets a real sports organization with a
+real hired athlete rather than the generic business every other
+staffed hero landmark receives — `test/worldgen.test.js`'s own
+"a commercial-type hero landmark always gets a real operator" test
+had to learn `sports` as a sixth real, legitimate operator type
+alongside `business`/`school`/`hospital`/`library`/`gang`, the same
+"either real outcome is correct" posture that test already held for
+the other five.

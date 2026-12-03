@@ -2696,16 +2696,74 @@ function generateWorld(options = {}) {
         return;
       }
 
+      // **Task #147 — a real local sports team, anchored at a real
+      // stadium-arena landmark, closing a gap `CITY_INSTITUTIONS`'s
+      // own header already named and declared rather than filled:
+      // "`museum`, `sports`, `club`, `religion` and `research` are
+      // real org types with real occupations attached and no world
+      // generates one."** `occupations.js`'s own `DEFINING_POST.sports
+      // = 'athlete'` and `employers: ['sports', 'club']` on the
+      // `athlete` occupation were both already real and unused — a
+      // stadium standing in a city is real evidence this one
+      // "recovering civilization" chose to field a team, the same
+      // "declared rather than guessed" posture that header holds, so
+      // this closes it only where a real stadium already exists rather
+      // than for every city unconditionally.
+      if (category === 'stadium-arena') {
+        const team = engine.generateOrganization({
+          name: `${landmarkProperty.name} Club`,
+          type: 'sports',
+          traitValueFor: (def) => Math.round(
+            random.range(20, 90, 'team-trait', i, def.family, def.name),
+          ),
+        });
+        team.assets = Math.round(random.range(10000, 200000, 'team-assets', i));
+        team.influence = Math.round(random.range(10, 70, 'team-influence', i));
+        landmarkProperty.operating_organization_id = team.id;
+        summary.organizations += 1;
+        summary.sportsTeams = (summary.sportsTeams ?? 0) + 1;
+
+        // Its real defining post, the identical "a settlement that has
+        // nobody who can teach still opens the schoolhouse, and
+        // somebody keeps the door" hiring shape `CITY_INSTITUTIONS`
+        // already uses above — a real resident of THIS city, qualified
+        // for the real `athlete` occupation's real tier.
+        const post = occupations.postFor(team.type);
+        const cityCommunities = (w.communities || []).filter((cm) => cm.city_id === landmarkProperty.city_id);
+        const cityResidents = (w.npcs || []).filter(
+          (n) => cityCommunities.some((cm) => cm.id === n.communityId),
+        );
+        const candidate = cityResidents.find(
+          (n) => !economy.getEmployment(w, n.id)
+            && (tick - n.createdTick) / 365 >= 16
+            && occupations.tierReachable(n, occupations.tierOf(post)),
+        );
+        if (candidate) {
+          economy.hireEntity(w, {
+            entityId: candidate.id,
+            employerOrganizationId: team.id,
+            wage: Math.round(random.range(20, 120, 'team-wage', i)),
+            position: post,
+            tick,
+          });
+          membership.joinOrganization(w, {
+            entityId: candidate.id, organizationId: team.id, role: 'employee', tick,
+          });
+          summary.employed += 1;
+        }
+        return;
+      }
+
       // Everything else with a real staff slot (skyscraper, airport,
-      // train-station, art-museum, theater-concert-hall, zoo-aquarium,
-      // stadium-arena) — a real business organization, the identical
-      // shape this file's own ordinary business generation already
-      // uses a few hundred lines above. `leader_id` is left null on
-      // purpose: giving every organization in this engine a real
-      // founding leader at generation — gangs, governments, and
-      // businesses alike — is real, separate, future work (already
-      // named in this file's own header for the forty-eighth standing
-      // rule's influence-economy round), not folded into this one.
+      // train-station, art-museum, theater-concert-hall, zoo-aquarium)
+      // — a real business organization, the identical shape this
+      // file's own ordinary business generation already uses a few
+      // hundred lines above. `leader_id` is left null on purpose:
+      // giving every organization in this engine a real founding
+      // leader at generation — gangs, governments, and businesses
+      // alike — is real, separate, future work (already named in
+      // this file's own header for the forty-eighth standing rule's
+      // influence-economy round), not folded into this one.
       // Seeded on this pass's own iteration POSITION (`i`), never on
       // `landmarkProperty.id` — standing rule 8's "seed on position,
       // never on identity," since an id comes from a counter whose

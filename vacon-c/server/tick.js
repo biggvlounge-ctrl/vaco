@@ -63,6 +63,7 @@ const travel = require('./travel.js');
 const births = require('./births.js');
 const crime = require('./crime.js');
 const recordedMedia = require('./recordedMedia.js');
+const sportsFandom = require('./sportsFandom.js');
 const infrastructure = require('./infrastructure.js');
 const policing = require('./policing.js');
 const keys = require('./keys.js');
@@ -1764,6 +1765,14 @@ function advanceTick(worldState, options = {}) {
   // a match they did not live to see. Before trait drift, which is what
   // turns the habit of turning up into being good at it.
   candidateEvents.push(...competition.runCompetition(worldState, { tick: worldState.tick }));
+
+  // Task #147: a real local sports team's own real recent wins (just
+  // produced by `competition.runCompetition` above, in the same tick)
+  // raise real trust between residents of its host city who already
+  // know each other -- see sportsFandom.js's own header for why this
+  // is the primitive `competition.js#recordResult` already reuses,
+  // not a new one.
+  candidateEvents.push(...sportsFandom.runSportsFandom(worldState, { tick: worldState.tick }));
 
   // Task #171, by direct instruction: "this is where sports leagues
   // will come from. It's from the fighting and the chaos." The

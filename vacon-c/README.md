@@ -3622,3 +3622,31 @@ retail half, a new, generic (never branded) `landmarks.RETAIL_TYPES`/
 proof: a real idle population measurably prices the identical item
 higher through the unmodified `economy.resolveMarketPrice`. See
 CLAUDE.md's two-hundred-and-thirty-third standing rule.
+
+### Sports fandom / local-team cohesion mechanic (closes task #147)
+No fandom mechanic existed anywhere, but both real halves it needed
+already did, unused -- the eleventh standing rule's own shape, twice
+over. `organizations.type = 'sports'` is a real, already-enumerated
+employer type (`occupations.DEFINING_POST.sports = 'athlete'`)
+`worldgen.js#CITY_INSTITUTIONS`'s own header had already named as
+deliberately unfilled; a real `stadium-arena` landmark now gets a
+real `sports` organization with a real hired athlete instead of the
+generic business every other hero landmark receives.
+`server/competition.js#runCompetition` already resolves a real,
+non-combat game roughly fortnightly and records the real winner in
+`worldState.contests` -- read by nothing that cared who they worked
+for, until now. **"Reuse the primitive, not a new mechanic"** -- the
+same posture the forty-eighth standing rule used for influence --
+`celebrateWin` raises real `trust` between residents of a winning
+team's host city through `worldStore.adjustRelationship`, the
+identical call `competition.js#recordResult` already makes for its
+own entrants, and only ever for a pair that already has a real
+relationship (`adjustRelationship` would otherwise happily invent one
+for every possible pair). `fandomCohesionOf` is a third, live,
+computed-never-stored tier-cohesion reader alongside
+`familyTraits.cohesionOf`/`organizationTraits.cohesionOf`. Wired into
+`tick.js` right after `competition.runCompetition`, so a win is
+celebrated the same tick. 11 new tests, including a real
+worldgen-level proof that a stadium gets a real sports org with a
+real hired athlete. See CLAUDE.md's two-hundred-and-thirty-fourth
+standing rule.
