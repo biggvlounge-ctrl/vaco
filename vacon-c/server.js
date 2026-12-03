@@ -854,6 +854,18 @@ app.get('/api/communities/:id/main-characters', (req, res) => {
   return res.json(result);
 });
 
+// Task #148: real recurring-character read over a community's
+// political seat — transition history, whether the current holder
+// is really back after a prior reign, and the most recent real
+// former holder's own current real influence. `null` means this id
+// is not a real community with a real covering government, same
+// honest-absence posture as main-characters above.
+app.get('/api/communities/:id/political-history', (req, res) => {
+  const result = engine.getPoliticalHistory(Number(req.params.id));
+  if (!result) return res.status(404).json({ error: 'community not found or has no covering government' });
+  return res.json(result);
+});
+
 app.get('/api/territory-blocks', (_req, res) => {
   const blocks = engine.WorldState.territoryBlocks || [];
   res.json({ blocks, total: blocks.length });

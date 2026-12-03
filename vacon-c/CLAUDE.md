@@ -13945,3 +13945,51 @@ had to learn `sports` as a sixth real, legitimate operator type
 alongside `business`/`school`/`hospital`/`library`/`gang`, the same
 "either real outcome is correct" posture that test already held for
 the other five.
+
+**A two-hundred-and-thirty-fifth, closing task #148 — recurring "main
+characters" — and it is the nineteenth standing rule's own shape
+applied to a premise rather than a document: before scoping "add
+persistence to the four roles `mainCharacters.js` already reads,"
+each of the four had to be checked separately for whether it has a
+real transition event to read persistence from at all.**
+
+Only one does. `politics.js#runElections` emits a real
+`election_closed` event naming the real winner
+(`global_effects.winnerId`), and `control.js#attempt` emits a real
+`takeover_succeeded` event when a tribe seizes an organization
+(`global_effects.scale === 'organization'`) — for a government
+organization this installs the tribe's own head as
+`organizations.leader_id`, the literal mechanic Act 2's own "capital
+retake" framing already describes. Checked directly rather than
+assumed: `authority.holderOf` (criminal) recomputes the strongest
+territorial hold LIVE from `territory_blocks` and each faction's own
+live traits on every call, with no discrete "this faction took over
+from that one" event anywhere; neither a religious order's nor a
+business's `leader_id` has ever been changed by anything since
+generation. Declared rather than built around — a recurrence system
+for criminal, religious or business leadership would have had nothing
+real underneath it.
+
+Both real political events land in the full, unfiltered
+`worldState.events` log, not `worldState.historicalRecords` —
+`tick.js#runHistoryPhase` only promotes `severity: 'high'` events into
+that second table, and `election_closed` is `'medium'`, so the
+complete log was the one substrate that actually held every
+transition.
+
+`server/recurringCharacters.js#politicalHistoryOf` reads that log for
+the government covering a community (`mainCharacters.governmentCovering`,
+reused directly rather than re-derived), and reports three real facts:
+the full ordered transition history; whether the CURRENT holder's own
+id already appears in an earlier reign — a genuine comeback, detected
+from the log rather than inferred from a flag nobody writes; and the
+most recent real former holder's own current standing, composed with
+`influence.js#influenceRatingOf` (task #150) rather than a second,
+invented metric for "do they still matter." `GET /api/communities/:id/
+political-history` mirrors `GET /api/communities/:id/main-characters`'s
+own honest-absence posture — `null` for a community with no real
+covering government, never an empty shell.
+
+12 new tests (`test/recurringCharacters.test.js`), including a real
+end-to-end proof through `control.js`'s own takeover mechanism rather
+than only a hand-built event fixture.

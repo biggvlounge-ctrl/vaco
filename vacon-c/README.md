@@ -3650,3 +3650,31 @@ celebrated the same tick. 11 new tests, including a real
 worldgen-level proof that a stadium gets a real sports org with a
 real hired athlete. See CLAUDE.md's two-hundred-and-thirty-fourth
 standing rule.
+
+### Recurring "main characters" across the political role (closes task #148)
+`mainCharacters.js` (task #10) already answered "who holds power here
+right now" for four real roles per community -- criminal, political,
+religious, business -- with no concept of PERSISTENCE: whether the
+current holder has held the role before, lost it, and come back.
+**Checked directly, role by role, before building anything**: only
+political has a real transition event to read. `politics.js#runElections`
+emits a real `election_closed` naming the real winner, and
+`control.js#attempt` emits a real `takeover_succeeded` that installs a
+seizing tribe's head as `organizations.leader_id` -- the literal
+mechanic behind Act 2's "capital retake." Criminal (`authority.holderOf`
+recomputes live every call, no discrete event), religious and business
+(neither `leader_id` has ever been changed by anything since
+generation) have none, declared rather than invented around. Both real
+political events land in `worldState.events`, the full unfiltered log
+-- `historicalRecords` only keeps `severity: 'high'`, and
+`election_closed` is `'medium'`. `server/recurringCharacters.js`
+reads that log for the government covering a community, reports the
+full transition history, detects a genuine comeback (the current
+holder's own id already appears in an earlier reign, read from the
+log rather than inferred), and composes the most recent former
+holder's own current standing with the real `influence.js#influenceRatingOf`
+reader (task #150) rather than a second metric. `GET /api/communities/:id/
+political-history`, same honest-`null`-absence posture as
+main-characters. 12 new tests, including a real end-to-end proof
+through `control.js`'s own takeover mechanism. See CLAUDE.md's
+two-hundred-and-thirty-fifth standing rule.

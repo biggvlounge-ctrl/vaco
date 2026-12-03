@@ -91,6 +91,7 @@ const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
 const mainCharacters = require('./mainCharacters.js');
+const recurringCharacters = require('./recurringCharacters.js');
 const missionTriggers = require('./missionTriggers.js');
 const contacts = require('./contacts.js');
 const bluff = require('./bluff.js');
@@ -1413,6 +1414,14 @@ function getMainCharacters(communityId) {
   return mainCharacters.mainCharactersOf(WorldState, communityId);
 }
 
+// Task #148: the real, computed-never-stored recurring-character read
+// over the political role's own real transition history -- see
+// `recurringCharacters.js`'s own header for why only the political
+// role has one. Backs `GET /api/communities/:id/political-history`.
+function getPoliticalHistory(communityId) {
+  return recurringCharacters.politicalHistoryOf(WorldState, communityId);
+}
+
 // `contacts.js#findOrCreateContact`'s player-facing half — the same
 // injected-generators seam `createCharacter` above already uses, for
 // the identical reason: the real generation logic lives directly in
@@ -2659,6 +2668,7 @@ module.exports = {
   createCharacter,
   getFamilyTree,
   getMainCharacters,
+  getPoliticalHistory,
   findOrCreateContact,
   placeWager,
   attemptInsideJob,
