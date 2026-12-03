@@ -3704,3 +3704,32 @@ real congregation's catchment, so membership here honestly means
 "every eligible real resident joins," reported on the organization
 rather than hidden. 12 new tests. See CLAUDE.md's
 two-hundred-and-thirty-sixth standing rule.
+
+### Italian-American organized crime (La Cosa Nostra) + real cartel-subset splits (closes task #161)
+A real, standalone reference module -- not forced into
+`namedGangPacks.js`'s per-city-faction shape, since both halves here
+are national (the cartels, cross-border) organizations, and the real
+fact worth keeping for the cartels is specifically an internal split
+or leadership transition rather than a city's named gang. La Cosa
+Nostra's real NYC "Five Families" (Bonanno, Colombo, Gambino,
+Genovese, Lucchese) are confirmed currently active against a real
+October 2025 federal case -- FBI Director Kash Patel named four of
+the five directly, and an FBI supervisor called the mob "alive and
+well" in New York City. Four more well-documented historical families
+outside New York (Chicago Outfit, Philadelphia, Patriarca/New
+England, Detroit) are carried at an honestly lower confidence tier,
+since this round only re-confirmed the NYC families' current activity
+directly. Three real cartel splits, each a different real shape:
+Sinaloa Cartel's Los Chapitos vs. La Mayiza civil war (the real July
+2024 El Mayo handover, open conflict dated 9 Sept 2024); the Gulf
+Cartel's older Los Metros/Los Rojos fragmentation into Los Escorpiones/
+Los Ciclones, with the real disagreement between sources on how the
+latter two relate carried rather than smoothed over, and InSight
+Crime's own finding that the Gulf Cartel "no longer exists as a
+unified organization"; and CJNG's real leadership transition after El
+Mencho's 22 Feb 2026 death, with his named successor's "supreme
+leader" status carried as contested, per InSight Crime's own dispute
+of that framing. Reported, not wired to any mechanic -- confirmed by a
+direct scan that no generator file references it, and that it never
+reads `npc.ethnicity`/`npc.ancestry`/`npc.religion`. 10 tests. See
+CLAUDE.md's two-hundred-and-thirty-seventh standing rule.

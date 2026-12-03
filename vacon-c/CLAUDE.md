@@ -14065,3 +14065,83 @@ sanity-checked against both the generic and real-county cases
 directly), and `worldgen.js` (a real founded congregation's membership
 bounded by its own community, a real Catholic-dominant county driving
 a real non-generic target, and real eligibility by drawn religion).
+
+**A two-hundred-and-thirty-seventh, closing task #161 — Italian-
+American organized crime (La Cosa Nostra) and real cartel-subset
+splits, as their own reference-data module, exactly as the
+hundred-and-fifty-third standing rule already said this would need
+to be built.** That rule found both real facts already while
+extending `namedGangPacks.js` to more cities, and declared why
+neither belonged forced into that file's own per-city-faction
+cycling: both are national (the cartels, cross-border) organizations,
+and the real fact worth carrying for the cartels specifically is an
+INTERNAL fracture or leadership transition — a different shape than
+"this city has this named gang."
+
+**Checked directly rather than carried forward from the earlier
+round's own research, which had gone stale in the way this file's own
+opening lesson warns against.** A fresh search found the real,
+current confirmation this needed: a real October 2025 federal case —
+a rigged-poker scheme with an NBA-adjacent gambling angle — tied
+directly to La Cosa Nostra, with FBI Director Kash Patel naming the
+Bonanno, Gambino, Genovese and Lucchese families directly and an FBI
+supervisor quoted calling the mob "alive and well" in the New York
+City area. `server/organizedCrimeReference.js#LA_COSA_NOSTRA` carries
+all five traditional NYC families (the Colombo family completes the
+real "Five Families," on the same longstanding real basis, though not
+named directly in this specific case) at a `'well-sourced-current'`
+tier, and four more well-documented historical families outside New
+York — Chicago Outfit, Philadelphia (Bruno-Scarfo), Patriarca (New
+England), Detroit Partnership — at a separate, honestly lower
+`'historical-well-documented'` tier, because this round re-confirmed
+only the NYC families' current activity directly rather than
+independently re-verifying each of the other four.
+
+**All three real cartel splits the task named were checked fresh
+rather than assumed, and each turned out to be a different real shape
+than the last — carried as three different `type` values rather than
+forced into one template.** Sinaloa Cartel's Los Chapitos vs. La
+Mayiza is a real, ongoing `'internal-civil-war'`, triggered by the
+Chapitos' alleged role in the July 2024 handover of Ismael "El Mayo"
+Zambada García to U.S. authorities — open conflict in Culiacán dated
+to 9 September 2024, with InSight Crime (May 2025) reporting the war
+threatens an outright split. A figure claiming La Mayiza now controls
+up to 90% of former Chapitos territory traces to unnamed sources and
+is deliberately NOT carried as confirmed — only the real, multiply-
+sourced structural fact of the split itself, the same "declared gap
+beats a fabricated number" the twenty-fifth standing rule already
+holds. The Gulf Cartel's Los Metros/Los Rojos split (2010, deepened by
+a September 2011 killing) is older, a real `'historical-fragmentation'`
+that produced Los Escorpiones and Los Ciclones — sources genuinely
+DISAGREE on how the latter two relate to each other, carried as a
+named disagreement rather than smoothed over, the same discipline this
+file already holds for Trinitarios' own founding date; InSight Crime's
+real finding that the Gulf Cartel "no longer exists as a unified
+organization" is the headline fact itself, the identical shape the
+Moorish Science Temple's 1929 split already holds in this registry.
+CJNG is not a two-sided split at all — it is a real
+`'leadership-flux'`, Mexico's military having killed founder Nemesio
+Oseguera Cervantes ("El Mencho") on 22 February 2026; U.S. officials
+named his stepson as successor and the DEA's top target, but InSight
+Crime directly disputes that "supreme leader" framing, describing CJNG
+as organized around several regional powerbrokers under a
+franchise-style model instead — carried here as `'disputed-structure'`,
+CONTESTED rather than settled, because the real disagreement is itself
+the fact worth keeping.
+
+**No `validatePack`/`assertPack` machinery, and that absence is the
+point rather than an omission.** Every other pack in this registry
+varies by real-world POSITION (a county, a tract, a jurisdiction) and
+needs a per-world validity check for exactly that reason. This module
+names a small, fixed set of real organizations with no per-world
+variation at all — the same flat-reference shape `gangPacks.
+SELF_REPORT_REFERENCE` already takes, not `namedGangPacks.js`'s own
+position-cycling `gangFor`.
+
+**Reported, not wired to any mechanic — confirmed by a direct scan
+rather than only claimed.** `test/organizedCrimeReference.test.js`
+asserts directly that `worldgen.js`, `crime.js` and `namedGangPacks.js`
+contain no reference to this module at all, and that the module's own
+source never reads `npc.ethnicity`/`npc.ancestry`/`npc.religion` — the
+identical §9 firewall already held everywhere else in this registry,
+proved rather than assumed.
