@@ -92,8 +92,18 @@ function candidatePropertiesIn(worldState, communityId) {
     .sort((a, b) => (Number(a.condition) || 0) - (Number(b.condition) || 0) || a.id - b.id);
 }
 
+// Found while building task #178's own turf-war trigger on top of
+// this: an imprisoned or hospitalized real resident is not available
+// to deal or book anything, the identical real exclusion
+// `recruitment.eligibleCandidates` and `groupFights.isHospitalized`
+// already hold — `worldState.npcs` carries both states on `status`
+// rather than removing the row, unlike death, so this has to be
+// checked rather than assumed. Fixed here, at the one real source
+// both presence checks below already share.
 function residentsOf(worldState, communityId) {
-  return (worldState.npcs || []).filter((n) => n.communityId === communityId);
+  return (worldState.npcs || []).filter(
+    (n) => n.communityId === communityId && n.status !== 'imprisoned' && n.status !== 'hospitalized',
+  );
 }
 
 // The real population `drugTrade.runStreetDealing` already iterates —

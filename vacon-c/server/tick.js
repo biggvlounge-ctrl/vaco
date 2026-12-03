@@ -83,6 +83,7 @@ const justice = require('./justice.js');
 const authority = require('./authority.js');
 const recruitment = require('./recruitment.js');
 const youthPrograms = require('./youthPrograms.js');
+const turfWars = require('./turfWars.js');
 const households = require('./households.js');
 const roguePolice = require('./roguePolice.js');
 const fraud = require('./fraud.js');
@@ -1444,6 +1445,15 @@ function runSecurityPhase(worldState) {
   // `control.attempt` and `recruitment.BASE_RECRUITMENT_RISK` rather
   // than inventing a second takeover mechanism or a second rate.
   youthPrograms.runYouthProgramTakeovers(worldState, { tick: worldState.tick });
+
+  // Same phase, same real danger measure, one real stake narrower:
+  // task #178's "turf wars over drug markets/gambling/taxation" --
+  // real rival gangs contesting the same real open-air drug market,
+  // illegal gambling house, or taxation rights, resolved through the
+  // real `groupFights.resolveGroupFight` (task #117's own group-combat
+  // resolver, its first real caller anywhere in this engine). See
+  // `turfWars.js`'s own header for the full real gating.
+  turfWars.runTurfWars(worldState, { tick: worldState.tick });
 
   return events;
 }

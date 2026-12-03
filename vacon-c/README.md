@@ -3905,3 +3905,25 @@ stored; a site that stops qualifying is simply not reported next call.
 `GET /api/communities/:id/open-air-drug-market` and `GET
 /api/communities/:id/illegal-gambling-house` expose it. 11 new tests.
 See CLAUDE.md's two-hundred-and-forty-fourth standing rule.
+
+### Turf wars over drug markets/gambling/taxation (closes task #178)
+Checked directly before building: `server/groupFights.js` (task #117's
+own real group-combat resolver) had never been called anywhere in the
+engine outside its own test file, so this is the first real trigger,
+not an extension of existing ones -- a correction to this task's own
+brief, recorded in CLAUDE.md rather than smoothed over.
+`server/turfWars.js` finds whichever of three real, independent stakes
+-- the one real open-air drug market, the one real illegal gambling
+house (both `collapseMarkets.js`, task #177), or real taxation rights
+(two distinct real factions each holding their own `territory_blocks`
+row, a condition `authority.holderOf`'s own strongest-wins logic never
+prevented) -- currently has two or more real rival gangs behind it,
+and lets the two strongest fight it out through
+`groupFights.resolveGroupFight` at a rate scaled by
+`recruitment.BASE_RECRUITMENT_RISK` and the community's own real
+danger score. No second ledger: the losing side's reduced real
+presence is read back automatically by every existing "who holds this"
+check. Also fixed in the same round: `collapseMarkets.js`'s own
+`residentsOf` was missing the real imprisoned/hospitalized exclusion
+its sibling presence-checks already require. 9 new tests. See
+CLAUDE.md's two-hundred-and-forty-fifth standing rule.

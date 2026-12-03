@@ -14633,3 +14633,93 @@ open-air-drug-market` and `GET /api/communities/:id/illegal-gambling-
 house` expose them. 11 new tests, built against the identical
 constructed-`lawless`-world recipe `test/corruption.test.js`'s own
 `lawlessCommunity` helper already established and verified.
+
+**A two-hundred-and-forty-fifth, and it is a correction to this file's
+own prior claim before it is anything else: task #178's brief itself
+("extend existing gang-war triggers") assumed a trigger that did not
+exist.** The two-hundred-and-twenty-second standing rule's own
+sentence — "every real gang war this engine has ever run taught its
+fighters nothing" — read as if real gang wars had already been
+happening. A repo-wide `grep -rn "resolveGroupFight" --include="*.js"
+.` found exactly one caller: `test/group-fights.test.js` itself.
+`server/groupFights.js` (task #117) has been real, tested and complete
+since it was built, and nothing in the tick pipeline had ever once
+called it. This file's own thirty-second rule already named the shape
+— "a proposal approved before the premise was checked is not a
+decision to execute anyway once the premise turns out to be wrong" —
+applied here to the task brief itself rather than to my own earlier
+reasoning. `server/turfWars.js` is the first real caller, built and
+documented as that rather than smoothed into "extended."
+
+**Three real, independent stakes, all already-real substrate from this
+and earlier rounds — nothing invented to give the new caller something
+to call about.** The real open-air drug market and illegal gambling
+house (`collapseMarkets.js`, task #177) are each exactly one real
+property per community; two or more distinct real gangs each
+independently dealing/operating there is a real, already-possible
+scarcity. Real taxation rights reuse `authority.holderOf`'s own
+strongest-faction-wins resolution — a second, weaker real faction
+holding its own `territory_blocks` row in the same community is a
+real, already-possible data condition the schema never prevented, and
+it already has a real grievance, because `extortion.js`'s own
+holder-takes-all design means it never gets to tax no matter how real
+its own hold is. `territory_blocks.status !== 'contested'` is the
+identical filter `holderOf` itself already applies, reused rather than
+redefined. A full "gang seizes a rival's territory block by force"
+mechanic was deliberately scoped OUT — it would need a new
+`control.js` scale and changes to `authority.js`'s own block-ownership
+model, too large an addition for reusing an already-possible rivalry
+condition.
+
+**The rate a real contest breaks out at reuses the identical
+"chaos is a real, moving measure, never an invented cutoff"
+discipline this round's own sibling files already hold** —
+`recruitment.BASE_RECRUITMENT_RISK` scaled by `crime.dangerByCommunity`'s
+own real score, not a fourth magic number. `authority.writOf`'s own
+real `regime` gates it the same way it gates `collapseMarkets.js`: a
+governed or merely contested area still has the state's own reach
+answering for what happens there.
+
+**No second ledger — the losing side's own reduced real presence IS
+the result, read back automatically the next time anything asks.**
+Each side is the real, resident soldier/associate roster of one real
+gang, the identical floor `drugTrade.js`/`loanSharking.js`/
+`collapseMarkets.js` already require. `resolveGroupFight` already
+changes who is left standing (death, hospitalization), and every "who
+holds this" read this engine has (`collapseMarkets.*In`,
+`authority.holderOf`) is computed live from who is actually still
+there — a turf war's outcome needs no ledger of its own.
+
+**A real correctness gap found in the immediately-prior round's own
+code, fixed here because it was load-bearing for this round's own "no
+second ledger" claim.** `collapseMarkets.js`'s `residentsOf` had no
+status filter at all — an imprisoned or hospitalized real resident is
+not available to deal or book anything, the identical real exclusion
+`recruitment.eligibleCandidates` and `groupFights.isHospitalized`
+already hold. Fixed at the one real source both of that file's own
+presence checks already share, rather than worked around in the new
+file.
+
+**A test-fixture completeness bug, not a production defect, caught the
+real group-fight severity path actually firing for the first time.**
+`test/turf-wars.test.js`'s own `world()` fixture initially omitted
+`individualFinances` (and several sibling arrays other fixtures in
+this project already carry, e.g. `test/corruption.test.js`'s own
+`world()`) — invisible until a real turf war's real death actually
+triggered `mortality.killEntity` → `succession.settleEstate` →
+`economy.getLatestFinances`, which assumes the array exists. The
+sixth standing rule's own shape, one level further downstream: a
+fixture that never exercises a real death path never finds out it is
+incomplete.
+
+**A second, real twenty-fourth-rule violation caught in the same
+test**: its own first draft asserted the resulting fight's `stake`
+would always be `'drug market'`, when the fixture it built also
+satisfies the gambling-house condition — any gang member defaults to
+the real `'associate'` tier floor with no faction traits set (the
+identical default `collapseMarkets.test.js` already verifies), so
+holding a real substance for the drug-market reading also qualifies as
+a real bookmaker for the gambling-house reading. Both stakes are
+simultaneously real and contested in that fixture; asserting one
+specific stake asserted an accident of the seed rather than the
+property actually being tested. Fixed to accept either real stake.
