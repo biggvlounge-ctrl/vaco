@@ -268,6 +268,18 @@ const DEFAULTS = {
   // already asserts against -- no drug trafficking organization ever
   // founded, same as today.
   drugTrafficking: false,
+  // **Opt-in, same posture -- by direct instruction: "Hebrew
+  // Israelites/Black Panther-style anti-crime black organizations,
+  // variable success vs. cartels/drug dealers."** One real
+  // `'community anti-crime patrol'` per community
+  // (`server/orgArchetypes.js`'s own new entry; see `server/
+  // drugTrade.js#antiCrimePatrolSuppressionFor`'s header for the
+  // real, checked history it's built from and how "variable success"
+  // is actually computed). Off, every existing call to
+  // `generateWorld()` gets the exact unchanged world the whole suite
+  // already asserts against -- no anti-crime patrol ever founded,
+  // same as today.
+  antiCrimePatrols: false,
   // **Opt-in, same posture -- by direct instruction: "biker gangs and
   // biker organizations... criminal and legitimate."** Up to one
   // real `'outlaw motorcycle gang'` AND one real `'motorcycle club'`
@@ -1708,6 +1720,30 @@ function generateWorld(options = {}) {
         religiousOrder.congregationTarget = congregationInfo.target;
         religiousOrder.congregationTargetIsReal = congregationInfo.real;
         summary.congregationMembers = (summary.congregationMembers ?? 0) + congregationSize;
+      }
+
+      // **One real community anti-crime patrol per community, opt-in
+      // (`config.antiCrimePatrols`) — see that flag's own comment on
+      // `DEFAULTS` and `server/orgArchetypes.js`'s own `'community
+      // anti-crime patrol'` header for the full, cited reasoning.**
+      // `type: 'club'`, no `isFaction` — the real shape this
+      // archetype holds (patrols operate within ground already held
+      // or contested by whoever is dealing there, never claiming a
+      // formal territorial block of their own), so only
+      // `generateOrganization` is required, the same as
+      // `'religious order'` just above. `community_id` set the
+      // identical in-memory way `religiousOrder.community_id` is —
+      // `organizations` has no such column either.
+      if (config.antiCrimePatrols) {
+        const patrol = orgArchetypes.found(w, {
+          archetype: 'community anti-crime patrol',
+          name: `${community.name ?? `Block ${b + 1}`} Community Patrol`,
+          seed: config.seed,
+          key: c * config.communitiesPerCity + b,
+          generateOrganization: engine.generateOrganization,
+        });
+        patrol.community_id = community.id;
+        summary.organizations += 1;
       }
 
       // ---- extended family: real aunts/uncles + cousins, opt-in --------

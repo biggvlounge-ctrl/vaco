@@ -482,3 +482,53 @@ test('youth clique generates a real organization via found(), the same way every
   assert.equal(org.type, 'club');
   assert.equal(org.archetype, 'youth clique');
 });
+
+// ---------------------------------------------------------------------
+// Task #175: 'community anti-crime patrol'
+// ---------------------------------------------------------------------
+
+test('community anti-crime patrol is a dispersed civic patrol, not a territorial faction', () => {
+  const definition = orgArchetypes.definitionOf('community anti-crime patrol');
+  assert.equal(definition.type, 'club');
+  assert.equal(definition.isFaction, undefined, 'a civic patrol cannot hold a formal territory block');
+  const profile = orgArchetypes.profileOf('community anti-crime patrol');
+  const gangProfile = orgArchetypes.profileOf('prison gang');
+  assert.ok(profile.territory[1] <= 10, 'this archetype holds no real ground of its own');
+  assert.ok(profile.power[1] < gangProfile.internalLoyalty[1],
+    'sanity: an unarmed civic patrol is not banded as a paramilitary');
+});
+
+test('community anti-crime patrol has no faction generator, and found() does not ask for one', () => {
+  const org = orgArchetypes.found(engine.WorldState, {
+    archetype: 'community anti-crime patrol',
+    name: 'Fixture Block Patrol',
+    seed: 'anti-crime-patrol-test',
+    generateOrganization: engine.generateOrganization,
+  });
+  assert.equal(org.type, 'club');
+  assert.equal(org.archetype, 'community anti-crime patrol');
+});
+
+test('this archetype is calibrated on NOI/BPP real history and names no Hebrew Israelite group as a real precedent', () => {
+  // The research for this task found a real NEGATIVE: no documented
+  // case of a Hebrew Israelite anti-crime patrol exists. The note
+  // may MENTION the name (the task itself did), but must never claim
+  // this archetype models or generalizes from one.
+  const definition = orgArchetypes.definitionOf('community anti-crime patrol');
+  assert.match(definition.note, /NOI|Dope Busters|Black Panther/);
+  assert.ok(!/calibrated on hebrew israelite/i.test(definition.note),
+    'this archetype must never claim a Hebrew Israelite basis that the research did not find');
+});
+
+test('community anti-crime patrol reads neither race nor ethnicity, same forbidden-file-scan every generic archetype here holds', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '../server/orgArchetypes.js'), 'utf8');
+  // Strip comments the same way the existing race/ethnicity scan test
+  // (above) does, so a real citation inside a header comment -- which
+  // this archetype's own header has, discussing real §9 history -- is
+  // not mistaken for a code-level read.
+  const withoutLineComments = source.replace(/\/\/.*$/gm, '');
+  assert.ok(!/\bnpc\.race\b/.test(withoutLineComments));
+  assert.ok(!/\bnpc\.ethnicity\b/.test(withoutLineComments));
+});

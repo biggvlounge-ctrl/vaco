@@ -530,3 +530,79 @@ test('mutation check: the identical real dealer, at the identical real tick and 
     .filter((i) => i.perpetrator_entity_id === dealer.id);
   assert.equal(sold.length, 1, 'the identical dealer, at the identical boundary tick, must sell once moved into the real high-idle city');
 });
+
+// ---------------------------------------------------------------------
+// Task #175: antiCrimePatrolSuppressionFor
+// ---------------------------------------------------------------------
+
+test('antiCrimePatrolSuppressionFor: 0 for a community with no real anti-crime patrol organization', () => {
+  const org = gang(null);
+  assert.equal(drugTrade.antiCrimePatrolSuppressionFor(w, nextId += 1, org.id), 0);
+});
+
+test('antiCrimePatrolSuppressionFor is the real power ratio -- patrol over patrol-plus-gang -- never a flat or guaranteed number', () => {
+  const communityId = nextId += 1;
+  const patrol = engine.generateOrganization({
+    name: `Patrol ${nextId += 1}`, type: 'club',
+    traitValueFor: (def) => (def.family === 'organization' && def.name === 'power' ? 60 : 50),
+  });
+  patrol.archetype = 'community anti-crime patrol';
+  patrol.community_id = communityId;
+
+  const weakGang = engine.generateOrganization({
+    name: `Gang ${nextId += 1}`, type: 'gang',
+    traitValueFor: (def) => (def.family === 'organization' && def.name === 'power' ? 20 : 50),
+  });
+
+  const suppression = drugTrade.antiCrimePatrolSuppressionFor(w, communityId, weakGang.id);
+  assert.equal(suppression, 60 / (60 + 20));
+
+  // A gang far stronger than the patrol suppresses little -- "variable
+  // success," never a guaranteed win for the patrol.
+  const strongGang = engine.generateOrganization({
+    name: `Gang ${nextId += 1}`, type: 'gang',
+    traitValueFor: (def) => (def.family === 'organization' && def.name === 'power' ? 95 : 50),
+  });
+  const weakerSuppression = drugTrade.antiCrimePatrolSuppressionFor(w, communityId, strongGang.id);
+  assert.ok(weakerSuppression < suppression,
+    'a stronger gang must suppress less than a weaker one against the identical real patrol');
+  assert.ok(weakerSuppression > 0, 'even a strong gang faces some real, nonzero suppression');
+});
+
+test('mutation check: a real anti-crime patrol that genuinely outweighs the gang suppresses street dealing to nothing over many ticks', () => {
+  const { getTraitId } = require('../server/traitDefinitions.js');
+
+  function setOrgPower(organizationId, value) {
+    const traitId = getTraitId('organization', 'power');
+    const row = engine.WorldState.entityTraits.find(
+      (r) => r.entity_id === organizationId && r.trait_id === traitId,
+    );
+    if (!row) throw new Error(`organization ${organizationId} carries no organization.power row`);
+    row.current_value = value;
+    row.base_value = value;
+  }
+
+  const communityId = nextId += 1;
+  const dominantPatrol = engine.generateOrganization({ name: `Patrol ${nextId += 1}`, type: 'club' });
+  setOrgPower(dominantPatrol.id, 99);
+  dominantPatrol.archetype = 'community anti-crime patrol';
+  dominantPatrol.community_id = communityId;
+
+  const leader = adult((def) => (def.family === 'faction' && def.name === 'Territorial Instinct' ? 95 : 5));
+  const org = gang(leader.id);
+  // A near-powerless gang, so the ratio reads close to 1 -- the real
+  // "the patrol overwhelms this particular gang" case, not merely a
+  // coin flip.
+  setOrgPower(org.id, 1);
+  const dealer = soldierIn(org);
+  dealer.communityId = communityId;
+  drugTrade.produceMarijuana(w, dealer.id, { tick: 0 });
+
+  const suppression = drugTrade.antiCrimePatrolSuppressionFor(w, communityId, org.id);
+  assert.ok(suppression > 0.9, 'fixture must produce a real, dominant anti-crime suppression ratio');
+
+  for (let tick = 0; tick < 3000; tick += 1) {
+    const incidents = drugTrade.runStreetDealing(w, tick);
+    assert.equal(incidents.filter((i) => i.perpetrator_entity_id === dealer.id).length, 0);
+  }
+});

@@ -338,6 +338,38 @@ function idleDealingMultiplierFor(worldState, communityId, tick) {
   return 1 + (crime.IDLE_YOUTH_WEIGHT - 1) * idleShare;
 }
 
+// Task #175, by direct instruction: "Hebrew Israelites/Black
+// Panther-style anti-crime black organizations, variable success vs.
+// cartels/drug dealers." See `orgArchetypes.js`'s own `'community
+// anti-crime patrol'` entry for the real, checked history this is
+// calibrated on (NOI's 1988 Dope Busters, the Black Panther Party's
+// own documented confrontations with drug dealers) and for why no
+// comparable real history was found for Hebrew Israelite groups
+// specifically.
+//
+// "Variable success" is the real, composition-ratio shape
+// `policing.factionCapacityOf` already uses for "does the force
+// actually on the ground outweigh what it is up against": the real,
+// live `power` an actually-founded patrol organization carries
+// against the SAME dealer's own gang's real, live `power` — never a
+// flat, guaranteed suppression. No patrol in this community, or one
+// far weaker than the gang it faces, suppresses nothing or next to
+// nothing; one that genuinely outweighs the gang suppresses most of
+// it. That is the real history this archetype is built from: visibly
+// effective in some housing projects for years, legally and
+// politically unsustainable in others — never a clean, universal win.
+function antiCrimePatrolSuppressionFor(worldState, communityId, gangOrganizationId) {
+  const patrol = (worldState.organizations || []).find(
+    (o) => o.archetype === 'community anti-crime patrol' && o.community_id === communityId,
+  );
+  if (!patrol) return 0;
+  const patrolPower = Number(getLiveEntity(worldState, patrol.id)?.traits?.organization?.power);
+  const gangPower = Number(getLiveEntity(worldState, gangOrganizationId)?.traits?.organization?.power);
+  if (!Number.isFinite(patrolPower) || !Number.isFinite(gangPower)) return 0;
+  if (patrolPower <= 0 && gangPower <= 0) return 0;
+  return Math.max(0, Math.min(1, patrolPower / (patrolPower + gangPower)));
+}
+
 // ---------------------------------------------------------------------
 // runStreetDealing — the real generator crime.js's own `drug` category
 // was waiting for
@@ -362,7 +394,9 @@ function runStreetDealing(worldState, tick = worldState.tick ?? 0) {
     );
     if (!holding) continue;
 
-    const risk = BASE_DEALING_RISK * idleDealingMultiplierFor(worldState, npc.communityId, tick);
+    const suppression = antiCrimePatrolSuppressionFor(worldState, npc.communityId, org.id);
+    const risk = BASE_DEALING_RISK * idleDealingMultiplierFor(worldState, npc.communityId, tick)
+      * (1 - suppression);
     if (seededDraw([worldState.seed ?? 'world', npc.id, tick, 'crime:drug']) >= risk) continue;
 
     const saleQuantity = Math.min(Number(holding.quantity), Math.max(1, Math.ceil(Number(holding.quantity) / 2)));
@@ -463,6 +497,7 @@ module.exports = {
   registerDrugItems,
   cityPopulationOf,
   idleDealingMultiplierFor,
+  antiCrimePatrolSuppressionFor,
   gangOf,
   cartelConnectionEligible,
   grantCartelConnection,

@@ -14342,3 +14342,72 @@ isolated by difference and by holding every other contributor fixed,
 proving the real self-medicating habit pass actually fires) and
 `test/drugTrade.test.js` (the idle-population multiplier's own
 arithmetic, and the boundary-draw mutation check).
+
+**A two-hundred-and-forty-first, closing task #175 — "Hebrew
+Israelites/Black Panther-style anti-crime black organizations,
+variable success vs. cartels/drug dealers" — and it is the first of
+these where fresh research changed which real history the task's own
+framing pointed at, rather than confirming it.**
+
+**Researched before writing anything, not assumed from the task's own
+naming.** The Nation of Islam's 1988 "Dope Busters" housing-project
+patrols (Mayfair Mansions/Paradise Manor, Washington D.C.) are real
+and well-corroborated across independent outlets — unarmed foot
+patrols that identified crack houses within a week, scaled into
+multi-city paid housing-authority contracts (the Nation of Islam
+Security Agency), and also drew real, reported friction: a Christian
+Science Monitor account of a patrol confronting an armed man and then
+a TV crew, D.C.'s own police chief initially calling the patrols
+vigilantism, and a federal fight over NOI's own hiring practices that
+ended with HUD ordering the Baltimore Housing Authority to terminate
+its contract in November 1995. The Black Panther Party's local
+chapters are independently documented (Bloom & Martin, *Black Against
+Empire*, UC Press 2013) confronting the same "underworld economy" —
+drug dealers among it — though with a thinner, less detailed outcome
+record than NOI's.
+
+**"Hebrew Israelites" is a real, checked, negative finding — the
+first time this project's research has disconfirmed the very
+precedent a task named, rather than confirming or merely narrowing
+one.** Targeted research (SPLC's own Intelligence Report coverage,
+among other real sources) found no documented case of a Hebrew
+Israelite group or camp running organized anti-crime or anti-drug-
+dealer patrols comparable to NOI's or the BPP's; every real,
+documented Hebrew Israelite activity found is street preaching and
+proselytizing, a different real phenomenon from what the task named
+them for. This project's own standing discipline for exactly this
+shape of finding (the thirty-second rule's Antifa "terrorist" decline,
+the thirty-sixth's STG-classification dead end) is to declare the
+real no rather than quietly substitute a different group and let the
+naming imply it was confirmed — so `orgArchetypes.js`'s new
+`'community anti-crime patrol'` archetype says plainly, in its own
+header, that it is calibrated on NOI and the BPP only, and names the
+Hebrew Israelite gap as a checked negative rather than an omission.
+
+**The mechanic itself — "variable success" — is the composition-ratio
+shape `policing.factionCapacityOf` already established for "does the
+force actually on the ground outweigh what it is up against," pointed
+at a new real contest.** `drugTrade.antiCrimePatrolSuppressionFor`
+reads a founded patrol's own real, live `organization.power` against
+the SAME dealer's own gang's real, live power, and the ratio —
+`patrolPower / (patrolPower + gangPower)` — scales `BASE_DEALING_RISK`
+down. No patrol, or one far weaker than the gang it faces, suppresses
+nothing or next to nothing; one that genuinely outweighs the gang
+suppresses most of it. That is the real history this is built from:
+visibly effective in some housing projects for years, legally and
+politically unsustainable in others — never a clean, universal win,
+and never a flat invented percentage standing in for one.
+
+**`'community anti-crime patrol'` holds the identical real shape
+`'nationalist movement'` already established for a dispersed, non-
+territorial civic body**: `type: 'club'`, no `isFaction`, `community_id`
+set the identical in-memory way `religiousOrder.community_id` already
+is — a patrol operates within ground already held or contested by
+whoever is dealing there, never claiming a formal territorial block of
+its own. Founded per community, opt-in via `config.antiCrimePatrols`
+(default `false`, same posture as `drugTrafficking`/
+`motorcycleOrganizations` before it). 8 new tests across
+`test/org-archetypes.test.js`, `test/drugTrade.test.js` and
+`test/worldgen.test.js`, including a mutation check proving a
+dominant real patrol suppresses a real dealer's street sales to zero
+across 3000 ticks.

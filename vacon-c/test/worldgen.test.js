@@ -711,6 +711,30 @@ test('task #153: a founded religious order gets real congregation members, bound
   }
 });
 
+test('task #175: antiCrimePatrols founds one real community anti-crime patrol per community, opt-in, off by default', () => {
+  const unchanged = delta(() => worldgen.generateWorld({ ...SMALL, seed: 'anti-crime-patrols-off' }));
+  assert.equal(unchanged.added.organizations, unchanged.summary.organizations,
+    'off, no patrol should be founded -- the opt-in flag must default to false');
+  const patrolsOff = w.organizations.some(
+    (o, idx) => idx >= unchanged.before.organizations && o.archetype === 'community anti-crime patrol',
+  );
+  assert.equal(patrolsOff, false);
+
+  const { before } = delta(() => worldgen.generateWorld({ ...SMALL, seed: 'anti-crime-patrols-on', antiCrimePatrols: true }));
+  const newCommunities = w.communities.slice(before.communities);
+  const newPatrols = w.organizations.filter(
+    (o, idx) => idx >= before.organizations && o.archetype === 'community anti-crime patrol',
+  );
+  assert.equal(newPatrols.length, newCommunities.length,
+    'one real patrol per real community founded this round, never more or fewer');
+  for (const patrol of newPatrols) {
+    assert.equal(patrol.type, 'club');
+    assert.equal(patrol.isFaction, undefined, 'a civic patrol cannot hold a formal territory block');
+    assert.ok(newCommunities.some((c) => c.id === patrol.community_id),
+      `patrol ${patrol.id}'s own community_id must be one of this round's real communities`);
+  }
+});
+
 test('task #153: a Catholic-dominant real county with a real congregation count drives a real, non-generic target size', () => {
   const pack = {
     source: 'us-religion-census',

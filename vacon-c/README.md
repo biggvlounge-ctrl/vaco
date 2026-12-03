@@ -3809,3 +3809,24 @@ real self-medicating threshold (60) for the compounded cases real
 disaster-behavioral-health literature describes, not uniformly for
 everyone in a lawless area. 14 new tests across two files. See
 CLAUDE.md's two-hundred-and-fortieth standing rule.
+
+### Community anti-crime patrol organization + "variable success" vs. drug dealers (closes task #175)
+A new, generic `orgArchetypes.js` entry -- `'community anti-crime
+patrol'` -- for the task's own real-world precedent, researched fresh
+rather than assumed. The Nation of Islam's 1988 "Dope Busters" housing-
+project patrols are real and well documented: unarmed foot patrols
+that visibly suppressed street dealing, scaled into multi-city paid
+contracts, and also drew real police friction and a 1995 federal
+contract termination -- a genuinely variable outcome, not a clean win.
+The Black Panther Party's local chapters are independently documented
+confronting the same "underworld economy." Checked and NOT found: any
+real case of a Hebrew Israelite group running comparable anti-crime
+patrols -- a real negative, declared rather than invented, so this
+archetype is calibrated on NOI/BPP only. Founded one per community,
+opt-in (`config.antiCrimePatrols`). `drugTrade.
+antiCrimePatrolSuppressionFor` makes "variable success" a real
+mechanic: a founded patrol's own live power against the dealer's own
+gang's live power, as a ratio -- no patrol, or a weaker one, stops
+nothing; one that outweighs the gang suppresses most of it. 8 new
+tests across three files. See CLAUDE.md's two-hundred-and-forty-first
+standing rule.

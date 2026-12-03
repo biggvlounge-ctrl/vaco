@@ -1017,6 +1017,112 @@ const ARCHETYPES = {
     },
     posts: ['officer', 'engineer', 'physician', 'logistician'],
   },
+
+  // Task #175, by direct instruction: "Hebrew Israelites/Black
+  // Panther-style anti-crime black organizations, variable success
+  // vs. cartels/drug dealers." Researched fresh rather than assumed,
+  // and the research changed which real history this archetype is
+  // actually calibrated on.
+  //
+  // ---------------------------------------------------------------------
+  // What is real, checked directly rather than trusted from the task's
+  // own framing
+  // ---------------------------------------------------------------------
+  // **The Nation of Islam's 1988 "Dope Busters" patrols are real,
+  // well-corroborated across independent outlets, and genuinely
+  // VARIABLE — not a clean success story.** Residents of the Mayfair
+  // Mansions/Paradise Manor public-housing complex (Washington, D.C.)
+  // invited Fruit of Islam members in after a real, reported two-year
+  // drug siege; unarmed foot patrols identified crack houses within a
+  // week and the program scaled nationally into paid contracts
+  // (Nation of Islam Security Agency) across multiple cities' housing
+  // authorities. It was also real, documented friction, not an
+  // unqualified win: the Christian Science Monitor (1988) reported a
+  // patrol physically confronting an armed man and then an attack on a
+  // TV crew filming it; D.C.'s own police chief initially called the
+  // patrols vigilantism; and the paid contracts drew a real federal
+  // fight over NOI's own hiring practices that ended with HUD ordering
+  // the Baltimore Housing Authority to terminate its contract in
+  // November 1995. "Variable success" here is not a hedge — it is
+  // the real, documented shape of this history: a program that
+  // visibly suppressed street dealing in some places for some years,
+  // while becoming legally and politically unsustainable in others.
+  //
+  // **The Black Panther Party's local chapters really did confront the
+  // same "underworld economy" — drug dealers among it — per Bloom &
+  // Martin's "Black Against Empire" (UC Press, 2013), the field's own
+  // standard history.** This is real and independently documented, but
+  // thinner than NOI's case: the Ten-Point Program itself names police
+  // brutality, housing, employment and justice, not drug dealing
+  // specifically, and no comparably detailed, independently verified
+  // OUTCOME record (numbers, named incidents, a clean start/end) turned
+  // up the way it did for NOI's Dope Busters.
+  //
+  // **"Hebrew Israelites" is a real, checked, negative finding, not an
+  // assumption carried over from how the task named it.** Targeted
+  // research (SPLC's own Intelligence Report coverage of the
+  // movement's extremist camps, among other real sources) found no
+  // documented case of a Hebrew Israelite group or camp running
+  // organized anti-crime or anti-drug-dealer patrols comparable to
+  // NOI's or the BPP's. Every real, documented Hebrew Israelite
+  // activity found is street preaching/proselytizing (including the
+  // antisemitic rhetoric that is the real, unrelated reason SPLC
+  // designates some factions hate groups) — a different real
+  // phenomenon from what this task named them for. The honest answer,
+  // this project's own established posture for exactly this shape of
+  // finding (CLAUDE.md's thirty-second standing rule on the Antifa
+  // "terrorist" ask, the thirty-sixth's STG-classification dead end):
+  // declare the real no rather than invent a history to match the
+  // name. This archetype is calibrated on NOI's and the BPP's real,
+  // documented history, generic and unnamed per this file's own
+  // header discipline, and is NOT presented as a model of any Hebrew
+  // Israelite group, because no real basis for that exists.
+  //
+  // ---------------------------------------------------------------------
+  // The shape this bands
+  // ---------------------------------------------------------------------
+  // `type: 'club'`, no `isFaction` — the identical real shape
+  // `'nationalist movement'` already holds: NOI's own patrols operated
+  // WITHIN a housing project already held or contested by whoever was
+  // dealing there, never claiming a formal territorial block of their
+  // own the way a gang or militia does. `territory` stays near zero
+  // for the identical reason. `internalLoyalty` is high — NOI's own
+  // real religious discipline is well documented, and the BPP's
+  // chapters acted on a real, internally enforced political line, not
+  // a loose affiliation. `power` is real and non-trivial (the real,
+  // reported physical confrontation above is not a symbolic
+  // presence) but banded below a `militia`/`gang`'s own floor — an
+  // unarmed civic patrol is not a paramilitary. `diplomacy` is banded
+  // low, on the real, reported friction with the state's own police
+  // (vigilantism) and, for the paid NOI contracts specifically, with
+  // the federal government funding them. `growthPotential` stays
+  // moderate rather than high: NOI's real national scale-up came from
+  // winning paid housing-authority CONTRACTS, a different real
+  // mechanism than organic membership growth, and this file has
+  // nothing to calibrate that second mechanism from.
+  'community anti-crime patrol': {
+    type: 'club',
+    reach: 'community',
+    note: 'An unarmed civic patrol confronting street-level drug dealing in its own '
+      + 'neighborhood -- real, documented, and genuinely variable: NOI\'s 1988 "Dope '
+      + 'Busters" visibly suppressed dealing in some housing projects for years, scaled '
+      + 'into multi-city paid contracts, and also drew real police friction and a federal '
+      + 'contract termination (HUD, Baltimore, Nov 1995); the Black Panther Party\'s local '
+      + 'chapters are independently documented confronting the same "underworld economy" '
+      + '(Bloom & Martin, 2013) with a thinner outcome record. No real case of a Hebrew '
+      + 'Israelite anti-crime patrol was found researching this -- a checked negative, not '
+      + 'an omission -- so this generic archetype is calibrated on NOI/BPP only.',
+    traits: {
+      territory: [0, 10],
+      internalLoyalty: [60, 90],
+      power: [30, 55],
+      diplomacy: [10, 30],
+      growthPotential: [25, 45],
+      production: [5, 20],
+      membership: [10, 30],
+    },
+    posts: ['enforcer', 'influencer'],
+  },
 };
 
 const ARCHETYPE_NAMES = Object.keys(ARCHETYPES);
