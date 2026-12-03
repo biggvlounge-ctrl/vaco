@@ -208,6 +208,12 @@ function generateProperty(worldState, options = {}) {
     // genuinely not been secured. `lockProperty`/`unlockProperty`
     // below are the only real writers.
     locked: options.locked ?? false,
+    // Not a schema column — same in-memory-only posture as
+    // `merchandise_taken`/`discoveries_taken` above, not the real
+    // schema column `locked` is. False, not null: a property nobody
+    // has wired has genuinely gone unwatched. `server/surveillance.js`
+    // is the only real writer (task #123).
+    has_camera: options.hasCamera ?? false,
     former_type: null,
     repurposed_tick: null,
     // Not schema columns. Kept so a property can be placed in the world

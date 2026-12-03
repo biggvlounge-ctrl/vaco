@@ -152,13 +152,22 @@ function robberyAptitudeOf(worldState, entityId) {
 
 // A real count of this specific organization's own currently-employed
 // guards/enforcers, scaled to a 0..1 term — see this file's own header
-// on why `organizations.security` itself is not read here.
+// on why `organizations.security` itself is not read here. A real
+// installed camera (task #123, `server/surveillance.js`) adds a second,
+// bounded term rather than a separate mechanism: each of this
+// organization's own operated properties with `has_camera === true`
+// contributes 0.1, under the SAME `Math.min(1, ...)` cap the guard
+// term already uses — purely additive, so an organization with no
+// camera-bearing property (every pre-existing fixture) is unaffected.
 function targetDefenseOf(worldState, organizationId) {
   const guards = (worldState.employmentRecords || []).filter(
     (r) => r.status === 'active' && r.employer_organization_id === organizationId
       && ['guard', 'enforcer'].includes(r.position),
   ).length;
-  return Math.min(1, guards * 0.15);
+  const cameras = (worldState.properties || []).filter(
+    (p) => p.operating_organization_id === organizationId && p.has_camera === true,
+  ).length;
+  return Math.min(1, guards * 0.15 + cameras * 0.1);
 }
 
 // Flagged interpretive, same posture as every other hand-fitted band

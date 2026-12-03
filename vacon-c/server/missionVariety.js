@@ -62,6 +62,7 @@ const knowledge = require('./knowledge.js');
 const occupations = require('./occupations.js');
 const subGovernment = require('./subGovernment.js');
 const loanSharking = require('./loanSharking.js');
+const surveillance = require('./surveillance.js');
 
 const MISSION_RECRUIT_REWARD = 40;
 const MISSION_ALLIANCE_REWARD = 40;
@@ -82,6 +83,9 @@ const MISSION_DIPLOMACY_REWARD = 40;
 const MISSION_BETTING_REWARD = 40;
 const MISSION_COMMUNITY_STRUCTURE_REWARD = 40;
 const MISSION_POLICING_REWARD = 40;
+const MISSION_INSTALL_CAMERA_REWARD = 40;
+const MISSION_DISABLE_CAMERA_REWARD = 40;
+const MISSION_EXPLOIT_CAMERA_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -1070,6 +1074,96 @@ function offerPolicingMission(worldState, npcId, options = {}) {
   return { mission, incidentId: incident.id };
 }
 
+// Task #123's own three — the camera/surveillance verbs in
+// `server/surveillance.js`. Deliberately three functions, not one that
+// branches, because each reads the IDENTICAL real precondition its own
+// verb re-checks (never a looser gate), and the three verbs have
+// genuinely different real preconditions (own-property ownership vs.
+// none at all) — exactly the install/disable/exploit split that
+// file's own header lays out in full.
+
+// The defensive half: a real opportunity to wire up a property the
+// NPC already controls, and only while they are genuinely holding a
+// real, uninstalled camera — `installCamera` would refuse this
+// otherwise, so the offer reads the same two facts rather than a
+// looser one.
+function offerInstallCameraMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerInstallCameraMission: no NPC ${npcId}`);
+
+  if (inventory.quantityOf(worldState, npcId, surveillance.SECURITY_CAMERA_ITEM) < 1) return null;
+
+  const target = (worldState.properties || []).find(
+    (p) => !p.has_camera && property.canLock(worldState, p.id, npcId),
+  );
+  if (!target) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: target.id,
+    objective: `Install your held real security camera at property ${target.id}, which `
+      + 'you already really control',
+    reward: options.reward ?? MISSION_INSTALL_CAMERA_REWARD,
+  });
+  return { mission, propertyId: target.id };
+}
+
+// Shared by the two intrusion halves below — a real, installed camera
+// at a property this NPC does NOT control, in their own community so
+// the opportunity is grounded at a real, nearby location. No ownership
+// check, matching `disableCamera`/`exploitCamera`'s own real
+// preconditions exactly.
+function uncontrolledCameraPropertyIn(worldState, npcId, communityId) {
+  return (worldState.properties || []).find(
+    (p) => p.has_camera && p.community_id === communityId
+      && !property.canLock(worldState, p.id, npcId),
+  ) ?? null;
+}
+
+// The intrusion half: disabling a real camera this NPC holds no claim
+// on, same as breaking in.
+function offerDisableCameraMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerDisableCameraMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const target = uncontrolledCameraPropertyIn(worldState, npcId, npc.communityId);
+  if (!target) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: target.id,
+    objective: `Disable the real, installed camera at property ${target.id} — you hold no `
+      + 'real claim on it',
+    reward: options.reward ?? MISSION_DISABLE_CAMERA_REWARD,
+  });
+  return { mission, propertyId: target.id };
+}
+
+// The other intrusion half: hijacking a real camera into a real
+// `heists.stakeOut` against whichever organization operates the
+// property it watches — so a real operating organization is required
+// here on top of `offerDisableCameraMission`'s own precondition,
+// matching `exploitCamera`'s own extra check exactly.
+function offerExploitCameraMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerExploitCameraMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const target = (worldState.properties || []).find(
+    (p) => p.has_camera && p.community_id === npc.communityId
+      && p.operating_organization_id != null
+      && !property.canLock(worldState, p.id, npcId),
+  );
+  if (!target) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: target.id,
+    objective: `Hijack the real camera at property ${target.id} into a real stakeout of the `
+      + `organization that operates it (${target.operating_organization_id})`,
+    reward: options.reward ?? MISSION_EXPLOIT_CAMERA_REWARD,
+  });
+  return { mission, propertyId: target.id, targetOrganizationId: target.operating_organization_id };
+}
+
 module.exports = {
   MISSION_RECRUIT_REWARD,
   MISSION_ALLIANCE_REWARD,
@@ -1090,6 +1184,9 @@ module.exports = {
   MISSION_BETTING_REWARD,
   MISSION_COMMUNITY_STRUCTURE_REWARD,
   MISSION_POLICING_REWARD,
+  MISSION_INSTALL_CAMERA_REWARD,
+  MISSION_DISABLE_CAMERA_REWARD,
+  MISSION_EXPLOIT_CAMERA_REWARD,
   offerRecruitMission,
   offerAllianceMission,
   offerSpyMission,
@@ -1108,4 +1205,7 @@ module.exports = {
   offerBettingMission,
   offerCommunityStructureMission,
   offerPolicingMission,
+  offerInstallCameraMission,
+  offerDisableCameraMission,
+  offerExploitCameraMission,
 };

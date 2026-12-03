@@ -20,6 +20,8 @@ const missionVariety = require('../server/missionVariety.js');
 const businesses = require('../server/businesses.js');
 const drugTrade = require('../server/drugTrade.js');
 const membership = require('../server/membership.js');
+const property = require('../server/property.js');
+const surveillance = require('../server/surveillance.js');
 
 const YEAR = 365;
 
@@ -1305,4 +1307,110 @@ test('offerPolicingMission returns null when every real incident in this communi
 
 test('offerPolicingMission throws for a nonexistent entity', () => {
   assert.throws(() => missionVariety.offerPolicingMission(engine.WorldState, 999999));
+});
+
+// offerInstallCameraMission / offerDisableCameraMission / offerExploitCameraMission
+test('offerInstallCameraMission names a real property this NPC already controls, only while genuinely holding a real camera', () => {
+  const owner = engine.generateNPC();
+  const prop = property.generateProperty(engine.WorldState, { type: 'commercial', value: 500 });
+  prop.occupants.push(owner.id);
+
+  assert.equal(missionVariety.offerInstallCameraMission(engine.WorldState, owner.id), null);
+
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'security_camera', quantity: 1 });
+  const offer = missionVariety.offerInstallCameraMission(engine.WorldState, owner.id);
+  assert.ok(offer, 'no install-camera mission was offered');
+  assert.equal(offer.propertyId, prop.id);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_INSTALL_CAMERA_REWARD);
+});
+
+test('offerInstallCameraMission returns null for an NPC who controls no real camera-less property', () => {
+  const stranger = engine.generateNPC();
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: stranger.id, itemName: 'security_camera', quantity: 1 });
+  assert.equal(missionVariety.offerInstallCameraMission(engine.WorldState, stranger.id), null);
+});
+
+test('offerInstallCameraMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerInstallCameraMission(engine.WorldState, 999999));
+});
+
+test('offerDisableCameraMission names a real, installed camera this NPC holds no claim on, in their own community', () => {
+  const owner = engine.generateNPC();
+  const intruder = engine.generateNPC();
+  intruder.communityId = 69900;
+  engine.WorldState.communities.push({ id: 69900, city_id: 69901 });
+  const prop = property.generateProperty(engine.WorldState, {
+    type: 'commercial', value: 500, communityId: 69900,
+  });
+  prop.occupants.push(owner.id);
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'security_camera', quantity: 1 });
+  surveillance.installCamera(engine.WorldState, owner.id, prop.id);
+
+  const offer = missionVariety.offerDisableCameraMission(engine.WorldState, intruder.id);
+  assert.ok(offer, 'no disable-camera mission was offered');
+  assert.equal(offer.propertyId, prop.id);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_DISABLE_CAMERA_REWARD);
+});
+
+test('offerDisableCameraMission returns null when the NPC already controls every real camera in their community', () => {
+  const owner = engine.generateNPC();
+  owner.communityId = 69902;
+  engine.WorldState.communities.push({ id: 69902, city_id: 69903 });
+  const prop = property.generateProperty(engine.WorldState, {
+    type: 'commercial', value: 500, communityId: 69902,
+  });
+  prop.occupants.push(owner.id);
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'security_camera', quantity: 1 });
+  surveillance.installCamera(engine.WorldState, owner.id, prop.id);
+
+  assert.equal(missionVariety.offerDisableCameraMission(engine.WorldState, owner.id), null);
+});
+
+test('offerDisableCameraMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerDisableCameraMission(engine.WorldState, 999999));
+});
+
+test('offerExploitCameraMission names a real, installed camera on a property with a real operating organization', () => {
+  const owner = engine.generateNPC();
+  const intruder = engine.generateNPC();
+  intruder.communityId = 69904;
+  engine.WorldState.communities.push({ id: 69904, city_id: 69905 });
+  const org = engine.generateOrganization({ type: 'business' });
+  const prop = property.generateProperty(engine.WorldState, {
+    type: 'commercial', value: 500, communityId: 69904, operatingOrganizationId: org.id,
+  });
+  prop.occupants.push(owner.id);
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'security_camera', quantity: 1 });
+  surveillance.installCamera(engine.WorldState, owner.id, prop.id);
+
+  const offer = missionVariety.offerExploitCameraMission(engine.WorldState, intruder.id);
+  assert.ok(offer, 'no exploit-camera mission was offered');
+  assert.equal(offer.propertyId, prop.id);
+  assert.equal(offer.targetOrganizationId, org.id);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_EXPLOIT_CAMERA_REWARD);
+});
+
+test('offerExploitCameraMission returns null for a real camera with no real operating organization', () => {
+  const owner = engine.generateNPC();
+  const intruder = engine.generateNPC();
+  intruder.communityId = 69906;
+  engine.WorldState.communities.push({ id: 69906, city_id: 69907 });
+  const prop = property.generateProperty(engine.WorldState, {
+    type: 'commercial', value: 500, communityId: 69906,
+  });
+  prop.occupants.push(owner.id);
+  surveillance.registerSecurityCamera(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: owner.id, itemName: 'security_camera', quantity: 1 });
+  surveillance.installCamera(engine.WorldState, owner.id, prop.id);
+
+  assert.equal(missionVariety.offerExploitCameraMission(engine.WorldState, intruder.id), null);
+});
+
+test('offerExploitCameraMission throws for a nonexistent entity', () => {
+  assert.throws(() => missionVariety.offerExploitCameraMission(engine.WorldState, 999999));
 });

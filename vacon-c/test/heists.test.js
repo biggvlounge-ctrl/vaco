@@ -83,6 +83,28 @@ test('targetDefenseOf: counts only this organization\'s own real, active guards/
   assert.equal(heists.targetDefenseOf(w, undefended.id), 0);
 });
 
+// Task #123: a real, installed camera on one of this organization's
+// own operated properties adds a second, additive term — see
+// targetDefenseOf's own header for why it is bounded under the
+// identical cap the guard term already uses.
+test('targetDefenseOf: a real installed camera on this organization\'s own property adds a bounded, additive term', () => {
+  const property = require('../server/property.js');
+  const target = organization(null, 'business');
+  const propertyRow = property.generateProperty(w, {
+    type: 'commercial', value: 500, operatingOrganizationId: target.id,
+  });
+  assert.equal(heists.targetDefenseOf(w, target.id), 0);
+
+  propertyRow.has_camera = true;
+  assert.ok(heists.targetDefenseOf(w, target.id) > 0);
+
+  const guard = person(flatTraits(50));
+  economy.hireEntity(w, { entityId: guard.id, employerOrganizationId: target.id, wage: 50, position: 'guard', tick: 0 });
+  const combined = heists.targetDefenseOf(w, target.id);
+  assert.equal(combined, 0.25); // 1 guard (0.15) + 1 camera (0.1), additive
+  assert.ok(combined <= 1);
+});
+
 test('successChanceFor: more crew (up to the real cap) and higher aptitude both raise it; a defended target lowers it', () => {
   const solo = heists.successChanceFor(50, 1, 0);
   const fullCrew = heists.successChanceFor(50, heists.CREW_CAP, 0);

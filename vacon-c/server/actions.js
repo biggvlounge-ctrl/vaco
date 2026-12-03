@@ -639,6 +639,48 @@ const ACTIONS = {
     }),
   },
 
+  // Task #123: the defensive half. Citizen or leader, because any
+  // real owner/occupant/staff member can wire up their own property --
+  // `installCamera` re-checks the identical real `property.canLock`
+  // authorization `lockProperty` already uses, plus a held, real
+  // `security_camera` item (consumed on use).
+  'install-camera': {
+    summary: 'Install a real security camera at a property you actually control -- requires '
+      + 'holding one.',
+    modes: ['citizen', 'leader'],
+    requires: ['propertyId'],
+    verbs: ['installCamera'],
+    run: (verbs, actorId, body) => verbs.installCamera(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
+  // The intrusion half. Deliberately no ownership requirement here --
+  // see server/surveillance.js's own header for why.
+  'disable-camera': {
+    summary: 'Disable a real, installed camera at any property -- no ownership required, the '
+      + 'same as breaking in.',
+    modes: ['citizen', 'leader'],
+    requires: ['propertyId'],
+    verbs: ['disableCamera'],
+    run: (verbs, actorId, body) => verbs.disableCamera(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
+  // The other intrusion half -- a direct reuse of `heists.stakeOut`,
+  // never a second intel mechanism. See server/surveillance.js.
+  'exploit-camera': {
+    summary: 'Hijack a target\'s own real, working camera into a real stakeout against the '
+      + 'organization it watches.',
+    modes: ['citizen', 'leader'],
+    requires: ['propertyId'],
+    verbs: ['exploitCamera'],
+    run: (verbs, actorId, body) => verbs.exploitCamera(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
   'apply-hold': {
     summary: 'Apply a real choke, knee-on-neck, or arm hold to a named opponent -- a live, '
       + 'round-by-round pressure bar (contest.resolveHold), not an instant result.',

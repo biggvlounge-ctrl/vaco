@@ -119,6 +119,7 @@ const behavior = require('./behavior.js');
 const actions = require('./actions.js');
 const politics = require('./politics.js');
 const policing = require('./policing.js');
+const surveillance = require('./surveillance.js');
 const media = require('./media.js');
 const objectives = require('./objectives.js');
 
@@ -1035,6 +1036,26 @@ function repealLocalLaw(actorId, options = {}) {
   return politics.repealLaw(WorldState, { lawId: law.id });
 }
 
+// Task #123: three real verbs over `server/surveillance.js`, not one
+// mechanism wearing three names — see that file's own header for why
+// `installCamera` carries a real ownership gate and the other two
+// deliberately do not. `WorldState.barterItems` registration
+// (`registerSecurityCamera`) is idempotent and happens once here
+// rather than at generation, same convention `media.registerWalkieTalkie`
+// is already called through on first real use.
+function installCamera(actorId, options = {}) {
+  surveillance.registerSecurityCamera(WorldState);
+  return surveillance.installCamera(WorldState, actorId, Number(options.propertyId));
+}
+
+function disableCamera(actorId, options = {}) {
+  return surveillance.disableCamera(WorldState, actorId, Number(options.propertyId));
+}
+
+function exploitCamera(actorId, options = {}) {
+  return surveillance.exploitCamera(WorldState, actorId, Number(options.propertyId), options);
+}
+
 function disposeOfCapture(capturedByEntityId, captureId, options = {}) {
   const record = disposition.capturesOf(WorldState, { capturedByEntityId })
     .find((c) => c.id === Number(captureId));
@@ -1527,6 +1548,9 @@ const ACTION_VERBS = {
   investigateIncident: (...args) => investigateIncident(...args),
   enactLocalLaw: (...args) => enactLocalLaw(...args),
   repealLocalLaw: (...args) => repealLocalLaw(...args),
+  installCamera: (...args) => installCamera(...args),
+  disableCamera: (...args) => disableCamera(...args),
+  exploitCamera: (...args) => exploitCamera(...args),
   foundBusiness: (...args) => foundBusiness(...args),
   produceMarijuana: (...args) => produceMarijuana(...args),
   convertCrack: (...args) => convertCrack(...args),

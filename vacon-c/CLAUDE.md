@@ -13114,3 +13114,83 @@ discipline the forty-eighth standing rule already established) — plus
 the three new real verb names added to that file's own hardcoded
 `REQUIRED_VERBS` drift-prevention list, the honest consequence of three
 genuinely new verbs rather than drift.
+
+**A two-hundred-and-twenty-first, closing task #123 — "camera/
+surveillance mission (install, disable, or exploit)" — and it is a
+genuinely new mechanic, not a reuse, because `statistics.js`'s own
+declared gap (`camera_coverage`: "no camera, sensor or observation
+device exists anywhere in the schema") confirmed directly, by grep,
+that nothing to reuse existed.**
+
+**Three real verbs, not one mechanism wearing three names, because
+the real authorization genuinely differs by who is doing which.**
+`server/surveillance.js` is new: `installCamera` is the DEFENSIVE
+half — the real owner/occupant/staff member of a property (gated on
+the identical `property.canLock` authorization `lockProperty` already
+requires) wires one up at their OWN place, and only while actually
+holding a real, un-equipped item consumed on use
+(`inventory.take`). `disableCamera` is the INTRUSION half and
+deliberately carries NO ownership check — the entire point is
+defeating someone else's installed defense before a heist, never only
+ever your own. `exploitCamera` is the OTHER intrusion half, and it is
+a DIRECT reuse of `heists.stakeOut` rather than a second, parallel
+intel mechanism: hijacking a target's own installed, still-functioning
+camera produces the identical real `{entityId, targetOrganizationId,
+tick, defense}` stakeout record a human stakeout already produces, no
+ownership check either, for the identical reason `disableCamera` has
+none.
+
+**The install/disable split was nearly built backwards, and catching
+it before writing the code is the finding worth keeping.** A first
+pass gated both `installCamera` AND `exploitCamera` on real ownership
+— which cannot work, because a crew exploiting a RIVAL's camera to
+plan a heist against that rival, by construction, holds no ownership
+claim on the rival's own property. Re-reading `heists.stakeOut`'s own
+header ("Real, immediate information, not a hidden roll") settled it:
+`exploitCamera` is the hijack-the-enemy's-own-eyes half and needs
+NO ownership, same as `disableCamera`; only `installCamera` — wiring up
+your OWN place — is the one with a real ownership gate. Found before
+any code was written, not after a test failed.
+
+**The item follows `media.js`'s own precedent, not `items.js`'s fixed
+seventeen-item list.** `items.js`'s own header states the list is
+closed by design — "No item is invented here. A world that wants more
+supplies them through `worldState.barterItems`" — so
+`registerSecurityCamera` is the identical idempotent-by-name
+registration shape `media.registerWalkieTalkie` already established,
+called through the engine wrapper on first real use rather than at
+generation, same as that one.
+
+**`has_camera` is in-memory-only, the same posture `merchandise_taken`/
+`discoveries_taken` already carry, not the real schema column `locked`
+is.** Checked directly against `VACANCY_POSTGRESQL_SCHEMA.sql` before
+adding it — no column exists, same declared limitation this file
+already carries for several other per-property fields.
+
+**A real, bounded, additive consequence, not flavor text.**
+`heists.targetDefenseOf`'s own header already states its camera term's
+whole justification: "install"/"disable" need real mechanical weight
+on a later heist's detection/success odds, or they are cosmetic. Each
+of a target organization's own operated properties with
+`has_camera === true` now contributes `0.1`, summed with the existing
+guard term (`guards * 0.15`) under the SAME `Math.min(1, ...)` cap —
+checked directly against the file's own pre-existing exact-value test
+(`targetDefenseOf: counts only this organization's own real, active
+guards/enforcers`) before writing the change: its `undefended`
+organization fixture has no properties with `has_camera` set, so the
+addition is purely additive and the existing test's exact `0` assertion
+was unaffected, confirmed by running it unchanged, then adding a second
+test for the new, combined term.
+
+25 new tests: `test/surveillance.test.js` (new, 10, the module's own
+real authorization/consumption/reuse/refusal behavior), a new exact-
+value test in `test/heists.test.js` for the camera term in
+`targetDefenseOf`, 11 new tests across `test/missionVariety.test.js`
+(three new `offer*Mission` functions — install/disable/exploit, each
+reading the identical real precondition its own verb re-checks, never
+a looser gate), and 3 new tests in `test/actions.test.js` (the three
+new verbs, live-verified end to end through the real
+`engine.dispatchAction`, including the full install → exploit →
+disable → re-exploit-refused sequence on the same real property) —
+plus the three new real verb names inserted alphabetically into that
+file's own hardcoded `REQUIRED_VERBS` drift-prevention list.

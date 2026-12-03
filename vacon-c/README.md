@@ -3357,3 +3357,26 @@ automatic tick-driven draw already applies, now reachable by a human
 leader holding the real seat. 9 new tests across
 `test/missionVariety.test.js` and `test/actions.test.js`. See
 CLAUDE.md's two-hundred-and-twentieth standing rule.
+
+### Camera/surveillance mechanic (closes task #123)
+A genuinely new mechanic, not a reuse -- `statistics.js`'s own
+declared gap confirmed directly that no camera/sensor mechanic existed
+anywhere. `server/surveillance.js` is new: `installCamera` is the
+defensive half (real ownership via `property.canLock`, plus a held,
+consumed `security_camera` item, registered the same idempotent way
+`media.registerWalkieTalkie` already is); `disableCamera` and
+`exploitCamera` are the two intrusion halves and deliberately carry no
+ownership check -- `exploitCamera` is a direct reuse of
+`heists.stakeOut`, never a second intel mechanism. `has_camera` is a
+new in-memory-only `property.js` field, same posture as
+`merchandise_taken`/`discoveries_taken`. `heists.targetDefenseOf` now
+sums a bounded camera term (`0.1` per real camera-bearing operated
+property) alongside its existing guard term under the same cap, so
+install/disable have a real, measured consequence on a later heist's
+odds -- checked against the file's own pre-existing exact-value test
+before writing the change. Three new player verbs
+(`install-camera`/`disable-camera`/`exploit-camera`) and three new
+`offer*Mission` functions in `missionVariety.js`. 25 new tests across
+a new `test/surveillance.test.js`, `test/heists.test.js`,
+`test/missionVariety.test.js`, and `test/actions.test.js`. See
+CLAUDE.md's two-hundred-and-twenty-first standing rule.
