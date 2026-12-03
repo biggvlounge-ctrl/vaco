@@ -1658,6 +1658,56 @@ function generateWorld(options = {}) {
         religiousOrder.community_id = community.id;
         religiousOrder.leader_id = foundingLeaderId;
         summary.organizations += 1;
+
+        // **Task #153: real congregation size/membership — the real
+        // gap `religionPacks.js`'s own header names.** A congregation
+        // founded with a leader and zero members was still a shell:
+        // `membership.memberCount(w, religiousOrder.id)` would have
+        // read 0 for every religious order this engine has ever
+        // generated, because nothing had ever called
+        // `membership.joinOrganization` for one.
+        //
+        // The real TARGET size comes from `religionPacks.
+        // congregationTargetFor` — a real per-county average when
+        // this world's religion pack actually has one (rare, since
+        // the live source is network-blocked, same posture
+        // `religionImport.js`'s own `fetchReligionCensus` already
+        // states), else the real generic reference for whichever
+        // real tradition dominates this county (CARA's own Catholic
+        // parish-size figure, or Faith Communities Today's own
+        // generic median) — never a third, invented number.
+        //
+        // The real ELIGIBLE pool is this community's own residents
+        // whose own drawn `religion` is not the irreligious value —
+        // `religionPacks.UNAFFILIATED` for a world with a real
+        // religion pack, the invented vocabulary's own `'None'`
+        // otherwise — so membership ties to the same real-or-invented
+        // religion draw every resident already has, rather than a
+        // second, disconnected roll. Bounded by that pool's own real
+        // size: a single generated community is far smaller than a
+        // real congregation's catchment (the FACT median alone,
+        // 65, already exceeds most communities' populations), so
+        // membership here means "every eligible real resident joins,"
+        // the honest real bound rather than a representative sample.
+        const congregationInfo = religionPacks.congregationTargetFor(w.religionPack, tractPosition);
+        const irreligiousValue = w.religionPack ? religionPacks.UNAFFILIATED : 'None';
+        const eligibleResidents = residents.filter(
+          (n) => n.religion != null && n.religion !== irreligiousValue,
+        );
+        const congregationSize = Math.min(
+          eligibleResidents.length, Math.round(congregationInfo.target),
+        );
+        for (let m = 0; m < congregationSize; m += 1) {
+          membership.joinOrganization(w, {
+            entityId: eligibleResidents[m].id,
+            organizationId: religiousOrder.id,
+            role: 'member',
+            tick,
+          });
+        }
+        religiousOrder.congregationTarget = congregationInfo.target;
+        religiousOrder.congregationTargetIsReal = congregationInfo.real;
+        summary.congregationMembers = (summary.congregationMembers ?? 0) + congregationSize;
       }
 
       // ---- extended family: real aunts/uncles + cousins, opt-in --------

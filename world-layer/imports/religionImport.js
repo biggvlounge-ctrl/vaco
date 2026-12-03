@@ -102,6 +102,51 @@ function traditionFor(body) {
   return TRADITION_MAP[body] ?? null;
 }
 
+// Turn per-body adherent and congregation counts into a real average
+// congregation size per tradition, by county — a RATIO, never the raw
+// underlying counts, the same posture `toDistribution` already takes
+// turning raw adherent counts into shares rather than exposing them
+// directly (see the header's licence note: this source is redistribution-
+// restricted, and a ratio is a derived figure, not the table itself).
+//
+// `congregations` is `{ <body>: <count> }`, the identical shape
+// `adherents` already has. A body this does not recognise is counted
+// under `other` and named, never silently dropped — the same rule
+// `toDistribution` already holds for an unrecognised adherent body.
+function toCongregationSizes(adherents = {}, congregations = {}) {
+  const adherentsByTradition = {};
+  for (const [body, count] of Object.entries(adherents)) {
+    const n = Number(count);
+    if (!Number.isFinite(n) || n < 0) continue;
+    const tradition = traditionFor(body) ?? 'other';
+    adherentsByTradition[tradition] = (adherentsByTradition[tradition] ?? 0) + n;
+  }
+
+  const congregationCounts = {};
+  const unrecognised = [];
+  for (const [body, count] of Object.entries(congregations)) {
+    const n = Number(count);
+    if (!Number.isFinite(n) || n < 0) continue;
+    const tradition = traditionFor(body);
+    if (tradition === null) {
+      unrecognised.push({ body, congregations: n });
+      congregationCounts.other = (congregationCounts.other ?? 0) + n;
+    } else {
+      congregationCounts[tradition] = (congregationCounts[tradition] ?? 0) + n;
+    }
+  }
+
+  const avgSize = {};
+  for (const [tradition, count] of Object.entries(congregationCounts)) {
+    const adherentCount = adherentsByTradition[tradition];
+    if (count > 0 && Number.isFinite(adherentCount)) {
+      avgSize[tradition] = Math.round((adherentCount / count) * 10) / 10;
+    }
+  }
+
+  return { congregationCounts, avgSize, unrecognised };
+}
+
 // Turn a county's adherent counts into a distribution over the stated
 // vocabulary, with the unclaimed remainder as `unaffiliated`.
 //
@@ -159,6 +204,17 @@ function importReligionCensus(worldLayer, locationId, record = {}) {
   }
 
   const distribution = toDistribution(record.adherents ?? {}, record.population);
+  // **Task #153: real congregation size/membership, optional and
+  // additive.** `record.congregations` is the per-county, per-body
+  // congregation COUNT the real U.S. Religion Census also publishes
+  // alongside adherents — present in every edition, absent from this
+  // importer until now (CLAUDE.md's hundred-and-fifty-second standing
+  // rule names this exact gap). `avgCongregationSize` is the real
+  // ratio this unlocks; omitted entirely when no congregation count
+  // was supplied, never defaulted to a guess.
+  const congregationSizes = record.congregations
+    ? toCongregationSizes(record.adherents ?? {}, record.congregations)
+    : null;
   const existing = location.populationData ?? {};
   setLocationData(worldLayer, locationId, 'populationData', {
     ...existing,
@@ -176,6 +232,11 @@ function importReligionCensus(worldLayer, locationId, record = {}) {
       // the vocabulary needs a body added, not that a county is odd.
       unrecognisedBodies: distribution.unrecognised,
       vocabulary: [...TRADITIONS, UNAFFILIATED],
+      // Real congregation counts and the average size they derive,
+      // per tradition — `null` for a record this importer was never
+      // given a congregation count for, not a zero.
+      congregationCounts: congregationSizes?.congregationCounts ?? null,
+      avgCongregationSize: congregationSizes?.avgSize ?? null,
     },
     // §9, and this is the field where it matters most in the registry.
     containsIndividualAttributes: false,
@@ -186,12 +247,14 @@ function importReligionCensus(worldLayer, locationId, record = {}) {
 function describeReligionCoverage(worldLayer) {
   let places = 0;
   let withShares = 0;
+  let withCongregationData = 0;
   const unrecognised = {};
   for (const location of worldLayer.locations || []) {
     const religion = location.populationData?.religion;
     if (religion?.source !== 'us-religion-census') continue;
     places += 1;
     if (religion.shares) withShares += 1;
+    if (religion.avgCongregationSize) withCongregationData += 1;
     for (const entry of religion.unrecognisedBodies ?? []) {
       unrecognised[entry.body] = (unrecognised[entry.body] ?? 0) + 1;
     }
@@ -202,6 +265,10 @@ function describeReligionCoverage(worldLayer) {
     // A place imported with no population figure, so no shares could be
     // computed. Counted rather than hidden in the difference.
     withoutPopulation: places - withShares,
+    // A place imported with no real congregation count, so no real
+    // average congregation size could be derived — expected to be most
+    // places, since this field is new and optional.
+    withCongregationData,
     unrecognisedBodies: unrecognised,
     vocabulary: [...TRADITIONS, UNAFFILIATED],
     licenceWarning: LICENCE_WARNING,
@@ -214,8 +281,10 @@ function fetchReligionCensus() {
     + 'outbound proxy allowlist (403 CONNECT, checked directly). The U.S. Religion Census '
     + 'is distributed by the Association of Religion Data Archives as downloadable county '
     + 'files. READ THE TERMS FIRST: this is the one encumbered source in the registry. '
-    + 'Pass { countyFips, countyName, year, population, adherents } to '
-    + `importReligionCensus(worldLayer, locationId, record). Known bodies: ${BODY_NAMES.join(', ')}.`,
+    + 'Pass { countyFips, countyName, year, population, adherents, congregations } to '
+    + `importReligionCensus(worldLayer, locationId, record). Known bodies: ${BODY_NAMES.join(', ')}. `
+    + '`congregations` is optional, same per-body shape as `adherents`, and unlocks a real '
+    + 'average congregation size per tradition.',
   );
 }
 
@@ -227,6 +296,7 @@ module.exports = {
   LICENCE_WARNING,
   traditionFor,
   toDistribution,
+  toCongregationSizes,
   importReligionCensus,
   describeReligionCoverage,
   fetchReligionCensus,

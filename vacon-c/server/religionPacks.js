@@ -102,6 +102,20 @@ function isShareObject(value, keys) {
   return true;
 }
 
+// Same shape as `isShareObject`, without the 0..1 ceiling — a
+// congregation count or an average congregation size is a real
+// count/ratio, not a share, and a megachurch's own real size can run
+// into the thousands.
+function isNonNegativeNumberObject(value, keys) {
+  if (!value || typeof value !== 'object') return false;
+  for (const key of Object.keys(value)) {
+    if (!keys.includes(key)) return false;
+    const n = Number(value[key]);
+    if (!Number.isFinite(n) || n < 0) return false;
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------------
 // validate — a pack is refused, never partly used
 // ---------------------------------------------------------------------
@@ -126,6 +140,17 @@ function validatePack(pack) {
     if (county.shares !== undefined && county.shares !== null
       && !isShareObject(county.shares, VOCABULARY)) {
       problems.push(`${where}: shares must be shares (0..1) keyed on ${VOCABULARY.join(', ')}`);
+    }
+    // Task #153: optional, additive — real per-county congregation
+    // counts and the average congregation size they derive, keyed on
+    // TRADITIONS (never `unaffiliated`, which has no congregations).
+    if (county.congregations !== undefined && county.congregations !== null
+      && !isNonNegativeNumberObject(county.congregations, TRADITIONS)) {
+      problems.push(`${where}: congregations must be non-negative counts keyed on ${TRADITIONS.join(', ')}`);
+    }
+    if (county.avgCongregationSize !== undefined && county.avgCongregationSize !== null
+      && !isNonNegativeNumberObject(county.avgCongregationSize, TRADITIONS)) {
+      problems.push(`${where}: avgCongregationSize must be non-negative sizes keyed on ${TRADITIONS.join(', ')}`);
     }
   });
   return problems;
@@ -180,15 +205,109 @@ function religionFor(county, unit) {
   return VOCABULARY[VOCABULARY.length - 1];
 }
 
+// ---------------------------------------------------------------------
+// Task #153: real congregation size/membership for churches/mosques/
+// synagogues, and Catholic parish-size data specifically
+// ---------------------------------------------------------------------
+// `religionImport.js`'s own header (CLAUDE.md's hundred-and-fifty-
+// second standing rule) names the exact gap this closes: the real
+// U.S. Religion Census publishes a per-county congregation COUNT
+// alongside its adherent count, and this engine had never read it, so
+// no real average congregation size could ever be derived. Two real,
+// cited national figures carry the generic case — most generated
+// counties will have real SHARES but no real congregation count, the
+// same "network blocked, transform built anyway" posture every other
+// pack in this registry already takes for a source this environment
+// cannot fetch live (`religionImport.js`'s own `fetchReligionCensus`).
+const NATIONAL_REFERENCE = {
+  // Faith Communities Today (Hartford Institute for Religion
+  // Research), 2020 wave: median regular participants across all
+  // U.S. congregations, down from 137 in 2000 — the Hartford
+  // Institute's own later analysis reports in-person attendance
+  // recovering toward 70 post-pandemic, but without a clear date on
+  // that figure, so the dated 2020 wave is the one carried here.
+  medianCongregationSize: 65,
+  medianCongregationSizeSource: 'Faith Communities Today (Hartford Institute for Religion '
+    + 'Research), 2020 wave: median regular participants across all U.S. congregations.',
+  // CARA (Center for Applied Research in the Apostolate, Georgetown
+  // University), "The Changing Face of U.S. Catholic Parishes"
+  // (2011): average registered parishioners per parish, 2010 figure,
+  // up from 2,260 in 2000. Later CARA figures (2013-14) range higher
+  // (3,809-4,465) on different bases (parish-affiliated vs.
+  // self-identified Catholics); the 2010 registered-parishioner
+  // figure is carried here as the one most directly comparable to
+  // this engine's own "real members" question.
+  catholicAvgParishSize: 3277,
+  catholicAvgParishSizeSource: 'CARA, Center for Applied Research in the Apostolate, '
+    + 'Georgetown University, "The Changing Face of U.S. Catholic Parishes" (2011): average '
+    + 'registered parishioners per parish, 2010 figure.',
+};
+
+// The real congregation count and derived average size for a county's
+// own tradition, when the real source actually had both — `null`
+// otherwise, never a guess at a ratio from one half of the data.
+function congregationSizeFor(county, tradition) {
+  const size = Number(county?.avgCongregationSize?.[tradition]);
+  return Number.isFinite(size) && size > 0 ? size : null;
+}
+
+// Which real tradition a county's own shares are dominated by,
+// excluding `unaffiliated` (not a tradition — see the header) —
+// `null` when the county has no shares recorded, or every tradition's
+// share is zero.
+function dominantTraditionOf(county) {
+  if (!county?.shares) return null;
+  let best = null;
+  let bestShare = 0;
+  for (const tradition of TRADITIONS) {
+    const share = Number(county.shares[tradition]);
+    if (Number.isFinite(share) && share > bestShare) { bestShare = share; best = tradition; }
+  }
+  return best;
+}
+
+// The real generic reference figure for a tradition — Catholic gets
+// CARA's real parish-size figure, everything else (including a null
+// tradition, for a world with no religion pack at all) gets the real
+// FACT median congregation size. Never a third, invented number.
+function congregationSizeReferenceFor(tradition) {
+  return tradition === 'catholic'
+    ? NATIONAL_REFERENCE.catholicAvgParishSize
+    : NATIONAL_REFERENCE.medianCongregationSize;
+}
+
+// The real target congregation size for a community at this
+// position — the real per-county figure when the source actually had
+// one, else the real generic reference for whichever tradition
+// dominates this county (or the plain generic figure for a world
+// with no religion pack at all). `real` says which case this was,
+// since a caller bounding membership by population should not read a
+// generic reference as if it were a measured fact about this place.
+function congregationTargetFor(pack, position) {
+  const county = countyFor(pack, position);
+  const tradition = dominantTraditionOf(county);
+  const measured = tradition ? congregationSizeFor(county, tradition) : null;
+  return {
+    tradition,
+    target: measured ?? congregationSizeReferenceFor(tradition),
+    real: measured !== null,
+  };
+}
+
 module.exports = {
   SOURCES,
   TRADITIONS,
   UNAFFILIATED,
   VOCABULARY,
   LICENCE_WARNING,
+  NATIONAL_REFERENCE,
   validatePack,
   assertPack,
   packFor,
   countyFor,
   religionFor,
+  congregationSizeFor,
+  dominantTraditionOf,
+  congregationSizeReferenceFor,
+  congregationTargetFor,
 };

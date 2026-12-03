@@ -3678,3 +3678,29 @@ political-history`, same honest-`null`-absence posture as
 main-characters. 12 new tests, including a real end-to-end proof
 through `control.js`'s own takeover mechanism. See CLAUDE.md's
 two-hundred-and-thirty-fifth standing rule.
+
+### Real congregation size/membership + Catholic parish-size data (closes task #153)
+A religious order founded with a real leader and zero real members
+was still a shell -- `membership.memberCount` would have read 0 for
+every religious order this engine has ever generated, because nothing
+had ever called `membership.joinOrganization` for one. The real gap
+behind it, already named in this file's own prior round and closed
+here: `world-layer/imports/religionImport.js` carried `adherents`/
+`population` only, no real per-county congregation COUNT, which the
+U.S. Religion Census also publishes in every edition.
+`toCongregationSizes` turns a real adherent count and a real
+congregation count into a real average size per tradition -- a ratio,
+never the raw underlying counts (this source is redistribution-
+restricted). Two real, cited national figures carry the common case,
+since this environment cannot reach the live source: Faith
+Communities Today's 2020 median (65 regular participants, Hartford
+Institute) for most traditions, CARA's 2010 "Changing Face of U.S.
+Catholic Parishes" average (3,277 registered parishioners) for
+Catholic specifically. `worldgen.js` now draws real congregation
+members from a founded order's own community -- residents whose own
+drawn religion is not irreligious -- up to that target, bounded by the
+real eligible pool. Most generated communities are far smaller than a
+real congregation's catchment, so membership here honestly means
+"every eligible real resident joins," reported on the organization
+rather than hidden. 12 new tests. See CLAUDE.md's
+two-hundred-and-thirty-sixth standing rule.

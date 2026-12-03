@@ -685,6 +685,68 @@ test('a community with a real religious order but no real religious landmark get
   }
 });
 
+test('task #153: a founded religious order gets real congregation members, bounded by its own community\'s eligible residents', () => {
+  const { before } = delta(() => worldgen.generateWorld({
+    ...SMALL, seed: 'congregation-size-generic', landmarksPerCity: 3, religiousOrdersPerCommunity: true,
+  }));
+  const newOrders = w.organizations.filter((o, idx) => idx >= before.organizations && o.archetype === 'religious order');
+  assert.ok(newOrders.length > 0, 'religiousOrdersPerCommunity: true should found at least one real order');
+  for (const order of newOrders) {
+    const members = membership.membersOf(w, order.id);
+    const residentCount = w.npcs.filter((n) => n.communityId === order.community_id).length;
+    // The real bound this task's own header states: a generated
+    // community is far smaller than a real congregation's catchment,
+    // so membership can never exceed THIS community's own real
+    // population, whatever the real or generic reference target is.
+    assert.ok(members.length > 0, `order ${order.id} should have at least one real member`);
+    assert.ok(members.length <= residentCount,
+      `order ${order.id} has ${members.length} members, more than the ${residentCount} real residents of its own community`);
+    for (const member of members) {
+      assert.equal(member.communityId, order.community_id,
+        `member ${member.id} belongs to a different community than the congregation they joined`);
+    }
+    assert.equal(typeof order.congregationTarget, 'number');
+    assert.equal(order.congregationTargetIsReal, false,
+      'with no religion pack, the target must be the generic reference, not claimed as a measured county figure');
+  }
+});
+
+test('task #153: a Catholic-dominant real county with a real congregation count drives a real, non-generic target size', () => {
+  const pack = {
+    source: 'us-religion-census',
+    region: 'test-region',
+    counties: [
+      { countyFips: '00001', shares: { catholic: 0.7, unaffiliated: 0.3 }, avgCongregationSize: { catholic: 800 } },
+    ],
+  };
+  const { before } = delta(() => worldgen.generateWorld({
+    ...SMALL, seed: 'congregation-size-real-catholic', landmarksPerCity: 3,
+    religiousOrdersPerCommunity: true, religionPack: pack,
+  }));
+  const newOrders = w.organizations.filter((o, idx) => idx >= before.organizations && o.archetype === 'religious order');
+  assert.ok(newOrders.length > 0);
+  for (const order of newOrders) {
+    assert.equal(order.congregationTarget, 800, 'the real per-county avgCongregationSize must drive the target, not the generic CARA/FACT reference');
+    assert.equal(order.congregationTargetIsReal, true);
+    const members = membership.memberCount(w, order.id);
+    assert.ok(members > 0);
+  }
+});
+
+test('task #153: congregation membership draws only residents whose own drawn religion is not irreligious', () => {
+  const { before } = delta(() => worldgen.generateWorld({
+    ...SMALL, seed: 'congregation-eligibility', landmarksPerCity: 3, religiousOrdersPerCommunity: true,
+  }));
+  const newOrders = w.organizations.filter((o, idx) => idx >= before.organizations && o.archetype === 'religious order');
+  assert.ok(newOrders.length > 0);
+  for (const order of newOrders) {
+    const members = membership.membersOf(w, order.id);
+    for (const member of members) {
+      assert.notEqual(member.religion, 'None', `member ${member.id} is drawn 'None' (irreligious in the invented vocabulary) and should never have joined a congregation`);
+    }
+  }
+});
+
 test('a commercial-type hero landmark always gets a real operator -- a fresh business, or a pre-existing real city institution that claimed the building first', () => {
   // **A real, pre-existing interaction this round found rather than
   // caused.** `CITY_INSTITUTIONS` (school/hospital/library) runs

@@ -13993,3 +13993,75 @@ covering government, never an empty shell.
 12 new tests (`test/recurringCharacters.test.js`), including a real
 end-to-end proof through `control.js`'s own takeover mechanism rather
 than only a hand-built event fixture.
+
+**A two-hundred-and-thirty-sixth, closing task #153 — real congregation
+size/membership for churches/mosques/synagogues, and Catholic
+parish-size data specifically — and it closes a gap this file had
+already named and left open.** The two-hundred-and-thirty-third
+standing rule's own aside ("still entirely unbuilt... the real
+congregation SIZE/membership data... `religionImport.js` was checked
+and confirmed to carry `adherents`/`population` only, no
+`congregations` (count) field") is the exact gap this round closes,
+checked against the real source before building anything further: the
+U.S. Religion Census publishes a real per-county congregation COUNT
+alongside its adherent count in every edition, confirmed directly
+rather than assumed.
+
+`world-layer/imports/religionImport.js#toCongregationSizes` turns a
+real per-body adherent count and a real per-body congregation count
+into a real average congregation size per tradition — a RATIO, never
+the raw underlying counts, the same posture `toDistribution` already
+takes turning raw adherent counts into shares rather than exposing
+them directly (this source is redistribution-restricted; a ratio is a
+derived figure, not the table itself). `record.congregations` is
+optional and additive, same shape as the existing `record.adherents`,
+so every existing caller is unaffected.
+
+**Two real, cited national figures carry the generic case, because
+most generated counties will have real SHARES but no real congregation
+count** — this environment cannot reach `thearda.com` live
+(`fetchReligionCensus`'s own confirmed network block), so a world-wide
+real per-county congregation count was never going to be the common
+path. Faith Communities Today (Hartford Institute for Religion
+Research), 2020 wave: median 65 regular participants across all U.S.
+congregations — the dated figure rather than a later, less clearly
+sourced 70 the same institute's own analysis mentions without a clear
+year attached. CARA (Center for Applied Research in the Apostolate,
+Georgetown University), "The Changing Face of U.S. Catholic Parishes"
+(2011): 3,277 average registered parishioners per parish, the 2010
+figure — later CARA figures (2013-14) range higher on different bases
+(parish-affiliated vs. self-identified Catholics), and the 2010
+registered-parishioner figure is the one most directly comparable to
+this engine's own real-members question. `server/religionPacks.js
+#congregationTargetFor` picks between the real per-county figure, when
+supplied, and the correct one of these two generic references —
+Catholic gets CARA's own figure, every other tradition (including a
+world with no religion pack at all) gets the FACT median — never a
+third, invented number.
+
+**The real gap `mainCharacters.js#religiousLeaderOf` already read from
+was a congregation with a real leader and zero real members.**
+`worldgen.js`'s own `religiousOrdersPerCommunity` block founds a real
+`'religious order'` organization and gives it a real founding leader,
+and nothing had ever called `membership.joinOrganization` for one —
+`membership.memberCount` would have read 0 for every religious order
+this engine has ever generated. The real ELIGIBLE pool is this
+community's own residents whose own drawn `religion` is not the
+irreligious value (`religionPacks.UNAFFILIATED` for a world with a
+real religion pack, the invented vocabulary's own `'None'` otherwise)
+— membership ties to the same real-or-invented religion draw every
+resident already has, rather than a second, disconnected roll.
+
+**Bounded by the real population, and that bound is the honest
+finding, not a shortcoming to work around.** A single generated
+community is far smaller than a real congregation's catchment — the
+FACT median alone, 65, already exceeds most communities' populations
+— so membership here means "every eligible real resident joins,"
+reported on the organization itself (`congregationTarget`,
+`congregationTargetIsReal`) rather than hidden. 12 new tests across
+`religionImport.js` (congregation-size derivation, optional/additive
+shape, coverage reporting), `religionPacks.js` (the pack-level reader,
+sanity-checked against both the generic and real-county cases
+directly), and `worldgen.js` (a real founded congregation's membership
+bounded by its own community, a real Catholic-dominant county driving
+a real non-generic target, and real eligibility by drawn religion).

@@ -371,6 +371,81 @@ test('adherents exceeding a stale population figure cannot go negative', () => {
 });
 
 // ---------------------------------------------------------------------
+// U.S. Religion Census — congregation size (task #153)
+// ---------------------------------------------------------------------
+
+test('toCongregationSizes derives a real average size per tradition, never the raw tables', () => {
+  const result = religion.toCongregationSizes(
+    { catholic: 3000, evangelicalProtestant: 1000, mainlineProtestant: 500 },
+    { catholic: 2, evangelicalProtestant: 20 },
+  );
+  assert.equal(result.congregationCounts.catholic, 2);
+  assert.equal(result.congregationCounts.protestant, 20);
+  assert.equal(result.avgSize.catholic, 1500);
+  // Both protestant bodies' ADHERENTS combine (1000 + 500 = 1500)
+  // under the generalised tradition before dividing by its own
+  // congregation count — the same aggregation `toDistribution`
+  // already does for shares, applied to the ratio instead.
+  assert.equal(result.avgSize.protestant, 75);
+});
+
+test('toCongregationSizes: an unrecognised congregation body lands in other AND is named', () => {
+  const result = religion.toCongregationSizes(
+    { someNewMovement: 400 }, { someNewMovement: 4 },
+  );
+  assert.equal(result.congregationCounts.other, 4);
+  assert.equal(result.avgSize.other, 100);
+  assert.equal(result.unrecognised.length, 1);
+  assert.equal(result.unrecognised[0].body, 'someNewMovement');
+});
+
+test('toCongregationSizes: a tradition with a congregation count but no matching adherent count derives no size', () => {
+  const result = religion.toCongregationSizes({}, { catholic: 3 });
+  assert.equal(result.congregationCounts.catholic, 3);
+  assert.equal(result.avgSize.catholic, undefined,
+    'no adherent count for this tradition means no real ratio, not a divide-by-nothing guess');
+});
+
+test('importReligionCensus: congregations is optional and additive — omitted leaves avgCongregationSize null, not missing', () => {
+  const w = createWorldLayer();
+  const p = place(w);
+  religion.importReligionCensus(w, p.id, {
+    countyFips: '29510', population: 1000, adherents: { catholic: 300 },
+  });
+  assert.equal(p.populationData.religion.congregationCounts, null);
+  assert.equal(p.populationData.religion.avgCongregationSize, null);
+});
+
+test('importReligionCensus: a real congregation count unlocks a real average size on the location', () => {
+  const w = createWorldLayer();
+  const p = place(w);
+  religion.importReligionCensus(w, p.id, {
+    countyFips: '29510',
+    population: 10000,
+    adherents: { catholic: 3000 },
+    congregations: { catholic: 2 },
+  });
+  assert.equal(p.populationData.religion.congregationCounts.catholic, 2);
+  assert.equal(p.populationData.religion.avgCongregationSize.catholic, 1500);
+});
+
+test('describeReligionCoverage counts places with real congregation data separately from places with only shares', () => {
+  const w = createWorldLayer();
+  const withCongregations = place(w);
+  const sharesOnly = place(w);
+  religion.importReligionCensus(w, withCongregations.id, {
+    countyFips: '29510', population: 10000, adherents: { catholic: 3000 }, congregations: { catholic: 2 },
+  });
+  religion.importReligionCensus(w, sharesOnly.id, {
+    countyFips: '29183', population: 5000, adherents: { catholic: 1000 },
+  });
+  const coverage = religion.describeReligionCoverage(w);
+  assert.equal(coverage.places, 2);
+  assert.equal(coverage.withShares, 2);
+  assert.equal(coverage.withCongregationData, 1);
+});
+
+// ---------------------------------------------------------------------
 // NCES
 // ---------------------------------------------------------------------
 
