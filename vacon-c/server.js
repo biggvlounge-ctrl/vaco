@@ -282,6 +282,13 @@ app.get('/api/entities/:id/family-tree', (req, res) => {
   res.json(engine.getFamilyTree(Number(req.params.id)));
 });
 
+// Real, computed read of a real musician's Recording Academy genre
+// Field -- never stored, `null` for anyone not currently holding one
+// of the six real music occupations. See musicGenres.js's own header.
+app.get('/api/entities/:id/music-genre-field', (req, res) => {
+  res.json({ entityId: Number(req.params.id), genreField: engine.getMusicGenreField(Number(req.params.id)) });
+});
+
 // Real, live roster of who is currently escorting this entity -- see
 // party.js's own header. Never stored; recomputed from
 // worldState.partyMemberships on every call.

@@ -73,9 +73,20 @@ const TRAIT_FAMILIES = {
   special: ['Artifact Sensitivity', 'Signal Perception', 'Anomaly Resistance'],
   personality: ['Confidence', 'Teaching Ability'],
   skills: ['Communication', 'Leadership', 'Engineering', 'Medicine',
-           'Science', 'Technology', 'Art', 'Music', 'Business', 'Agriculture',
+           'Science', 'Technology', 'Art', 'Business', 'Agriculture',
            'Construction', 'Combat', 'Athletics', 'Crafting', 'Research',
            'Management',
+           // By direct instruction: "music, instruments, all different
+           // types of music... do whatever makes the game most
+           // specific." `Music` (one flat skill) is replaced by six
+           // real, distinct skills -- five real instrument families
+           // from Hornbostel & Sachs' 1914 classification
+           // (`gifts.js`'s own header has the full citation) plus
+           // `Vocals`, which that real taxonomy explicitly excludes
+           // from "instrument" since the voice is not an artificial
+           // device.
+           'Chordophones', 'Aerophones', 'Membranophones', 'Idiophones',
+           'Electrophones', 'Vocals',
            // Task #127, by direct backlog instruction ("real Driving
            // skill/trait, currently missing entirely"). Checked
            // directly before adding: no spec document in this repo

@@ -3830,3 +3830,38 @@ gang's live power, as a ratio -- no patrol, or a weaker one, stops
 nothing; one that outweighs the gang suppresses most of it. 8 new
 tests across three files. See CLAUDE.md's two-hundred-and-forty-first
 standing rule.
+
+### Music split into six real instrument-family skills + Grammy genre Fields; art confirmed already real (3 Dec 2026)
+By direct instruction, not the numbered backlog: "art... a scale that
+can improve... incorporated with the Hawkins scale," then "music,
+instruments, all different type of musics," then "do whatever makes
+the game most specific." Art needed nothing new -- `gifts.js`'s
+Hawkins mastery mechanism already reads every skill including `Art`
+and `Construction`, and `occupations.js` already has `architect`
+(Construction) and `entertainer` (Art).
+
+Music was the one real gap. One flat `Music` skill is now six real
+ones in `traits.js`/`gifts.js` -- `Chordophones`, `Aerophones`,
+`Membranophones`, `Idiophones`, `Electrophones` and `Vocals` -- one
+per real sound-production family from Hornbostel & Sachs' 1914
+instrument classification (still ethnomusicology's standard), plus
+voice, which that taxonomy explicitly excludes from "instrument."
+Each is Hawkins-calibrated automatically, same as every other skill.
+Doubling the vocabulary with no matching occupation broke a
+pre-existing guard in `test/occupations.test.js` ("aptitude moves
+which job somebody gets") -- fixed for real with six new tier-3
+occupations (`stringMusician`, `windMusician`, `drummer`,
+`percussionist`, `electronicMusician`, `vocalist`), sourced to BLS SOC
+27-2042 (Musicians and Singers).
+
+Genre ("all different type of musics") is reported, not a seventh
+Hawkins skill -- nobody is born with an innate gift for country music
+specifically. RIAA does not publish a genre-revenue breakdown at all
+(checked directly against its own current reports); the real, current
+vocabulary is the Recording Academy's own live category page -- eleven
+genre Fields plus General, the structure the Academy consolidated to
+in 2024. `server/musicGenres.js#genreFieldFor` reads those eleven,
+live, `null` for anyone not a real musician; `GET /api/entities/:id/
+music-genre-field` exposes it. See CLAUDE.md's two-hundred-and-
+forty-second standing rule for the full research trail, including the
+genre data sources checked and deliberately not used.

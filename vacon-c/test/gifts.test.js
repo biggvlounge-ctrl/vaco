@@ -180,6 +180,20 @@ test('mastery is against your own ceiling, not against a hundred', () => {
   const modest = gifts.giftOf(world({
     sports: { Speed: 40, Coordination: 40, 'Competitive Drive': 40 },
     physical: { Stamina: 40, Agility: 40 },
+    // The real music-instrument skills added for "music, instruments,
+    // all different types of music" share `sports.Coordination`/
+    // `physical.Stamina` with Athletics -- real traits, legitimately
+    // useful to both a sprinter and a drummer. Left unset, each of
+    // those skills' OTHER support traits would have no row at all
+    // rather than a neutral default (this fixture only creates rows
+    // for traits actually passed in), so their own natural mean would
+    // come out to exactly the same 40 Athletics reads and tie it
+    // alphabetically. Explicitly low here, the same "measure against
+    // the whole vocabulary, not just the skill under test" fix the
+    // eighth standing rule already names.
+    mental: { Focus: 10, Creativity: 10, Memory: 10 },
+    emotional: { Empathy: 10 },
+    technology: { 'Electronics Repair': 10, 'Machinery Aptitude': 10 },
     skills: { Athletics: 40 },
   }), 1);
   assert.equal(modest.skill, 'Athletics');

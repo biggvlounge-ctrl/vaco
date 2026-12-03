@@ -14411,3 +14411,118 @@ its own. Founded per community, opt-in via `config.antiCrimePatrols`
 `test/worldgen.test.js`, including a mutation check proving a
 dominant real patrol suppresses a real dealer's street sales to zero
 across 3000 ticks.
+
+**A two-hundred-and-forty-second, by direct instruction rather than
+from the numbered backlog — "art... a scale that can improve... should
+be incorporated with the Hawkins scale," then "music, instruments, all
+different type of musics," then, asked directly whether to split one
+flat `Music` skill by instrument and genre or keep it flat: "do
+whatever makes the game most specific."**
+
+**Checked before building anything, and most of the art half already
+existed.** `gifts.js`'s own mastery mechanism already reads EVERY
+skill — including `Art` and `Construction` — on exactly the Hawkins
+calibration the request asked for; `occupations.js` already has a
+real `architect` (tier 5, skill `Construction`, source `architecture`)
+and a real `entertainer` (tier 3, skill `Art`). Nothing needed
+building for painting/architecture/inventing specifically — reported
+plainly rather than building a second, duplicate mechanism next to one
+already there.
+
+**Music was the one real gap, and splitting it was a real design
+choice surfaced as a question rather than decided unilaterally** — it
+would have been the first skill in the game split finer than one flat
+name, and the direct answer ("do whatever makes the game most
+specific") authorized exactly that. The split is grounded in a real,
+citable, authoritative taxonomy rather than an invented instrument
+list, the same discipline this file already uses Hawkins and Köppen-
+Geiger for: Hornbostel & Sachs' 1914 "Systematik der Musikinstrumente"
+— still the standard ethnomusicological classification — names four
+sound-production families (chordophones, aerophones, membranophones,
+idiophones), with electrophones Sachs' own later real addition for
+electronic instruments; the human voice is explicitly excluded from
+organology (it names artificial devices only), which is the real
+reason `Vocals` is kept as its own, seventh entry rather than folded
+into one of the five. `traits.js`'s `skills` family and `gifts.js`'s
+`SUPPORT` map both replace the one flat `Music` entry with
+`Chordophones`, `Aerophones`, `Membranophones`, `Idiophones`,
+`Electrophones` and `Vocals` — each calibrated on the Hawkins scale
+exactly like every other skill, automatically, since `calibrate`/
+`giftOf`/`masteryOf` are already fully generic over `SKILL_NAMES`.
+
+**The one real defect this surfaced, caught by the suite rather than
+guessed at: doubling the music vocabulary without an occupation to
+match any of it quietly broke a DIFFERENT, pre-existing guard.**
+`test/occupations.test.js`'s "aptitude moves which job somebody gets"
+measures how much a strong skill raises the measured skill of the job
+drawn, rotating through every name in `TRAIT_FAMILIES.skills` — and
+before this round, the only two names with no occupation to draw
+toward at all were `Music` and `Driving` (2 of 17, already a known,
+accepted gap for both). Replacing `Music` with six skills, none yet
+wired to any occupation, raised that to 7 of 22 and the test's own
+margin (`+5` skill points) dropped from a pass to a measured failure
+(35.5 vs. 33.2) — standing rule 20's own shape, caught by the suite
+itself rather than by inspection. The real fix was six new real
+occupations, not a weakened test: `stringMusician`, `windMusician`,
+`drummer`, `percussionist`, `electronicMusician` and `vocalist`, tier
+3 (the same grain as `entertainer`/`reporter`), all sourced to the one
+real BLS code that actually covers them — SOC 27-2042, Musicians and
+Singers, which is not itself split by instrument, the same way
+`entertainer` already covers singers/actors/movie stars under one SOC
+code the other direction. `business` is a real, not invented,
+employer for all six — BLS's own description of 27-2042 names hotels,
+restaurants and private/corporate events as real employing contexts
+for musicians, alongside the media/club contexts `entertainer`
+already covers.
+
+**The genre half ("all different type of musics") is real, and is
+reported rather than built as a seventh Hawkins skill — a deliberate
+design choice, not an oversight.** A gift is a NATURAL APTITUDE;
+nobody is born with an innate gift for country music specifically, so
+genre is a second, narrower fact layered on an instrument/voice
+skill, the same relationship `jewishObservancePacks.js`'s `branch` has
+to `religion`. Checked fresh rather than assumed: RIAA does not
+publish a "revenue by genre" category list at all — verified directly
+against its own current reports (`RIAA-Mid-Year-Revenue-2025.pdf`,
+`RIAA-2024Year-End-Revenue-Report.pdf`), which break revenue down by
+FORMAT only. The genre breakdown circulating publicly under that
+description is actually Luminate's (formerly Nielsen Music/MRC Data)
+Year-End Report, a different organization, and even that could only
+be partly corroborated here (six categories, via secondary coverage —
+its own full list and exact percentages could not be fetched
+directly). The real, directly-verified, current source instead is the
+Recording Academy's own live category page: twelve Fields as of the
+69th Annual GRAMMY Awards (Feb 2027 ceremony) — General plus eleven
+real genre Fields, the structure the Academy consolidated to starting
+with the 66th ceremony (2024), superseding the older, commonly-cited
+17-Field list. `server/musicGenres.js#genreFieldFor` reads those
+eleven (General excluded — it is cross-genre, never a style anybody
+performs IN), real, computed, never stored, `null` for anyone not
+currently holding one of the six real music occupations — the same
+restraint `islamicSectPacks.js`/`jewishObservancePacks.js` already
+hold gating on a real upstream field rather than drawing for
+everybody. Deliberately equally weighted, stated rather than hidden:
+the partial six-category Luminate figures found are differently
+bounded from these eleven Fields, and forcing them onto this
+vocabulary would be the twenty-fifth/fifty-first standing rules' own
+mistake — a handful of real data points is not its own completeness.
+Equally deliberately, no instrument-to-genre correlation is drawn — no
+real source ties an instrument family to a genre, and inventing one
+would be the thirty-third standing rule's fabricated-causal-claim
+mistake in a new place. `GET /api/entities/:id/music-genre-field` is
+the real, live-read API route, same posture as `GET /api/entities/:id/
+influence-rating` just above it. 8 new tests
+(`test/music-genres.test.js`) plus a tie-break fixture fix in
+`test/gifts.test.js` and the six new occupations' own coverage in
+`test/occupations.test.js`.
+
+**`VACANCY_TRAIT_DATABASE_ATTACHMENT.md` and `dev-docs/phase-1-trait-
+split/context.md` still literally list `"Music"` in their own copies
+of the skills array, and that is correct and deliberately left
+alone** — both are historical handoff documents recording what was
+originally specified, the same posture this file already holds for
+`VACANCY_SEED.md` and every other `VACANCY_*.md` spec file: a
+discrepancy between a locked historical spec and current code is
+investigated and explained here, never silently rewritten in the spec
+file itself. This is a real, named, instructed divergence from that
+original spec, not an unnoticed drift from it.

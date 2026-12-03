@@ -90,6 +90,7 @@ const infrastructureSabotage = require('./infrastructureSabotage.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
+const musicGenres = require('./musicGenres.js');
 const mainCharacters = require('./mainCharacters.js');
 const recurringCharacters = require('./recurringCharacters.js');
 const missionTriggers = require('./missionTriggers.js');
@@ -1406,6 +1407,14 @@ function getFamilyTree(entityId) {
   return characterCreation.describeFamilyTree(WorldState, entityId);
 }
 
+// Real, computed read of which Recording Academy genre Field a real
+// musician performs in -- never stored, `null` for anyone not
+// currently holding one of the six real music occupations. See
+// musicGenres.js's own header for the full citation.
+function getMusicGenreField(entityId) {
+  return musicGenres.genreFieldFor(WorldState, entityId);
+}
+
 // Real, computed local power hierarchy — criminal/political/religious/
 // business — for ANY community, live, never stored. See
 // `mainCharacters.js`'s own header for what each of the four reuses.
@@ -2667,6 +2676,7 @@ module.exports = {
   getLeaderDashboard,
   createCharacter,
   getFamilyTree,
+  getMusicGenreField,
   getMainCharacters,
   getPoliticalHistory,
   findOrCreateContact,

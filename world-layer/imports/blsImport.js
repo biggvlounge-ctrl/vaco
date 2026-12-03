@@ -76,6 +76,11 @@ const SOC_GROUP_BY_OCCUPATION = {
   // has no distinct SOC code as of the 2018 classification — the
   // closest real category is this same media/communication group)
   curator: '27', athlete: '27', reporter: '27', entertainer: '27', influencer: '27',
+  // The six real music occupations (occupations.js's own comment on
+  // why there are six, not one) are all SOC 27-2042 "Musicians and
+  // Singers" -- same real major group 27, not a sixth new one.
+  stringMusician: '27', windMusician: '27', drummer: '27',
+  percussionist: '27', electronicMusician: '27', vocalist: '27',
   // 29-0000 Healthcare practitioners
   // `nurse` is SOC 29-1141 "Registered Nurses" — added for real
   // penitentiary-staff coverage, a different real code from `orderly`

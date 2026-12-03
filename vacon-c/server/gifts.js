@@ -161,9 +161,55 @@ const SUPPORT = {
     ['mental', 'Creativity'], ['physical', 'Vision Acuity'], ['mental', 'Focus'],
     ['special', 'Signal Perception'],
   ],
-  Music: [
-    ['mental', 'Creativity'], ['sports', 'Coordination'], ['mental', 'Memory'],
+  // By direct instruction: "music, instruments, all different types of
+  // music" — "do whatever makes the game most specific." A single
+  // `Music` skill folded every instrument into one number, the same
+  // flattening `Art` has never needed to answer for (painting and
+  // sculpture both still read as the one skill). Specificity asked
+  // for a real taxonomy, not an invented list of instrument names, and
+  // one already exists: Hornbostel & Sachs' 1914 "Systematik der
+  // Musikinstrumente" is still ethnomusicology's standard
+  // classification, organizing every acoustic instrument by HOW it
+  // produces sound rather than by culture or era — the same "a
+  // published vocabulary beats one invented for the occasion" reason
+  // this file already gives for using Hawkins. Five real families
+  // (electrophones is Sachs' own later addition, for instruments the
+  // 1914 system could not have anticipated) replace the one skill,
+  // each genuinely demanding a different real aptitude rather than
+  // five labels over the same trait average.
+  //
+  // **Vocals is real and deliberately NOT one of the five.** Sachs'
+  // own system classifies artificial sound-producing devices; the
+  // human voice is excluded from organology for exactly that reason —
+  // it is not an instrument under this real taxonomy, however
+  // central singing is to music. Kept as its own skill rather than
+  // folded into one of the five or left out, since this file's own
+  // discipline (Art/Music split from Communication, Driving split
+  // from Combat) is to give a real, distinct activity its own skill
+  // rather than bury it inside the nearest one.
+  Chordophones: [
+    ['sports', 'Coordination'], ['physical', 'Reflexes'], ['mental', 'Creativity'],
+    ['physical', 'Vision Acuity'],
+  ],
+  Aerophones: [
+    ['physical', 'Stamina'], ['mental', 'Focus'], ['mental', 'Creativity'],
     ['emotional', 'Empathy'],
+  ],
+  Membranophones: [
+    ['sports', 'Coordination'], ['physical', 'Strength'], ['physical', 'Endurance'],
+    ['mental', 'Memory'],
+  ],
+  Idiophones: [
+    ['sports', 'Coordination'], ['mental', 'Memory'], ['mental', 'Focus'],
+    ['physical', 'Reflexes'],
+  ],
+  Electrophones: [
+    ['technology', 'Electronics Repair'], ['technology', 'Machinery Aptitude'],
+    ['mental', 'Creativity'], ['mental', 'Problem Solving'],
+  ],
+  Vocals: [
+    ['emotional', 'Empathy'], ['mental', 'Memory'], ['mental', 'Creativity'],
+    ['social', 'Charisma'],
   ],
   Business: [
     ['economic', 'Barter Skill'], ['economic', 'Risk Appetite'], ['economic', 'Frugality'],

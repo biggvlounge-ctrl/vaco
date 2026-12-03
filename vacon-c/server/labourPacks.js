@@ -75,6 +75,11 @@ const SOC_GROUP_BY_OCCUPATION = {
   // distinct "influencer" SOC code as of the 2018 classification) both
   // sit in major group 27 alongside the occupations already there.
   curator: '27', athlete: '27', reporter: '27', entertainer: '27', influencer: '27',
+  // The six real music occupations (occupations.js's own comment on
+  // why there are six, not one) are all SOC 27-2042 "Musicians and
+  // Singers" -- same real major group 27, not a sixth new one.
+  stringMusician: '27', windMusician: '27', drummer: '27',
+  percussionist: '27', electronicMusician: '27', vocalist: '27',
   // `nurse` is SOC 29-1141 "Registered Nurses", the same major group
   // 29 `physician` already sits in — real BLS group, a new occupation
   // added for real penitentiary-staff coverage, not a duplicate of

@@ -54,14 +54,18 @@
 // ---------------------------------------------------------------------
 // It attaches to a skill, because the skills family was already there
 // ---------------------------------------------------------------------
-// `traits.js`'s nineteenth family is `skills`, sixteen of them:
-// Communication, Leadership, Engineering, Medicine, Science, Technology,
-// Art, Music, Business, Agriculture, Construction, Combat, Athletics,
-// Crafting, Research, Management. Each occupation names the one it
-// exercises, and `traitDrift`'s `work` habit now grows THAT skill
-// instead of growing `skills.Management` for everybody in the world
-// regardless of trade — a farmer who has worked for thirty years was
-// getting better at management and no better at agriculture.
+// `traits.js`'s skills family holds: Communication, Leadership,
+// Engineering, Medicine, Science, Technology, Art, Business,
+// Agriculture, Construction, Combat, Athletics, Crafting, Research,
+// Management, six real instrument-family skills in place of the
+// single flat `Music` (`Chordophones`, `Aerophones`, `Membranophones`,
+// `Idiophones`, `Electrophones`, `Vocals` — see `traits.js`'s and
+// `gifts.js`'s own comments for why), and `Driving`. Each occupation
+// names the one it exercises, and `traitDrift`'s `work` habit now
+// grows THAT skill instead of growing `skills.Management` for
+// everybody in the world regardless of trade — a farmer who has
+// worked for thirty years was getting better at management and no
+// better at agriculture.
 //
 // ---------------------------------------------------------------------
 // The education gate does not lock anybody out
@@ -325,6 +329,48 @@ const OCCUPATIONS = {
   politician: {
     tier: 5, skill: 'Leadership', source: 'organizations.type government',
     employers: ['government'],
+  },
+  // **Six, not one — because the Music -> six-skill split (this file's
+  // own skills-family comment above) left every one of those six
+  // skills with no occupation at all, and `test/occupations.test.js`'s
+  // "aptitude moves which job somebody gets" caught it directly: the
+  // specialist/generalist gap it measures dropped from a passing
+  // margin to a failing one the day six real skills joined the
+  // vocabulary with nothing to draw a person toward. `entertainer`
+  // already covers "singers, actors, movie stars" at BLS SOC 27-2042's
+  // own grain (Musicians and Singers is not split by instrument there)
+  // -- these six are a second, deliberately finer pass over the same
+  // real SOC code, one entry per real Hornbostel & Sachs instrument
+  // family plus voice, same reasoning `gifts.js`'s own header gives
+  // for the skill split itself. Tier 3, same grain as `entertainer`/
+  // `reporter`. `business` is real and not a stretch -- BLS's own
+  // description of 27-2042 names hotels, restaurants and corporate/
+  // private events as real employing contexts for musicians and
+  // singers, alongside the performing-arts/media contexts
+  // `entertainer` already covers.
+  stringMusician: {
+    tier: 3, skill: 'Chordophones', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business'],
+  },
+  windMusician: {
+    tier: 3, skill: 'Aerophones', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business'],
+  },
+  drummer: {
+    tier: 3, skill: 'Membranophones', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business'],
+  },
+  percussionist: {
+    tier: 3, skill: 'Idiophones', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business'],
+  },
+  electronicMusician: {
+    tier: 3, skill: 'Electrophones', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business'],
+  },
+  vocalist: {
+    tier: 3, skill: 'Vocals', source: 'BLS SOC 27-2042 (Musicians and Singers)',
+    employers: ['media', 'club', 'business', 'religion'],
   },
 
   // ---- outside §25 and outside this file's other two sources -----------
