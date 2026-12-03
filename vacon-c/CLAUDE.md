@@ -13510,3 +13510,63 @@ no second economy.
 New `collect-tax`/`issue-ticket`/`assign-prison-labor` player verbs.
 17 tests across `test/fiscalPolicy.test.js` and
 `test/prisonLabor.test.js`.
+
+**A two-hundred-and-twenty-ninth, closing task #141 — "government
+forced farm/business conscription + voter opposition" — and the real
+finding is that the task's own framing of a "voluntary hireEntity
+path" to contrast against was not quite right.**
+
+Checked directly before building anything: `economy.js#hireEntity`
+has never had a consent gate of any kind — it accepts an `entityId`/
+`employerOrganizationId`/`wage` and writes an active employment record
+with no check of the hired person's own wishes, called only
+administratively (`worldgen.js`, `businesses.js`, `characterCreation.
+js`), never behind a player verb that gives the hired person a say.
+So "forced" was never a real distinction the hiring mechanism itself
+drew, and this file's actual contribution is not a second hiring
+mechanism — it is the real POLITICAL COST a government-initiated,
+coercive hire ought to carry, which nothing wrote before now.
+
+**"Voter opposition" needed no second opinion system, because
+`politics.js#stanceOf` already checks a real per-person `beliefs` row
+on the government's own topic FIRST** — "the belief IS the view," the
+identical real hook `enactLaw`'s own optional `favourability` already
+moves via `beliefs.shiftPopulationBelief`. `server/conscription.js#
+conscriptLabor` is that same real writer, `beliefs.shiftBelief`,
+pointed at exactly the one person conscripted (`FORCED_LABOR_BELIEF_
+DELTA`, -20, flagged interpretive) rather than the whole population,
+because a forced hire is a fact about what happened to THEM. That
+belief then feeds `computeApproval`/`assessRevolutions` exactly as
+they already stand — no new approval mechanism, no new revolution
+trigger, and no new election logic. Their own direct, personal
+`entity_knowledge` row is written addressed and NOT spreading further
+on its own (`spreadRate: null`, the identical posture `media.
+sendMessage`'s own addressed letters hold) rather than through
+`broadcastGovernmentKnowledge`'s population-wide channel, because a
+person forced into labor does not need to be told the fact by a
+bulletin — they lived it.
+
+**The multi-tier government question (part 3) needed no new building
+at all, and checking that FIRST avoided reinventing it.** `politics.
+js#GOVERNMENT_SCOPE_TYPES` (`'city'`, `'region'`, `'civilization'`)
+already names `region` as this engine's own real state-equivalent
+tier, and a government at any of the three can already run its own
+real elections/legislature/revolutions — this file's gate on
+`scopePopulationOf` reuses that exactly, refusing a conscription
+outside a government's own real jurisdiction rather than assuming
+"civilization" means the whole world.
+
+**Scoped to never conscript someone INTO the government itself.**
+`property.PROPERTY_TYPES` names `'farm'` as a real property type, but
+`organizations.type` has no separate "farm" value — a farm is
+operated BY some real organization, the identical `operating_
+organization_id` link `justice.js`/`penitentiary.js` already read for
+a prison. The one honest exclusion this file draws is the target
+employer's own type: conscripting someone into a government's own
+organization is a different act (a draft into civil/military service)
+and is refused outright rather than silently allowed.
+
+New `conscript-labor` player verb (leader-only). 7 tests, two of them
+through the real dispatcher (`engine.dispatchAction`), confirming both
+that a real conscription moves the target's real belief and that a
+citizen-mode actor is refused outright.

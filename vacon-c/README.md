@@ -3506,3 +3506,19 @@ imprisoned player cannot act at all; output credits the prison's own
 real warden. New `collect-tax`/`issue-ticket`/`assign-prison-labor`
 player verbs. 17 new tests. See CLAUDE.md's
 two-hundred-and-twenty-eighth standing rule.
+
+### Government forced farm/business conscription + voter opposition (closes task #141)
+`economy.hireEntity` has never had a consent gate -- checked directly,
+it accepts any hire administratively, with no check of the hired
+person's own wishes. So "forced" conscription needed no second hiring
+mechanism; the real gap was the political cost. `server/
+conscription.js#conscriptLabor` is a leader-gated hire (the target
+must be inside the government's own real jurisdiction, never into the
+government itself) plus a real `beliefs.shiftBelief` on the
+conscripted person's own view of the government -- the identical real
+hook `enactLaw`'s own `favourability` already moves, pointed at one
+person instead of the whole population. "Voter opposition" needed no
+second opinion system: that belief feeds the existing `computeApproval`/
+`assessRevolutions` substrate exactly as it already stands. New
+`conscript-labor` player verb. 7 new tests. See CLAUDE.md's
+two-hundred-and-twenty-ninth standing rule.

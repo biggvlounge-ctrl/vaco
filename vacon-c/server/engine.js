@@ -82,6 +82,7 @@ const statCards = require('./statCards.js');
 const trainingAdvisor = require('./trainingAdvisor.js');
 const fiscalPolicy = require('./fiscalPolicy.js');
 const prisonLabor = require('./prisonLabor.js');
+const conscription = require('./conscription.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
@@ -1080,6 +1081,13 @@ function assignPrisonLabor(actorId, options = {}) {
   );
 }
 
+// Task #141: real forced farm/business conscription -- see
+// conscription.js's own header for why the hire itself needed no new
+// mechanism and the real political cost is the whole contribution.
+function conscriptLabor(actorId, options = {}) {
+  return conscription.conscriptLabor(WorldState, actorId, options);
+}
+
 // Task #123: three real verbs over `server/surveillance.js`, not one
 // mechanism wearing three names — see that file's own header for why
 // `installCamera` carries a real ownership gate and the other two
@@ -1648,6 +1656,7 @@ const ACTION_VERBS = {
   collectTax: (...args) => collectTax(...args),
   issueTicket: (...args) => issueTicket(...args),
   assignPrisonLabor: (...args) => assignPrisonLabor(...args),
+  conscriptLabor: (...args) => conscriptLabor(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),

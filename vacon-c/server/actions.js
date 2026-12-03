@@ -669,6 +669,27 @@ const ACTIONS = {
     }),
   },
 
+  // Task #141. A government act, leader-only -- economy.hireEntity
+  // has never had a consent gate, so the real contribution here is
+  // the political cost (see conscription.js's own header): the
+  // conscripted resident's own real belief about this government
+  // moves, feeding the existing computeApproval/assessRevolutions
+  // substrate rather than a second opinion system.
+  'conscript-labor': {
+    summary: 'Force a real resident of your own jurisdiction into a real farm/business job -- '
+      + 'moves their own real opinion of your government.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId', 'targetEntityId', 'employerOrganizationId'],
+    verbs: ['conscriptLabor'],
+    run: (verbs, actorId, body) => verbs.conscriptLabor(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      targetEntityId: Number(body.targetEntityId),
+      employerOrganizationId: Number(body.employerOrganizationId),
+      wage: body.wage != null ? Number(body.wage) : 0,
+      position: body.position ?? null,
+    }),
+  },
+
   // Task #140. Real prison labor -- the inmate is never the actor
   // here (`actions.js`'s own dispatcher already refuses every action
   // from an imprisoned player), so this is staff-assigned: the actor
