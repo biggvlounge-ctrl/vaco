@@ -164,6 +164,13 @@ function runChaosRecruitment(worldState, options = {}) {
   const danger = crime.dangerByCommunity(worldState, { tick });
   const recruited = [];
 
+  // Lazy, not top-level: `youthPrograms.js` already requires THIS file
+  // (for `BASE_RECRUITMENT_RISK`), so a top-level require here would be
+  // the real circular-require trap `justice.js#ensurePrisonGang`'s own
+  // header already names and works around the identical way.
+  // eslint-disable-next-line global-require
+  const youthPrograms = require('./youthPrograms.js');
+
   for (const community of worldState.communities || []) {
     // Unmeasured (null) and genuinely quiet (0) both skip — an area
     // nobody has any real crime data for is not "chaotic by default,"
@@ -175,12 +182,21 @@ function runChaosRecruitment(worldState, options = {}) {
     const presentGangs = membership.organizationPresence(worldState, community.id)
       .filter((row) => row.isGang);
 
+    // Task #176 — "positive orgs vs. gangs reaching idle youth first."
+    // One real community-wide suppression figure, not one per gang:
+    // a running youth program competes with every real gang actually
+    // present here at once, not with whichever one happens to draw
+    // first. See `youthPrograms.youthProgramSuppressionFor`'s own
+    // header for the full real "two competing forces" shape this
+    // reuses from `drugTrade.antiCrimePatrolSuppressionFor`.
+    const suppression = youthPrograms.youthProgramSuppressionFor(worldState, community.id);
+
     for (const row of presentGangs) {
       const organization = (worldState.organizations || []).find((o) => o.id === row.organizationId);
       if (!organization) continue;
 
       const leaderMultiplier = leadershipGrowthMultiplierFor(worldState, organization.leader_id ?? null);
-      const chance = BASE_RECRUITMENT_RISK * dangerScore * leaderMultiplier;
+      const chance = BASE_RECRUITMENT_RISK * dangerScore * leaderMultiplier * (1 - suppression);
       const draw = seededDraw([organization.id, community.id, tick, 'chaos-recruitment']);
       if (draw >= chance) continue;
 

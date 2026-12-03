@@ -12,6 +12,43 @@ const assert = require('node:assert/strict');
 
 const youthPrograms = require('../server/youthPrograms.js');
 const property = require('../server/property.js');
+const membership = require('../server/membership.js');
+const { getTraitId } = require('../server/traitDefinitions.js');
+
+// Same real helper shape `test/recruitment.test.js`/`test/influence.test.js`
+// already use.
+function setTrait(w, entityId, family, name, value) {
+  const traitId = getTraitId(family, name);
+  if (!traitId) throw new Error(`fixture names a trait that does not exist: ${family}.${name}`);
+  w.entityTraits.push({
+    entity_id: entityId, trait_id: traitId, current_value: value, base_value: value, key_modifier: 0,
+  });
+}
+
+// A real gang with one real, resident member and a real, live
+// `organization.power` trait — the same signal
+// `recruitment.leadershipGrowthMultiplierFor` already reads one gang
+// at a time, summed across every gang actually present.
+function gang(w, options = {}) {
+  const { id = 700, communityId = 1, power = 50 } = options;
+  w.organizations.push({
+    id, name: 'Hollow Row Crew', type: 'gang', leader_id: null, assets: 0, income: 0, expenses: 0,
+  });
+  const memberId = (w.npcs.length ? Math.max(...w.npcs.map((n) => n.id)) : 0) + 1;
+  w.npcs.push({
+    id: memberId, communityId, status: 'active', home_property_id: null, createdTick: w.tick - 20 * YEAR,
+  });
+  w.entityOrganizationMemberships.push({ entity_id: memberId, organization_id: id });
+  setTrait(w, id, 'organization', 'power', power);
+  return id;
+}
+
+function ownBy(w, propertyId, ownerEntityId, tick) {
+  w.ownershipRecords.push({
+    entity_id: propertyId, owner_entity_id: ownerEntityId, owner_type: 'family',
+    acquired_method: 'given', acquired_tick: tick ?? w.tick - 10,
+  });
+}
 
 const YEAR = 365;
 
@@ -202,4 +239,114 @@ test('with real danger, real idle youth and a real resident tribe, a real takeov
   if (attempt.succeeded) {
     assert.equal(property.getCurrentOwner(w, target.id)?.owner_entity_id, 900);
   }
+});
+
+// ---------------------------------------------------------------------
+// Task #176 — the real competition
+// ---------------------------------------------------------------------
+
+test('youthProgramSuppressionFor is 0 with no real program and no real gang', () => {
+  const w = world();
+  assert.equal(youthPrograms.youthProgramSuppressionFor(w, 1), 0);
+});
+
+test('youthProgramSuppressionFor is 0 while a real gang is present but no family actually holds a program', () => {
+  const w = world();
+  gang(w, { power: 80 });
+  assert.equal(youthPrograms.youthProgramSuppressionFor(w, 1), 0);
+});
+
+test('controllingFamiliesIn finds the real family that currently owns a real school here, and no one else', () => {
+  const w = world();
+  tribe(w, { id: 900 });
+  const target = school(w);
+  ownBy(w, target.id, 900);
+  assert.deepEqual(youthPrograms.controllingFamiliesIn(w, 1), [900]);
+});
+
+test('controllingFamiliesIn ignores a real school nobody has ever taken over', () => {
+  const w = world();
+  tribe(w, { id: 900 });
+  school(w); // never owned
+  assert.deepEqual(youthPrograms.controllingFamiliesIn(w, 1), []);
+});
+
+test('controllingFamiliesIn drops a family that lost the property to a later, real ownership record', () => {
+  const w = world();
+  tribe(w, { id: 900 });
+  tribe(w, { id: 901 });
+  const target = school(w);
+  ownBy(w, target.id, 900, w.tick - 100);
+  ownBy(w, target.id, 901, w.tick - 10); // a later record supersedes it
+  assert.deepEqual(youthPrograms.controllingFamiliesIn(w, 1), [901]);
+});
+
+test('youthProgramSuppressionFor is 1 once a real family holds every real program here and no gang is present', () => {
+  const w = world();
+  tribe(w, { id: 900 });
+  const target = school(w);
+  ownBy(w, target.id, 900);
+  assert.equal(youthPrograms.youthProgramSuppressionFor(w, 1), 1);
+});
+
+test('youthProgramSuppressionFor splits between the two real forces actually contesting the ground, not an invented constant', () => {
+  const w = world();
+  tribe(w, { id: 900 }); // unity 50, cooperation defaults to 50 -> cohesionOf 0.5 -> power 50
+  const target = school(w);
+  ownBy(w, target.id, 900);
+  gang(w, { power: 50 });
+
+  const suppression = youthPrograms.youthProgramSuppressionFor(w, 1);
+  // programPower 50, gangPower 50 -> an even contest, not a thumb on
+  // either side's scale.
+  assert.ok(Math.abs(suppression - 0.5) < 1e-6, `expected an even 0.5 split, got ${suppression}`);
+});
+
+test('a stronger real gang leaves a weaker real program suppressing less, never to zero while the program still holds the ground', () => {
+  const w = world();
+  tribe(w, { id: 900 });
+  const target = school(w);
+  ownBy(w, target.id, 900);
+  gang(w, { power: 150 }); // a far stronger real gang
+
+  const suppression = youthPrograms.youthProgramSuppressionFor(w, 1);
+  assert.ok(suppression > 0, 'a real, active program should still suppress something');
+  assert.ok(suppression < 0.5, `a far stronger gang should leave the program suppressing less than an even split, got ${suppression}`);
+});
+
+test('runChaosRecruitment recruits less often in a community a real family actively runs than an identical one with no program at all', () => {
+  const recruitment = require('../server/recruitment.js');
+  const crime = require('../server/crime.js');
+
+  function dangerousWorld() {
+    const w = world();
+    makeDangerous(w);
+    return w;
+  }
+
+  function countRecruits(w, orgId, ticks) {
+    let count = 0;
+    for (let t = w.tick; t < w.tick + ticks; t += 1) {
+      count += recruitment.runChaosRecruitment(w, { tick: t })
+        .filter((r) => r.organizationId === orgId).length;
+    }
+    return count;
+  }
+
+  const plain = dangerousWorld();
+  const plainGangId = gang(plain, { power: 50 });
+  for (let i = 0; i < 20; i += 1) idleYouth(plain);
+  const plainCount = countRecruits(plain, plainGangId, 1500);
+
+  const suppressed = dangerousWorld();
+  const suppressedGangId = gang(suppressed, { power: 50 });
+  for (let i = 0; i < 20; i += 1) idleYouth(suppressed);
+  tribe(suppressed, { id: 900 });
+  ownBy(suppressed, school(suppressed).id, 900);
+  const suppressedCount = countRecruits(suppressed, suppressedGangId, 1500);
+
+  assert.ok(crime.dangerByCommunity(plain, { tick: plain.tick }).get(1) > 0);
+  assert.ok(plainCount > 0, 'the unsuppressed community never recruited anybody in 1500 ticks');
+  assert.ok(suppressedCount < plainCount,
+    `an actively-run real program should suppress recruitment: unsuppressed ${plainCount}, suppressed ${suppressedCount}`);
 });

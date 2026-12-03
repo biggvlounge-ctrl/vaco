@@ -3865,3 +3865,25 @@ live, `null` for anyone not a real musician; `GET /api/entities/:id/
 music-genre-field` exposes it. See CLAUDE.md's two-hundred-and-
 forty-second standing rule for the full research trail, including the
 genre data sources checked and deliberately not used.
+
+### Youth recruitment competition -- positive orgs vs. gangs reaching idle youth first (closes task #176)
+Two existing, independent passes -- gangs recruiting idle youth
+(`recruitment.runChaosRecruitment`) and families/tribes taking over
+real schools/parks/stadiums to occupy them
+(`youthPrograms.runYouthProgramTakeovers`, task #169) -- never once
+read each other, so a community under full positive program control
+recruited for a gang exactly as fast as one with no program at all.
+A real external effectiveness number was checked and deliberately not
+borrowed (task #162's own `gangInterventionPrograms.js` already found
+every such figure self-reported-only or of mixed independent
+significance). The fix reuses `drugTrade.antiCrimePatrolSuppressionFor`'s
+own real "two competing forces, ratio of power" shape:
+`youthPrograms.youthProgramSuppressionFor` weighs every family
+currently holding a real youth-program takeover here
+(`familyTraits.cohesionOf`, rescaled onto the same 0-100 band
+`organization.power` uses) against every real gang's own live power
+actually present, and `runChaosRecruitment`'s chance scales by
+`(1 - suppression)` -- unchanged where no real program exists, and
+measurably lower where one actually does. 10 new tests, including a
+real mutation-style comparison proving it does something. See
+CLAUDE.md's two-hundred-and-forty-third standing rule.

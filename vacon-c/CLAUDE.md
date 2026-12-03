@@ -14526,3 +14526,60 @@ discrepancy between a locked historical spec and current code is
 investigated and explained here, never silently rewritten in the spec
 file itself. This is a real, named, instructed divergence from that
 original spec, not an unnoticed drift from it.
+
+**A two-hundred-and-forty-third, closing task #176 — "youth
+recruitment competition, positive orgs vs. gangs reaching idle youth
+first."**
+
+Two independent passes already existed and never once read each
+other: `recruitment.runChaosRecruitment` (gangs recruiting idle
+youth) and `youthPrograms.runYouthProgramTakeovers` (families/tribes
+taking over real schools/parks/stadiums to occupy idle youth, task
+#169). A community where every real youth-program-capable property
+was under positive family control recruited for a gang exactly as
+fast as an identical community with no program at all — the literal
+"vs." in the task's own name was unbuilt.
+
+**A real external effectiveness figure was checked and deliberately
+NOT reused, because `gangInterventionPrograms.js`'s own header
+(task #162) had already found the honest answer: every such number is
+either self-reported only (GRYD) or, where independently evaluated
+(Cure Violence/Chicago), of genuinely mixed significance.** Borrowing
+either as "youth programs reduce gang recruitment by X%" would
+misstate real, contested evidence as a settled universal constant —
+exactly the mistake that file was built to avoid repeating elsewhere.
+
+**The fix reuses the identical "two real competing forces, ratio of
+power" shape `drugTrade.antiCrimePatrolSuppressionFor` already
+established**, pointed at a different real contest.
+`youthPrograms.youthProgramSuppressionFor` sums each real family's
+`familyTraits.cohesionOf` (rescaled from its own documented [0, 1]
+range onto the same 0-100 band `organization.power` already uses —
+summing an unscaled [0,1] figure directly against a 0-100 one would
+silently make every family's real contribution negligible regardless
+of how cohesive it actually is, the twelfth standing rule's own
+"scaled wrong recalibrates the world" failure in a new place) across
+every family that CURRENTLY holds (`property.getCurrentOwner`, never
+"ever attempted") a real school/park/stadium takeover here, against
+the sum of every real gang's own live `organization.power` actually
+present in the same community. `recruitment.runChaosRecruitment`'s
+own chance is multiplied by `(1 - suppression)` — zero where no real
+program holds anything yet (an ordinary gang recruits exactly as
+before, unchanged; both of this file's own prior "never recruits with
+no gang/no danger" tests still pass byte-for-byte), rising toward 1
+only where real, cohesive families outweigh the real gangs actually
+contesting the same ground.
+
+A real, mutation-style comparison (`test/youth-programs.test.js`)
+confirms it does something rather than nothing (standing rule 20): an
+identical dangerous community, same gang, same idle youth, recruits
+measurably less over 1500 ticks once a real family actually runs the
+local school than one where nobody ever took it over. 10 new tests
+across `youthPrograms.js`'s own file (controllingFamiliesIn,
+youthProgramPowerFor, gangPowerFor, youthProgramSuppressionFor, and
+the wired comparison), plus the real lazy-require
+`recruitment.js` now carries for `youthPrograms.js` — a top-level
+require would have been the exact circular-require trap
+`justice.js#ensurePrisonGang`'s own header already names and works
+around identically, since `youthPrograms.js` already requires
+`recruitment.js` for `BASE_RECRUITMENT_RISK`.

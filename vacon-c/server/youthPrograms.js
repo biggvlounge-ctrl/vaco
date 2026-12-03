@@ -61,6 +61,9 @@ const control = require('./control.js');
 const property = require('./property.js');
 const recruitment = require('./recruitment.js');
 const worldStore = require('./worldStore.js');
+const membership = require('./membership.js');
+const familyTraits = require('./familyTraits.js');
+const { getLiveEntity } = require('./entityTraits.js');
 const { seededDraw } = require('./seeded.js');
 
 // Real, already-existing landmark categories that cover a real youth
@@ -103,6 +106,90 @@ function youthFacilityTargetsIn(worldState, communityId, tribeId) {
   return (worldState.properties || []).filter((p) => p.community_id === communityId
     && YOUTH_PROGRAM_CATEGORIES.includes(p.landmark_category)
     && property.getCurrentOwner(worldState, p.id)?.owner_entity_id !== tribeId);
+}
+
+// ---------------------------------------------------------------------
+// Task #176 — the real competition this round was asked to build:
+// "positive orgs vs. gangs reaching idle youth first." Two
+// independent passes already existed (this file's own takeovers,
+// `recruitment.runChaosRecruitment`'s gang recruitment) and never once
+// read each other — a community could have every real school, park
+// and stadium under positive family control and gang recruitment
+// there would run at exactly the same rate as a community with none.
+// ---------------------------------------------------------------------
+// The fix is the identical "two real competing forces, ratio of
+// power" shape `drugTrade.antiCrimePatrolSuppressionFor` already
+// established for the structurally identical claim ("a real force on
+// the ground suppresses a gang in proportion to how it measures up
+// against that SAME gang's own real power, never a flat invented
+// percentage"). A real GRYD-style effectiveness number was checked
+// and deliberately NOT reused here — `gangInterventionPrograms.js`'s
+// own header already found every such figure either self-reported
+// only or, where independently evaluated (Cure Violence/Chicago), of
+// genuinely mixed significance; borrowing either would misstate real,
+// contested evidence as a settled universal constant.
+//
+// **The positive side's real "power" is which families actually hold
+// a real, active program here, not whether one was ever attempted.**
+// `property.getCurrentOwner` is the same real, append-only ownership
+// read `youthFacilityTargetsIn` above already uses — a family that
+// lost the building back (a later ownership record superseding theirs)
+// no longer counts, exactly as "actively running," not "ever ran,"
+// requires. Each controlling family's own real strength is
+// `familyTraits.cohesionOf`, rescaled from its own documented [0, 1]
+// range onto the same 0-100 band `organization.power` already uses —
+// summing an unscaled [0,1] cohesion directly against a 0-100 power
+// figure would silently make every family's real contribution
+// negligible regardless of how cohesive it actually is, the twelfth
+// standing rule's own "a modifier centred or scaled wrong
+// recalibrates the world" failure in a new place.
+//
+// The gang side's real "power" is the sum of every real gang actually
+// PRESENT here (`membership.organizationPresence`'s own `isGang`
+// filter, identical to `runChaosRecruitment`'s own) — a community
+// with two real gangs contesting it is a harder community for a
+// program to suppress than one with a single, newly-formed gang, and
+// nothing here invents a second number to express that; it falls out
+// of summing the same real trait `leadershipGrowthMultiplierFor`
+// already reads one gang at a time.
+function controllingFamiliesIn(worldState, communityId) {
+  const familyIds = new Set((worldState.families || []).map((f) => f.id));
+  const controllers = new Set();
+  const candidateProperties = (worldState.properties || []).filter(
+    (p) => p.community_id === communityId && YOUTH_PROGRAM_CATEGORIES.includes(p.landmark_category),
+  );
+  for (const target of candidateProperties) {
+    const owner = property.getCurrentOwner(worldState, target.id);
+    if (owner?.owner_entity_id != null && familyIds.has(owner.owner_entity_id)) {
+      controllers.add(owner.owner_entity_id);
+    }
+  }
+  return [...controllers];
+}
+
+function youthProgramPowerFor(worldState, communityId) {
+  return controllingFamiliesIn(worldState, communityId)
+    .reduce((sum, familyId) => sum + familyTraits.cohesionOf(worldState, familyId) * 100, 0);
+}
+
+function gangPowerFor(worldState, communityId) {
+  const gangs = membership.organizationPresence(worldState, communityId).filter((row) => row.isGang);
+  return gangs.reduce((sum, row) => {
+    const power = Number(getLiveEntity(worldState, row.organizationId)?.traits?.organization?.power);
+    return sum + (Number.isFinite(power) ? power : 0);
+  }, 0);
+}
+
+// The real read `recruitment.js` applies to its own chance below — 0
+// where no real program holds anything here yet (an ordinary gang
+// recruits exactly as before, unchanged), rising toward 1 only where
+// real, cohesive families outweigh the real gangs actually contesting
+// the same ground, never from an invented community-wide constant.
+function youthProgramSuppressionFor(worldState, communityId) {
+  const programPower = youthProgramPowerFor(worldState, communityId);
+  const gangPower = gangPowerFor(worldState, communityId);
+  if (programPower <= 0 && gangPower <= 0) return 0;
+  return Math.max(0, Math.min(1, programPower / (programPower + gangPower)));
 }
 
 // One real pass: for every community with real idle youth and a real,
@@ -180,4 +267,8 @@ module.exports = {
   familiesResidentIn,
   youthFacilityTargetsIn,
   runYouthProgramTakeovers,
+  controllingFamiliesIn,
+  youthProgramPowerFor,
+  gangPowerFor,
+  youthProgramSuppressionFor,
 };
