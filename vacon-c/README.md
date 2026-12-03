@@ -3778,3 +3778,34 @@ program is also terminated. Every entry carries its own real status
 and this round's check date rather than being written as a timeless
 fact. 9 new tests. See CLAUDE.md's two-hundred-and-thirty-ninth
 standing rule.
+
+### Idle-time-driven drug-dealing ramp-up + addiction relapse during collapse (closes task #174)
+Two real gaps, neither needing a new mechanic. `drugTrade.js
+#runStreetDealing`'s street-level dealing risk was a single flat
+constant with no real-world signal in it at all; it now scales
+between 1x and the real, already-cited `crime.IDLE_YOUTH_WEIGHT`
+(1.14) by the real idle-population share of the dealer's own city --
+reusing `recordedMedia.idlePopulationOf` exactly as that file's own
+header had already proposed, rather than inventing a broader idle
+measure. A gang soldier/associate can never be "idle" themselves
+(`crime.isIdleYouth` excludes anyone with any real organization
+membership), so this is a real test of the surrounding population,
+not of the dealer. Verified with a boundary-draw mutation check: the
+identical dealer, at the identical seeded tick, sells only once moved
+into a real high-idle city.
+
+Separately, `tick.js#applyConditionStress` already applies a real,
+chronic per-tick stress load for poverty, unemployment and
+homelessness -- feeding this engine's real, pre-existing but never-
+engaged `self-medicating`/`harmful`-habit mechanic in `behavior.js`.
+It had never read what AREA a resident lives in: a real lawless
+community (`authority.writOf`'s own regime, the identical "collapse"
+`corruption.runCollapseLooting` already reads) added no stress at
+all for residents it didn't name in a specific event. A fifth real
+condition, `DAILY_COLLAPSE_STRESS`, closes it -- calibrated the
+identical way the other four already are, so a housed lawless
+resident settles near 50 and a homeless one near 90, crossing the
+real self-medicating threshold (60) for the compounded cases real
+disaster-behavioral-health literature describes, not uniformly for
+everyone in a lawless area. 14 new tests across two files. See
+CLAUDE.md's two-hundred-and-fortieth standing rule.

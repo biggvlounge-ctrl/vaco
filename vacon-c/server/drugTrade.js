@@ -114,6 +114,7 @@ const membership = require('./membership.js');
 const crime = require('./crime.js');
 const economy = require('./economy.js');
 const inventory = require('./inventory.js');
+const recordedMedia = require('./recordedMedia.js');
 const { getLiveEntity } = require('./entityTraits.js');
 const { seededDraw } = require('./seeded.js');
 
@@ -300,6 +301,43 @@ function resolveSale(worldState, options = {}) {
   });
 }
 
+// Task #174, the "idle-time-driven ramp-up" half. `BASE_DEALING_RISK`
+// was a flat constant with no real-world signal anywhere in it — the
+// same shape `crimeHotspotPacks.js` already narrowed for property
+// crime and `crime.IDLE_YOUTH_WEIGHT` already scales a different
+// crime calculation by. `recordedMedia.idlePopulationOf` is the real,
+// already-built per-CITY idle-population count (`crime.isIdleYouth`)
+// task #146 reused for entertainment demand; `recordedMedia.js`'s own
+// header names this exact extension ("a broader adult idle-time
+// measure (task #174, not yet built) would extend `idlePopulationOf`
+// ... a bound to widen later, not a reason to invent one now") —
+// reused as-is rather than built early.
+//
+// More idle people around a dealer's own city means more opportunity
+// and demand to sell into, never a second, disagreeing weight: the
+// SHARE of a city that is idle scales the dealer's own risk linearly
+// between 1 (no idle population) and the real, already-cited
+// `crime.IDLE_YOUTH_WEIGHT` (1.14, all idle) — the identical
+// multiplier `crime.js` already applies to a different crime
+// calculation for the identical real signal.
+function cityPopulationOf(worldState, cityId) {
+  const communities = new Set((worldState.communities || [])
+    .filter((c) => c.city_id === cityId)
+    .map((c) => c.id));
+  if (communities.size === 0) return 0;
+  return (worldState.npcs || []).filter((n) => communities.has(n.communityId)).length;
+}
+
+function idleDealingMultiplierFor(worldState, communityId, tick) {
+  const community = (worldState.communities || []).find((c) => c.id === communityId);
+  if (!community) return 1;
+  const cityId = community.city_id;
+  const population = cityPopulationOf(worldState, cityId);
+  if (population <= 0) return 1;
+  const idleShare = recordedMedia.idlePopulationOf(worldState, cityId, tick) / population;
+  return 1 + (crime.IDLE_YOUTH_WEIGHT - 1) * idleShare;
+}
+
 // ---------------------------------------------------------------------
 // runStreetDealing — the real generator crime.js's own `drug` category
 // was waiting for
@@ -324,7 +362,8 @@ function runStreetDealing(worldState, tick = worldState.tick ?? 0) {
     );
     if (!holding) continue;
 
-    if (seededDraw([worldState.seed ?? 'world', npc.id, tick, 'crime:drug']) >= BASE_DEALING_RISK) continue;
+    const risk = BASE_DEALING_RISK * idleDealingMultiplierFor(worldState, npc.communityId, tick);
+    if (seededDraw([worldState.seed ?? 'world', npc.id, tick, 'crime:drug']) >= risk) continue;
 
     const saleQuantity = Math.min(Number(holding.quantity), Math.max(1, Math.ceil(Number(holding.quantity) / 2)));
     const incident = resolveSale(worldState, {
@@ -422,6 +461,8 @@ module.exports = {
   BASE_DEALING_RISK,
   PRISON_SMUGGLING_RISK,
   registerDrugItems,
+  cityPopulationOf,
+  idleDealingMultiplierFor,
   gangOf,
   cartelConnectionEligible,
   grantCartelConnection,

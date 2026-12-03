@@ -16,6 +16,8 @@ const economy = require('../server/economy.js');
 const territory = require('../server/territory.js');
 const justice = require('../server/justice.js');
 const heat = require('../server/heat.js');
+const crime = require('../server/crime.js');
+const { seededDraw } = require('../server/seeded.js');
 
 const w = engine.WorldState;
 
@@ -417,4 +419,114 @@ test('runPrisonSmuggling: a real corrupt guard/warden smuggles a real substance 
   );
   assert.ok(leaderHolding, 'the real prison gang\'s own real inside leader actually received the real substance');
   void prison;
+});
+
+// ---------------------------------------------------------------------
+// Task #174: idle-population-driven ramp-up (cityPopulationOf /
+// idleDealingMultiplierFor)
+// ---------------------------------------------------------------------
+
+function idleYouth(communityId) {
+  const npc = adult(flatTraits(50), communityId);
+  npc.createdTick = w.tick - 20 * 365; // real age inside IDLE_YOUTH_AGE_RANGE
+  return npc;
+}
+
+function employedYouth(communityId) {
+  const npc = idleYouth(communityId);
+  w.employmentRecords.push({
+    id: nextId += 1, entity_id: npc.id, employer_organization_id: null, wage: 10, position: 'clerk', status: 'active',
+  });
+  return npc;
+}
+
+test('cityPopulationOf: 0 for a cityId with no real backing community', () => {
+  assert.equal(drugTrade.cityPopulationOf(w, nextId += 1), 0);
+});
+
+test('idleDealingMultiplierFor: 1 for a communityId with no real backing community', () => {
+  assert.equal(drugTrade.idleDealingMultiplierFor(w, nextId += 1, w.tick), 1);
+});
+
+test('idleDealingMultiplierFor scales between 1 and the real IDLE_YOUTH_WEIGHT by the real idle share of the dealer\'s own city', () => {
+  const cityId = nextId += 1;
+  const communityId = nextId += 1;
+  w.cities.push({ id: cityId });
+  w.communities.push({ id: communityId, city_id: cityId });
+
+  const idleOne = idleYouth(communityId);
+  const idleTwo = idleYouth(communityId);
+  const tooOld = adult(flatTraits(50), communityId); // 30 -- outside IDLE_YOUTH_AGE_RANGE
+  const workingYouth = employedYouth(communityId);
+
+  assert.equal(crime.isIdleYouth(w, idleOne, w.tick), true);
+  assert.equal(crime.isIdleYouth(w, idleTwo, w.tick), true);
+  assert.equal(crime.isIdleYouth(w, tooOld, w.tick), false);
+  assert.equal(crime.isIdleYouth(w, workingYouth, w.tick), false);
+  assert.equal(drugTrade.cityPopulationOf(w, cityId), 4);
+
+  const idleShare = 2 / 4;
+  const expected = 1 + (crime.IDLE_YOUTH_WEIGHT - 1) * idleShare;
+  assert.equal(drugTrade.idleDealingMultiplierFor(w, communityId, w.tick), expected);
+});
+
+test('mutation check: the identical real dealer, at the identical real tick and seeded draw, sells only once moved into the real high-idle city -- never in the real zero-idle one', () => {
+  // Two real cities: one with no idle population at all (the dealer
+  // plus one employed youth of the identical age band), one where
+  // most of the real population is genuinely idle
+  // (`crime.isIdleYouth`). The dealer itself can never read as idle --
+  // real gang membership is itself a real organisation membership,
+  // which `isIdleYouth` excludes by its own definition -- so this is
+  // a real test of the SURROUNDING population, not of the dealer.
+  const zeroIdleCityId = nextId += 1;
+  const zeroIdleCommunityId = nextId += 1;
+  w.cities.push({ id: zeroIdleCityId });
+  w.communities.push({ id: zeroIdleCommunityId, city_id: zeroIdleCityId });
+  employedYouth(zeroIdleCommunityId);
+
+  const highIdleCityId = nextId += 1;
+  const highIdleCommunityId = nextId += 1;
+  w.cities.push({ id: highIdleCityId });
+  w.communities.push({ id: highIdleCommunityId, city_id: highIdleCityId });
+  for (let i = 0; i < 20; i += 1) idleYouth(highIdleCommunityId);
+
+  const leader = adult(flatTraits(50));
+  const org = gang(leader.id);
+  const dealer = soldierIn(org);
+  dealer.communityId = zeroIdleCommunityId;
+  drugTrade.produceMarijuana(w, dealer.id, { tick: 0 });
+  const tier = membership.gangTierFor(w, org.id, dealer.id, 0);
+  assert.ok(['soldier', 'associate'].includes(tier), `fixture must produce a real street-level tier, got ${tier}`);
+
+  assert.equal(drugTrade.idleDealingMultiplierFor(w, zeroIdleCommunityId, w.tick), 1);
+  const highMultiplier = drugTrade.idleDealingMultiplierFor(w, highIdleCommunityId, w.tick);
+  assert.ok(highMultiplier > 1, 'fixture must produce a real idle-inflated multiplier above 1');
+
+  // The real, seeded draw this dealer's own id produces is identical
+  // at the same tick regardless of which community they live in --
+  // `runStreetDealing`'s own `seededDraw` key never reads community.
+  // Find a real tick where it falls strictly between the real base
+  // risk and the real idle-inflated one, the same "boundary draw
+  // rather than a statistical trial" technique this project's own
+  // fiftieth standing rule already used for GUN_CHAOS_MULTIPLIER.
+  const lowRisk = drugTrade.BASE_DEALING_RISK;
+  const highRisk = drugTrade.BASE_DEALING_RISK * highMultiplier;
+  let boundaryTick = null;
+  for (let t = 0; t < 2000000; t += 1) {
+    const draw = seededDraw([w.seed ?? 'world', dealer.id, t, 'crime:drug']);
+    if (draw > lowRisk && draw < highRisk) { boundaryTick = t; break; }
+  }
+  assert.ok(boundaryTick !== null,
+    'fixture must find a real tick where the seeded draw falls strictly between the base and idle-inflated risk');
+
+  const beforeHolding = inventory.quantityOf(w, dealer.id, 'marijuana');
+  const noSale = drugTrade.runStreetDealing(w, boundaryTick)
+    .filter((i) => i.perpetrator_entity_id === dealer.id);
+  assert.equal(noSale.length, 0, 'the identical dealer, at the identical boundary tick, must NOT sell in the real zero-idle city');
+  assert.equal(inventory.quantityOf(w, dealer.id, 'marijuana'), beforeHolding, 'a non-sale must not have touched real held inventory');
+
+  dealer.communityId = highIdleCommunityId;
+  const sold = drugTrade.runStreetDealing(w, boundaryTick)
+    .filter((i) => i.perpetrator_entity_id === dealer.id);
+  assert.equal(sold.length, 1, 'the identical dealer, at the identical boundary tick, must sell once moved into the real high-idle city');
 });

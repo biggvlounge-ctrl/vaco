@@ -14268,3 +14268,77 @@ never a guessed default.** 9 new tests, including one asserting every
 status value is a real declared one and every key a real
 `ancestryPacks.GROUPS` entry, the same load-time drift guard this
 module's own existing `PATHWAY_BY_GROUP` already holds.
+
+**A two-hundred-and-fortieth, closing task #174 — "idle-time-driven
+ramp-up in drug organization activity" and "addiction relapse during
+collapse," two real gaps in two files that had never read a real
+population signal at all.**
+
+**The first half ruled out the naive reading before touching any
+code.** "Idle-time-driven" cannot mean the DEALER's own idle time —
+`crime.isIdleYouth` excludes anyone holding any real organisation
+membership at all, and a gang soldier/associate is a member of a real
+gang by construction, so a dealer can never satisfy that function.
+The real gap was `drugTrade.js#runStreetDealing`'s own `BASE_DEALING_RISK`
+— a single flat constant with no real-world signal anywhere in its
+gating, the same shape `crimeHotspotPacks.js` already narrowed for
+property crime and `crime.IDLE_YOUTH_WEIGHT` already scales a
+different crime calculation by. `recordedMedia.idlePopulationOf`
+(task #146's own real per-city idle-population count) is reused AS
+IS — that file's own header had already named this exact extension
+("a broader adult idle-time measure (task #174, not yet built) ...
+a bound to widen later, not a reason to invent one now") before this
+round ever started, and the honest answer was to take it at its word
+rather than build a second, broader idle concept. `drugTrade.
+idleDealingMultiplierFor`/`cityPopulationOf` scale `BASE_DEALING_RISK`
+linearly between 1 (no idle population in the dealer's own city) and
+the real, already-cited `crime.IDLE_YOUTH_WEIGHT` (1.14, all idle) by
+the real idle share — more idle people around a dealer's own market
+means more opportunity and demand, never a second, disagreeing
+weight. Verified with the fiftieth standing rule's own "boundary draw
+rather than a statistical trial" technique: the identical dealer, at
+the identical seeded tick, sells only once moved into the real
+high-idle city, never in the real zero-idle one.
+
+**The second half found the real "collapse" this engine already
+tracks, rather than inventing a second one.** `corruption.
+runCollapseLooting`'s own header already states the discipline this
+round followed: "`authority.writOf`'s real `lawless` regime is the
+real, measured 'collapse' this engine already tracks... never a
+second 'has society collapsed here' flag." `behavior.js`'s real,
+pre-existing addiction mechanic (`HARMFUL_HABIT`/`'self-medicating'`,
+gated on `stress_level` crossing `HARMFUL_HABIT_STRESS`, 60) was
+already complete and already universal — but `tick.js#applyConditionStress`,
+the one place that feeds it a CHRONIC rather than event-shaped load
+(poverty, unemployment, homelessness, each a circumstance rather than
+an event), had never read what AREA a resident lives in. A resident of
+a real lawless community carried no stress at all for that chronic
+fact, only whoever a specific discrete event happened to name on a
+given tick. `DAILY_COLLAPSE_STRESS` (3) is a fifth real condition,
+calibrated the identical way the other four already are
+(`100 * L / rate`): in isolation it settles an ordinary resident at
+exactly 60, the same strained/distressed boundary
+`HARMFUL_HABIT_STRESS` reuses, and it compounds with the home term
+beside it rather than replacing it — a housed lawless resident nets
+2.5 and settles near 50 (just under the threshold), a homeless one
+nets 4.5 and settles near 90 (well over it), matching real
+disaster-behavioral-health literature (SAMHSA's own Disaster
+Technical Assistance Center guidance, and the post-disaster
+substance-relapse studies it cites): relapse risk rises specifically
+when a disaster strips away structure, stability and treatment
+access, not uniformly for everyone nearby. `writByCommunity` is built
+once per pass, the same `authority.js`-recommended cost discipline
+`crime.dangerByCommunity` already follows, never re-measured per
+person.
+
+**`applyConditionStress` had no direct test at all before this round**
+— reachable only through a full `advanceTick`, the same gap this
+file's own export comments already name and fix for every other phase
+(`runSecurityPhase`, `runEconomyPhase`, ...). Exported for the first
+time here, with the identical "tested on a fixture rather than only
+through a full generated world" reasoning. 9 new tests across
+`test/tick-condition-stress.test.js` (the five-condition stress load,
+isolated by difference and by holding every other contributor fixed,
+proving the real self-medicating habit pass actually fires) and
+`test/drugTrade.test.js` (the idle-population multiplier's own
+arithmetic, and the boundary-draw mutation check).

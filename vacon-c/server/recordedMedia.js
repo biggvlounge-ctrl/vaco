@@ -69,10 +69,11 @@
 // phase already calls `economy.resolveMarketPrice` on every listing in
 // `worldState.marketListings`, this file's own included, every tick.
 //
-// A broader adult idle-time measure (task #174, not yet built) would
-// extend `idlePopulationOf` the same way a future real-data pack
-// extends an existing reader elsewhere in this project -- a bound to
-// widen later, not a reason to invent one now.
+// Task #174 reused this exact function as-is for
+// `drugTrade.idleDealingMultiplierFor` rather than widening it to a
+// broader adult idle-time measure -- the same youth-scoped signal
+// this file already measures, read a second time for a different
+// real crime category, not a second disagreeing "idle" definition.
 
 'use strict';
 

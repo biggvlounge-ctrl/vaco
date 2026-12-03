@@ -80,6 +80,7 @@ const competition = require('./competition.js');
 const leagues = require('./leagues.js');
 const intensityMissions = require('./intensityMissions.js');
 const justice = require('./justice.js');
+const authority = require('./authority.js');
 const recruitment = require('./recruitment.js');
 const youthPrograms = require('./youthPrograms.js');
 const households = require('./households.js');
@@ -1466,10 +1467,36 @@ function runSecurityPhase(worldState) {
 //: and out of work (2.0) comes to rest near 40 — steady shading into
 //: strained — and being poor, jobless and unhoused (4.0) near 80,
 //: which is a crisis and should read as one.
+//:
+//: **A fifth condition, task #174's "addiction relapse during
+//: collapse" half.** Poverty, unemployment and homelessness are all
+//: circumstances a person's own record carries; nothing here read
+//: what AREA they live in. `authority.writOf`'s own `regime` is the
+//: real, already-measured "collapse" this engine tracks —
+//: `corruption.runCollapseLooting`'s own header already names it that
+//: way rather than inventing a second flag, and it is the identical
+//: real signal this constant reuses. Disaster-behavioral-health
+//: literature (SAMHSA's own Disaster Technical Assistance Center
+//: guidance, and the post-Katrina substance-relapse studies it cites)
+//: documents exactly this: relapse risk rises when a disaster strips
+//: away structure, stability and treatment access — which, measured
+//: in this engine's own terms, is a `lawless` regime. Calibrated the
+//: identical way: in isolation a constant load of 3.0 settles an
+//: ORDINARY resident (Resilience and Sleep Quality both 50) at exactly
+//: 60 — the strained/distressed boundary `HARMFUL_HABIT_STRESS`
+//: already reuses for the real, pre-existing `self-medicating` habit
+//: pass. It always compounds with the home term just below (and
+//: poverty/unemployment where they apply) rather than replacing it: a
+//: HOUSED lawless resident nets 2.5 and settles near 50, just under
+//: the boundary; a HOMELESS one nets 4.5 and settles near 90, well
+//: over it — collapse on its own sits at the edge, and anyone further
+//: burdened by it crosses the real threshold, rather than every
+//: resident of a lawless area doing so uniformly.
 const DAILY_POVERTY_STRESS = 1.5;
 const DAILY_UNEMPLOYMENT_STRESS = 1;
 const DAILY_HOMELESS_STRESS = 1.5;
 const DAILY_SETTLED_RELIEF = -0.5;
+const DAILY_COLLAPSE_STRESS = 3;
 
 // The load somebody's circumstances put on them today.
 //
@@ -1493,12 +1520,21 @@ function applyConditionStress(worldState, options = {}) {
     .filter((r) => r.status === 'active')
     .map((r) => r.entity_id));
 
+  // Built once for the whole pass, never per person — the same
+  // `authority.writByCommunity`/`writOf` cost `crime.dangerByCommunity`
+  // already names in that file's own header.
+  const writByCommunity = authority.writByCommunity(worldState);
+
   for (const npc of worldState.npcs) {
     let load = 0;
 
     if (line !== null) {
       const worth = economy.getNetWorth(worldState, npc.id);
       load += areaStats.povertyDepth(worth, line) * DAILY_POVERTY_STRESS;
+    }
+
+    if (npc.communityId != null && writByCommunity.get(npc.communityId)?.regime === 'lawless') {
+      load += DAILY_COLLAPSE_STRESS;
     }
 
     // **Only for somebody old enough to work.** A child is not
@@ -1939,4 +1975,10 @@ module.exports = {
   // cities' resources in play at once, which `advanceTick`'s other
   // phases make expensive to set up just to reach this one.
   runEconomyPhase,
+  // **Exported so the real, chronic collapse-stress contributor
+  // (task #174) can be tested on a fixture rather than only through a
+  // full generated world with a real lawless community in it** — same
+  // reasoning as every other phase export above.
+  applyConditionStress,
+  DAILY_COLLAPSE_STRESS,
 };
