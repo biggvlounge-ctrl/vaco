@@ -13570,3 +13570,69 @@ New `conscript-labor` player verb (leader-only). 7 tests, two of them
 through the real dispatcher (`engine.dispatchAction`), confirming both
 that a real conscription moves the target's real belief and that a
 citizen-mode actor is refused outright.
+
+**A two-hundred-and-thirtieth, closing task #142 — "government
+gun-ban policy conflict" — and it is the sixth task in a row this
+file closed by finding that both halves it asked for already existed
+under different names, needing one new honest marker field and zero
+new mechanisms.**
+
+Checked directly before building anything: `grep "ban\b" server/*.js`
+returned only unrelated country-pack/trade hits — no policy or ban
+mechanic of any kind existed anywhere in this engine. But the two real
+things a ban needs were both already real and sitting unused for this
+purpose. `server/weapons.js` (task #50) already has the real firearm
+vocabulary and possession tracking a ban needs to check against
+(`equippedFirearm`), and `politics.js#enactLaw` already has everything
+a new government policy needs — a real jurisdiction, a real category,
+and the identical `favourability`-driven `beliefs.shiftPopulationBelief`
+hook `conscription.js` (the two-hundred-and-twenty-ninth rule, directly
+above) already reuses for its own political cost. `enactGunBan` is
+`enactLaw` called directly, leader-gated the same `requireGovernmentLedBy`
+shape every task in this run uses, with `favourability: -15` (flagged
+interpretive, smaller in magnitude than conscription's -20 because a
+policy debate over a right is a different kind of grievance than a
+forced personal act).
+
+**The one real gap was a way to tell a gun-ban law apart from any
+other law, and the fix is the smallest honest thing that closes it.**
+`politics.LAW_CATEGORIES` is a fixed enum with no "weapons" entry, and
+`laws.description` is free text a caller could match against only by
+guessing at exact wording — fragile the same way this file has already
+named fragile string-matching elsewhere. `law.policy = 'gun_ban'` is a
+new, in-memory-only field set once on the real law row `enactLaw`
+already returns — no schema column, the identical known, stated
+limitation `has_camera`/`has_telephone` already carry (lost on a
+Postgres round-trip, declared rather than hidden).
+
+**Enforcement reuses the real crime/justice chain directly, rather
+than inventing a parallel "ban reaction" system — and that reuse IS
+the policy conflict the task names, not a separate thing to build on
+top of it.** `crime.js#CATEGORIES.gun` already names exactly the real-
+world bucket a ban violation is — an incident involving a firearm —
+and `recordCrime` already accepts a `victimId` of `null` for a
+victimless offense, the schema's own shape, never required to invent
+one. `enforceGunBan` (gated on a real, active `officer` post, same
+posture `fiscalPolicy.issueTicket`'s officer gate already holds) does
+nothing but call `recordCrime` with `category: 'gun'` once a real,
+visibly equipped firearm (`weapons.equippedFirearm`, "equipped,
+specifically," the same gate `media.carriesWalkieTalkie` already holds
+for gear that has to be out to matter) is caught inside a city a real
+gun-ban law covers. From there `runJustice`'s own existing
+`policing.investigate` → `authority.prosecutes`/`justice.answerByGroup`
+chain decides what happens next exactly as it already does for every
+other incident — a governed area prosecutes it through a real court
+case; a contested or lawless area where a faction actually holds the
+violator's ground answers it with group law instead (the fourteenth
+standing rule). That branching IS the real policy conflict a gun ban
+creates in the world this engine already models, produced by
+substrate already built rather than an invented confrontation system.
+
+New `enact-gun-ban` (leader-only) and `enforce-gun-ban` (citizen/
+leader) player verbs. 10 tests, two of them through the real dispatcher
+(`engine.dispatchAction`), confirming a real law gains the marker and
+moves population belief, a real officer catching a real equipped
+firearm in a banned city produces a real `'gun'`-category incident, and
+the ban's own jurisdiction scoping (a law named for one city never
+silently covers another) holds under a direct, scoped check rather
+than only a world-wide one.

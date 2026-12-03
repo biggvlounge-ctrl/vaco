@@ -3522,3 +3522,27 @@ second opinion system: that belief feeds the existing `computeApproval`/
 `assessRevolutions` substrate exactly as it already stands. New
 `conscript-labor` player verb. 7 new tests. See CLAUDE.md's
 two-hundred-and-twenty-ninth standing rule.
+
+### Government gun-ban policy conflict (closes task #142)
+No ban/policy mechanic of any kind existed anywhere in this engine --
+`grep "ban\b" server/*.js` returned only unrelated country-pack/trade
+hits. Both halves a ban needs were already real: `weapons.js`'s real
+firearm vocabulary and possession tracking (`equippedFirearm`), and
+`politics.js#enactLaw`'s real jurisdiction/category/`favourability`
+mechanism -- the identical belief-shifting hook `conscription.js`
+already reuses. `server/weaponsPolicy.js#enactGunBan` is `enactLaw`
+called directly (leader-gated, `favourability: -15`) plus one new,
+honest, in-memory-only marker (`law.policy = 'gun_ban'`, no schema
+column, same posture as `has_camera`/`has_telephone`) -- `laws.
+description` is free text and `LAW_CATEGORIES` has no "weapons" entry,
+so a marker beats a fragile string match. `enforceGunBan` is gated on
+a real, active officer post catching a real, visibly equipped firearm
+inside a city a real gun-ban law covers, and does nothing but record
+one real `crime.js` `'gun'`-category incident -- the existing
+`runJustice`/`policing.investigate`/`authority.prosecutes`/`justice.
+answerByGroup` chain decides what happens next exactly as it already
+does for every other incident, which IS the real policy conflict the
+task names: a governed area prosecutes it, a contested/lawless area
+where a faction holds the ground answers with group law instead. New
+`enact-gun-ban`/`enforce-gun-ban` player verbs. 10 new tests. See
+CLAUDE.md's two-hundred-and-thirtieth standing rule.

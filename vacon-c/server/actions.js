@@ -690,6 +690,38 @@ const ACTIONS = {
     }),
   },
 
+  // Task #142. A government act, leader-only -- politics.enactLaw
+  // already does everything a new policy needs (real jurisdiction,
+  // real population belief shift via favourability); see
+  // weaponsPolicy.js's own header for why this reuses it directly.
+  'enact-gun-ban': {
+    summary: 'Enact a real firearm-possession ban for your own government -- moves the real '
+      + 'population\'s opinion of you.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId'],
+    verbs: ['enactGunBan'],
+    run: (verbs, actorId, body) => verbs.enactGunBan(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      jurisdictionCityId: body.jurisdictionCityId != null ? Number(body.jurisdictionCityId) : null,
+    }),
+  },
+
+  // Task #142. Gated on a real, active officer post (re-checked by
+  // `weaponsPolicy.enforceGunBan` itself) and a real, visibly equipped
+  // firearm -- records one real 'gun'-category incident and hands it
+  // to the existing crime/justice chain, never a parallel reaction.
+  'enforce-gun-ban': {
+    summary: 'Charge someone visibly carrying a real firearm inside a city your government has '
+      + 'really banned them in -- requires holding a real, active officer post.',
+    modes: ['citizen', 'leader'],
+    requires: ['targetEntityId', 'propertyId'],
+    verbs: ['enforceGunBan'],
+    run: (verbs, actorId, body) => verbs.enforceGunBan(actorId, {
+      targetEntityId: Number(body.targetEntityId),
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
   // Task #140. Real prison labor -- the inmate is never the actor
   // here (`actions.js`'s own dispatcher already refuses every action
   // from an imprisoned player), so this is staff-assigned: the actor

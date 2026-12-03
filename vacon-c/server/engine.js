@@ -83,6 +83,7 @@ const trainingAdvisor = require('./trainingAdvisor.js');
 const fiscalPolicy = require('./fiscalPolicy.js');
 const prisonLabor = require('./prisonLabor.js');
 const conscription = require('./conscription.js');
+const weaponsPolicy = require('./weaponsPolicy.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
@@ -1088,6 +1089,17 @@ function conscriptLabor(actorId, options = {}) {
   return conscription.conscriptLabor(WorldState, actorId, options);
 }
 
+// Task #142: real gun-ban policy -- see weaponsPolicy.js's own header
+// for why enacting it reuses politics.enactLaw directly and
+// enforcement reuses the existing crime/justice chain.
+function enactGunBan(actorId, options = {}) {
+  return weaponsPolicy.enactGunBan(WorldState, actorId, options);
+}
+
+function enforceGunBan(actorId, options = {}) {
+  return weaponsPolicy.enforceGunBan(WorldState, actorId, options);
+}
+
 // Task #123: three real verbs over `server/surveillance.js`, not one
 // mechanism wearing three names — see that file's own header for why
 // `installCamera` carries a real ownership gate and the other two
@@ -1657,6 +1669,8 @@ const ACTION_VERBS = {
   issueTicket: (...args) => issueTicket(...args),
   assignPrisonLabor: (...args) => assignPrisonLabor(...args),
   conscriptLabor: (...args) => conscriptLabor(...args),
+  enactGunBan: (...args) => enactGunBan(...args),
+  enforceGunBan: (...args) => enforceGunBan(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),
