@@ -366,7 +366,34 @@ function maybeTriggerStalledVehicleMission(worldState, cityId, options = {}) {
   });
 }
 
+// Task #135 — the zoo-aquarium landmark (task #86) finally gets a real
+// consequence for being neglected, the same "a neglected building is a
+// real hazard" shape task #109 already established for the power
+// grid. `property.isCondemned` already names the real crossing — a
+// building "too far gone to live in," `CONDEMNED_CONDITION_FLOOR`
+// anchored to `salvage.STRIP_CONDITION_COST`/`extortion.VANDALISM_
+// CONDITION_COST` — and a zoo/aquarium whose own containment has
+// decayed that far is the honest reading of "a fence failure," never
+// an invented escape-chance roll on top of a real condition number
+// that already means exactly this.
+function maybeTriggerZooEscapeMission(worldState, propertyId, options = {}) {
+  const { tick = worldState.tick ?? 0 } = options;
+  const target = (worldState.properties || []).find((p) => p.id === propertyId);
+  if (!target || target.landmark_category !== 'zoo-aquarium') return null;
+  // eslint-disable-next-line global-require
+  if (!require('./property.js').isCondemned(target)) return null;
+  if (hasOpenMissionAt(worldState, target.id)) return null;
+
+  return missions.generateMission(worldState, {
+    locationId: target.id,
+    objective: 'A real containment failure at this zoo/aquarium has let animals loose -- '
+      + 'round them up or contain the escape before anyone is hurt.',
+    // eslint-disable-next-line global-require
+    reward: require('./missionVariety.js').MISSION_ZOO_ESCAPE_REWARD,
+  });
+}
+
 module.exports = {
   MISSION_TRIGGER_CHANCE, CATEGORY_ORDER, hasOpenMissionAt, maybeTriggerMission,
-  maybeTriggerItemMission, maybeTriggerStalledVehicleMission,
+  maybeTriggerItemMission, maybeTriggerStalledVehicleMission, maybeTriggerZooEscapeMission,
 };

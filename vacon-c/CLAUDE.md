@@ -13313,3 +13313,25 @@ identical real authorization-plus-consume-on-use shape
 tests asserted the old era-ladder behavior directly and were rewritten
 to the real new one, rather than left to quietly contradict it; 7 new
 tests across `test/media.test.js` and `test/actions.test.js`.
+
+**A two-hundred-and-twenty-sixth, closing task #135 — "zoo-animal-escape
+hazard mission (zoo-aquarium already a real landmark, task #86)."**
+The real zoo-aquarium landmark category (task #86) had never had any
+real consequence for being neglected. `property.isCondemned`/
+`CONDEMNED_CONDITION_FLOOR` already name the real crossing a building
+this engine already tracks — "too far gone to live in," anchored to
+`salvage.STRIP_CONDITION_COST`/`extortion.VANDALISM_CONDITION_COST`
+(10) — and a zoo/aquarium whose own real containment has decayed that
+far is the honest reading of a fence failure, never an invented
+escape-chance roll bolted onto a real condition number that already
+means exactly this. `missionTriggers.maybeTriggerZooEscapeMission`
+is the identical real `hasOpenMissionAt`-gated shape task #109's own
+`maybeTriggerStalledVehicleMission` already established, called from
+`tick.js`'s own property-lifecycle loop on the real CROSSING into
+condemned (not fired again every tick the condition stays low, the
+same crossing discipline `property_lifecycle_change` right beside it
+already holds) — a lazy require, the identical caution
+`infrastructure.js`'s own call into this file already carries. New
+`MISSION_ZOO_ESCAPE_REWARD` (40, the same magnitude every other
+`MISSION_*_REWARD` constant in this engine uses). 5 new tests in
+`test/missionTriggers.test.js`.

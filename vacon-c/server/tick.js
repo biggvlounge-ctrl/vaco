@@ -239,7 +239,19 @@ function runEnvironmentPhase(worldState) {
   const dangerByCommunity = crime.dangerByCommunity(worldState);
   for (const prop of worldState.properties || []) {
     const priorStage = prop.lifecycle_stage;
+    const wasCondemned = property.isCondemned(prop);
     property.advancePropertyLifecycle(worldState, prop, worldState.tick, { dangerByCommunity });
+
+    // Task #135 — a zoo/aquarium's own real containment crossing into
+    // "too far gone" for the first time is the honest reading of a
+    // fence failure, the same crossing discipline
+    // `property_lifecycle_change` just below already uses for a stage
+    // change rather than firing on every tick the condition stays low.
+    if (!wasCondemned && property.isCondemned(prop) && prop.landmark_category === 'zoo-aquarium') {
+      // eslint-disable-next-line global-require
+      const missionTriggers = require('./missionTriggers.js');
+      missionTriggers.maybeTriggerZooEscapeMission(worldState, prop.id, { tick: worldState.tick });
+    }
 
     if (prop.lifecycle_stage !== priorStage) {
       events.push({

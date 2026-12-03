@@ -86,6 +86,7 @@ const MISSION_POLICING_REWARD = 40;
 const MISSION_INSTALL_CAMERA_REWARD = 40;
 const MISSION_DISABLE_CAMERA_REWARD = 40;
 const MISSION_EXPLOIT_CAMERA_REWARD = 40;
+const MISSION_ZOO_ESCAPE_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -1187,6 +1188,7 @@ module.exports = {
   MISSION_INSTALL_CAMERA_REWARD,
   MISSION_DISABLE_CAMERA_REWARD,
   MISSION_EXPLOIT_CAMERA_REWARD,
+  MISSION_ZOO_ESCAPE_REWARD,
   offerRecruitMission,
   offerAllianceMission,
   offerSpyMission,

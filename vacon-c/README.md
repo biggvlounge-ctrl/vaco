@@ -3448,3 +3448,16 @@ pre-existing tests asserting the old era-ladder behavior were rewritten
 to the real new one; 7 new tests across `test/media.test.js` and
 `test/actions.test.js`. See CLAUDE.md's two-hundred-and-twenty-fifth
 standing rule.
+
+### Zoo-animal-escape hazard mission (closes task #135)
+The real zoo-aquarium landmark (task #86) had never had any real
+consequence for being neglected. `property.isCondemned` already names
+the real crossing -- a building "too far gone to live in" -- and a
+zoo/aquarium whose own containment decays that far is the honest
+reading of a fence failure. `missionTriggers.maybeTriggerZooEscapeMission`
+is the identical `hasOpenMissionAt`-gated shape task #109's stalled-
+vehicle trigger already established, called from `tick.js`'s own
+property-lifecycle loop on the real crossing into condemned, never
+refired while the condition stays low. New `MISSION_ZOO_ESCAPE_REWARD`
+(40). 5 new tests in `test/missionTriggers.test.js`. See CLAUDE.md's
+two-hundred-and-twenty-sixth standing rule.

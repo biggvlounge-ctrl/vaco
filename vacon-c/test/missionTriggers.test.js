@@ -561,3 +561,45 @@ test('beginJourney honestly refuses a real electric vehicle with no real grid to
     /no charge to draw on -- the electricity grid is down/,
   );
 });
+
+// ---------------------------------------------------------------------
+// maybeTriggerZooEscapeMission — task #135, "zoo-animal-escape hazard
+// mission (zoo-aquarium already a real landmark, task #86)."
+// `property.isCondemned`/`CONDEMNED_CONDITION_FLOOR` already name the
+// real crossing this reads — a containment this neglected is the
+// honest reading of a fence failure.
+// ---------------------------------------------------------------------
+
+test('a real zoo-aquarium that is not condemned triggers nothing', () => {
+  const w = baseWorld();
+  w.properties.push({ id: 601, landmark_category: 'zoo-aquarium', condition: 50 });
+  assert.equal(missionTriggers.maybeTriggerZooEscapeMission(w, 601, { tick: 0 }), null);
+});
+
+test('a real, condemned zoo-aquarium gets a real mission at its own real location', () => {
+  const w = baseWorld();
+  w.properties.push({ id: 602, landmark_category: 'zoo-aquarium', condition: 5 });
+  const mission = missionTriggers.maybeTriggerZooEscapeMission(w, 602, { tick: 0 });
+  assert.ok(mission, 'no zoo-escape mission was offered');
+  assert.equal(mission.location_property_id, 602);
+  assert.match(mission.objective, /containment failure/);
+});
+
+test('a condemned, non-zoo landmark triggers nothing -- scoped to the real zoo-aquarium category only', () => {
+  const w = baseWorld();
+  w.properties.push({ id: 603, landmark_category: 'library', condition: 5 });
+  assert.equal(missionTriggers.maybeTriggerZooEscapeMission(w, 603, { tick: 0 }), null);
+});
+
+test('a location already carrying an open mission does not get a second zoo-escape mission stacked on top', () => {
+  const w = baseWorld();
+  w.properties.push({ id: 604, landmark_category: 'zoo-aquarium', condition: 5 });
+  const first = missionTriggers.maybeTriggerZooEscapeMission(w, 604, { tick: 0 });
+  assert.ok(first);
+  assert.equal(missionTriggers.maybeTriggerZooEscapeMission(w, 604, { tick: 1 }), null);
+});
+
+test('a nonexistent property triggers nothing, never throws', () => {
+  const w = baseWorld();
+  assert.equal(missionTriggers.maybeTriggerZooEscapeMission(w, 999999, { tick: 0 }), null);
+});
