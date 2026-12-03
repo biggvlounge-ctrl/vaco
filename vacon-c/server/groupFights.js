@@ -119,11 +119,22 @@ const authority = require('./authority.js');
 const mortality = require('./mortality.js');
 const crime = require('./crime.js');
 const membership = require('./membership.js');
+const behavior = require('./behavior.js');
 const { seededDraw } = require('./seeded.js');
 const { getLiveEntity } = require('./entityTraits.js');
 
 const SIZE_EDGE_PER_EXTRA_MEMBER = 2;
 const SIZE_EDGE_CAP = 20;
+
+// Task #126: a real group fight is a real combat action, and until
+// this, nothing it did ever grew anything -- `teamRatingOf`/
+// `contest.rateEntity` read a fighter's combat rating but this file
+// never once called `behavior.reinforceHabit`, the one real writer
+// `traitDrift.js`'s `sparring` entry grows from. The identical real
+// magnitude `engine.js`'s own `SHOWDOWN_SPARRING_REINFORCEMENT`
+// already uses for a one-on-one contest -- a group brawl is not a
+// bigger lesson than a duel, just a wider one.
+const GROUP_FIGHT_SPARRING_REINFORCEMENT = 2;
 
 // No separate "cap" constant sits on top of these -- a first version
 // had one (0.25 for death, 0.85 for injury) and a direct test of the
@@ -322,6 +333,15 @@ function resolveGroupFight(worldState, options = {}) {
   const outcomes = [];
   if (!intervened) {
     const winningBloodlust = meanBloodlustOf(worldState, winningIds);
+    // Everyone who actually threw hands practised fighting, winner or
+    // not -- the same "showing up to the fight is the thing being
+    // practised" rule `engine.js`'s own showdown reinforcement already
+    // holds for a one-on-one contest. A fighter who dies in this round
+    // is excluded below, once severity is known; the whole winning
+    // side is reinforced here since none of them are at risk of it.
+    for (const entityId of winningIds) {
+      behavior.reinforceHabit(worldState, entityId, 'sparring', { amount: GROUP_FIGHT_SPARRING_REINFORCEMENT });
+    }
     for (const loserId of losingIds) {
       const loserRating = contest.rateEntity(worldState, loserId, 'combat').rating;
       const severityDraw = seededDraw([
@@ -332,12 +352,15 @@ function resolveGroupFight(worldState, options = {}) {
       });
       if (severity === 'dead') {
         mortality.killEntity(worldState, { entityId: loserId, killerId: winningIds[0], tick });
-      } else if (severity === 'injured') {
-        hospitalize(worldState, loserId, tick);
+      } else {
+        if (severity === 'injured') hospitalize(worldState, loserId, tick);
+        behavior.reinforceHabit(worldState, loserId, 'sparring', { amount: GROUP_FIGHT_SPARRING_REINFORCEMENT });
       }
       outcomes.push({ entityId: loserId, severity });
     }
   } else {
+    // Stopped before anyone was hurt -- stopped before anyone actually
+    // fought, too, so nothing here is reinforced.
     for (const loserId of losingIds) outcomes.push({ entityId: loserId, severity: 'unharmed' });
   }
 
@@ -388,8 +411,10 @@ function continueFight(worldState, options = {}) {
 
   if (severity === 'dead') {
     mortality.killEntity(worldState, { entityId, killerId: winningIds[0], tick });
-  } else if (severity === 'injured') {
-    hospitalize(worldState, entityId, tick);
+  } else {
+    if (severity === 'injured') hospitalize(worldState, entityId, tick);
+    // Real fighting happened here too, hurt or not.
+    behavior.reinforceHabit(worldState, entityId, 'sparring', { amount: GROUP_FIGHT_SPARRING_REINFORCEMENT });
   }
 
   return { entityId, severity, handicapRating: loserRating };
@@ -405,6 +430,7 @@ module.exports = {
   INJURED_MARGIN_WEIGHT,
   HOSPITAL_RECOVERY_TICKS,
   CONTINUE_FIGHT_RATING_PENALTY,
+  GROUP_FIGHT_SPARRING_REINFORCEMENT,
   MEDICAL_POSITIONS,
   IN_HOUSE_RECOVERY_TICKS,
   teamRatingOf,

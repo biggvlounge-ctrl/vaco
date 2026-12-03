@@ -3380,3 +3380,22 @@ before writing the change. Three new player verbs
 a new `test/surveillance.test.js`, `test/heists.test.js`,
 `test/missionVariety.test.js`, and `test/actions.test.js`. See
 CLAUDE.md's two-hundred-and-twenty-first standing rule.
+
+### Trait growth from real combat actions (closes task #126)
+Most of "trait growth from real actions (combat/exercise)" was already
+real -- `traitDrift.js`'s own `EXERCISES` table has grown traits from
+work/rest/eat/gathering/compete/sparring since task #17. The real gap:
+two real combat mechanisms called `contest.js` directly and never once
+reached `behavior.reinforceHabit`, the one writer `sparring` grows
+from. `server/groupFights.js` (task #117's gang wars) now reinforces
+`sparring` for the winning side and every surviving loser in
+`resolveGroupFight`, and for a surviving re-entrant in `continueFight`
+-- never for the dead, and never for an intervened fight where nobody
+actually fought. `engine.js#applyHold` (task #136's hold mechanic)
+wraps a deliberately pure `contest.resolveHold`, so its own real
+consequence -- reinforcing both holder and victim on a real result --
+now lives in that wrapper, the same seam `resolveContest` already uses.
+Both reuse the identical real magnitude `SHOWDOWN_SPARRING_REINFORCEMENT`
+already uses for a one-on-one contest. 4 new tests across
+`test/group-fights.test.js` and `test/contest-hold.test.js`. See
+CLAUDE.md's two-hundred-and-twenty-second standing rule.

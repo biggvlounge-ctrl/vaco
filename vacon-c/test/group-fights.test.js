@@ -240,6 +240,45 @@ test('with no real community given, intervention never happens', () => {
   }
 });
 
+// Task #126: a real group fight is a real combat action, and it has
+// to grow the same `sparring` habit a one-on-one contest already does
+// -- this is what `engine.js#resolveContest`'s own reinforcement call
+// is reused through `behavior.reinforceHabit` for, directly, since
+// this mechanism has no engine.js wrapper of its own.
+test('resolveGroupFight reinforces the real sparring habit for the winning side and every surviving loser', () => {
+  const w = world();
+  const winner = person(w);
+  const loser = person(w, { 'combat.Melee Skill': 10, 'social.Bloodlust': 10 });
+  const result = groupFights.resolveGroupFight(w, {
+    sideA: [winner.id], sideB: [loser.id], tick: 1, contestId: 'sparring-reinforcement',
+  });
+
+  const winnerHabit = w.habits.find((h) => h.entity_id === winner.id && h.habit_name === 'sparring');
+  assert.ok(winnerHabit, 'the winner never had the real sparring habit reinforced');
+  const outcome = result.outcomes.find((o) => o.entityId === loser.id);
+  const loserHabit = w.habits.find((h) => h.entity_id === loser.id && h.habit_name === 'sparring');
+  if (outcome.severity === 'dead') {
+    assert.equal(loserHabit, undefined, 'a dead loser was reinforced -- there is nobody left to practise');
+  } else {
+    assert.ok(loserHabit, 'a surviving loser never had the real sparring habit reinforced');
+  }
+});
+
+test('continueFight reinforces the real sparring habit on a surviving re-entry', () => {
+  const w = world();
+  const entity = person(w, { 'combat.Melee Skill': 80, 'social.Bloodlust': 0 });
+  const winner = person(w, { 'combat.Melee Skill': 10 });
+  groupFights.hospitalize(w, entity.id, 1);
+
+  const result = groupFights.continueFight(w, { entityId: entity.id, winningIds: [winner.id], tick: 2 });
+  const habit = w.habits.find((h) => h.entity_id === entity.id && h.habit_name === 'sparring');
+  if (result.severity === 'dead') {
+    assert.equal(habit, undefined);
+  } else {
+    assert.ok(habit, 'a surviving re-entrant never had the real sparring habit reinforced');
+  }
+});
+
 test('resolveGroupFight records exactly one real violent crime incident, never one per loser', () => {
   const w = world();
   const winners = [person(w).id];

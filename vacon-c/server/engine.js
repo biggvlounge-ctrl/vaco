@@ -897,8 +897,21 @@ function captureEntity(capturedByEntityId, options = {}) {
 // actor is always the holder -- resolved from their own player record,
 // never a caller-supplied id (the fourth standing Phase-3 rule, same as
 // every other actor-performing verb).
+// Task #126: a real hold is a real combat action, and until now it
+// grew nothing -- `contest.resolveHold` is a pure read/compute
+// (`verifyHold`'s own re-derivation depends on that), so any real-world
+// consequence has to live in this wrapper, the same seam
+// `resolveContest` below already uses for its own `sparring`
+// reinforcement. Reinforced for both holder and victim -- grappling
+// teaches the person on either end of it -- and only on a real result,
+// never on the `null` `resolveHold` returns for an unrated entity.
 function applyHold(holderId, options = {}) {
-  return contest.resolveHold(WorldState, { ...options, holderId });
+  const result = contest.resolveHold(WorldState, { ...options, holderId });
+  if (result) {
+    reinforceHabit(holderId, 'sparring', { amount: SHOWDOWN_SPARRING_REINFORCEMENT });
+    reinforceHabit(result.victimId, 'sparring', { amount: SHOWDOWN_SPARRING_REINFORCEMENT });
+  }
+  return result;
 }
 
 // Task #128: the real player-facing half of businesses.js's own

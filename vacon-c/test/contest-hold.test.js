@@ -318,6 +318,37 @@ test('engine.applyHold resolves against the live world, with the actor as holder
   assert.equal(result.victimId, victim.id);
 });
 
+// Task #126: a real hold is a real combat action, and until now it
+// grew nothing even though `engine.js#resolveContest`'s own combat
+// discipline already reinforces `sparring` for a one-on-one bout.
+test('engine.applyHold reinforces the real sparring habit for both holder and victim', () => {
+  const holder = strongHolder();
+  const victim = weakVictim();
+  const before = engine.WorldState.habits.length;
+  engine.applyHold(holder.id, { victimId: victim.id, technique: 'arm_hold', contestId: 'engine-sparring' });
+  const holderHabit = engine.WorldState.habits.find(
+    (h) => h.entity_id === holder.id && h.habit_name === 'sparring',
+  );
+  const victimHabit = engine.WorldState.habits.find(
+    (h) => h.entity_id === victim.id && h.habit_name === 'sparring',
+  );
+  assert.ok(holderHabit, 'the holder never had the real sparring habit reinforced');
+  assert.ok(victimHabit, 'the victim never had the real sparring habit reinforced');
+  assert.ok(engine.WorldState.habits.length >= before + 1);
+});
+
+test('engine.applyHold reinforces nobody for an unrated entity -- a real null result, not a crash', () => {
+  const holder = strongHolder();
+  const unrated = engine.generateNPC();
+  // No entity_traits rows at all for `unrated`, same precondition the
+  // "an unrated entity... returns null" test above already uses.
+  engine.WorldState.entityTraits = engine.WorldState.entityTraits.filter((r) => r.entity_id !== unrated.id);
+  const before = engine.WorldState.habits.length;
+  const result = engine.applyHold(holder.id, { victimId: unrated.id, technique: 'choke', contestId: 'engine-sparring-null' });
+  assert.equal(result, null);
+  assert.equal(engine.WorldState.habits.length, before);
+});
+
 test('engine.verifyHold reproduces a real engine-level result', () => {
   const holder = strongHolder();
   const victim = weakVictim();

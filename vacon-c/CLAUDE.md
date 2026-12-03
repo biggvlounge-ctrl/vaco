@@ -13194,3 +13194,47 @@ new verbs, live-verified end to end through the real
 disable → re-exploit-refused sequence on the same real property) —
 plus the three new real verb names inserted alphabetically into that
 file's own hardcoded `REQUIRED_VERBS` drift-prevention list.
+
+**A two-hundred-and-twenty-second, closing task #126 — "trait growth
+from real actions (combat/exercise), not just passive habits" — and it
+is narrower than it reads, because most of what it names was already
+real.** `traitDrift.js`'s own `EXERCISES` table already grows real
+traits from `work`/`rest`/`eat`/`gathering`/`compete`/`sparring` —
+"exercise" in the broad sense this task names (building Endurance by
+working, Strength by eating, Speed/Coordination/Stamina by competing)
+has been real since the training/cohesion loop closed task #17. The
+genuine gap, found by checking every real combat ACTION against the
+one real WRITER `sparring` grows from (`behavior.reinforceHabit`,
+called from exactly one place, `engine.js#resolveContest`'s own combat
+branch): two real combat mechanisms called `contest.js` directly and
+never once reached it.
+
+- **`server/groupFights.js` (task #117's own group combat) read
+  `contest.rateEntity`/`winProbability` directly and never called
+  `resolveContest` at all** — so every real gang war this engine has
+  ever run taught its fighters nothing, no matter how many times they
+  fought. Fixed by reinforcing `sparring` directly via `behavior
+  .reinforceHabit` (the identical module-level call `competition.js`'s
+  own `compete` habit already uses, rather than requiring `engine.js`
+  back) for the winning side and every surviving loser in
+  `resolveGroupFight`, and for a surviving re-entrant in
+  `continueFight` — never for anyone who dies in the same round, since
+  there is nobody left to practise. An intervened fight (stopped before
+  anyone was hurt) reinforces nobody either, for the identical reason:
+  nobody actually fought.
+- **`applyHold` (task #136's real choke/knee/punch pressure bar) wraps
+  a deliberately pure function** — `contest.js#resolveHold`'s own
+  header says so, because `verifyHold` depends on re-deriving the
+  identical trace from the recorded seed rather than the live world —
+  so any real consequence has to live in the `engine.js` wrapper, the
+  same seam `resolveContest` already uses for its own reinforcement.
+  Fixed there: both holder and victim are reinforced on a real result
+  (grappling teaches whoever is on either end of it), and never on the
+  `null` `resolveHold` already returns for an unrated entity.
+
+Both fixes reuse the exact real magnitude (`2`) `engine.js`'s own
+`SHOWDOWN_SPARRING_REINFORCEMENT` already uses for a one-on-one
+contest — a group brawl or a hold is not a bigger lesson than a duel,
+just a different shape of the same one, and inventing a second number
+for either would be asserting something nobody measured. 4 new tests
+across `test/group-fights.test.js` and `test/contest-hold.test.js`.
