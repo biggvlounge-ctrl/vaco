@@ -13738,3 +13738,69 @@ New `join-organization` player verb (citizen/leader). New routes
 large-migrating-groups`. 5 new tests in `migrationDynamics.test.js`,
 5 new tests in `migration.test.js` for `affinityFor`/`destinationFor`'s
 blending, 2 new regression tests in `routes.test.js`.
+
+**A two-hundred-and-thirty-second, closing task #145 — "government
+chaos-agent infrastructure sabotage... to suppress organizing" — and
+it is the second task in this session where a wrong assumption inside
+the task itself was caught by actually running it rather than
+trusted.**
+
+**The one real mechanism gap was tiny.** `infrastructure.js#
+failInfrastructure` already exists, is already exported, and its own
+comment already names exactly this use case — "Exported so a scenario
+can fail something deliberately." `grep -rn "failInfrastructure"
+server/engine.js server/actions.js` returned nothing before this
+round: nobody had ever wired it to a player verb. `server/
+infrastructureSabotage.js#directSabotage` closes that, leader-gated
+the same `requireGovernmentLedBy` shape every government verb this
+session built already uses, with the real act itself gated on a real
+subordinate's own real loyalty (`leadership.complianceDraw`, the
+identical compliance shape `party.assembleParty` already carries) —
+"chaos agent" names nothing new, just a real person this session's
+own leader can reach, the same real subordinate `leadership.
+directMission`'s own shape already assumes.
+
+**"Solar"/"generators" were checked and are honestly declared out of
+scope here, not silently absorbed into "electricity."**
+`infrastructure.INFRASTRUCTURE_TYPES` has no such entries — that gap
+already has its own name, task #221, still pending. `directSabotage`
+takes whichever real `infrastructureId` the caller names, across all
+ten real types, rather than hardcoding one.
+
+**"Suppress organizing" needed no new mechanism for the one real
+channel it actually gates — and a first, plausible-sounding version
+of that claim was wrong, caught before it shipped by running it.**
+The first draft assumed sabotaging `electricity` would silently deny
+a city's real telephone channel, reasoning from `media.js`'s own
+header ("a landline is powered from the real CITY-level `electricity`
+infrastructure") and from `bestDirectedChannel`'s own real `isFailed`
+check on a channel's required infra. Both facts are real; the
+conclusion from them was not. `media.js#telephoneReachIn` — the
+function `canUseTelephone` actually calls — gates on `row.condition
+> 0`, a field `failInfrastructure` never touches (it sets `failed_
+since_tick`/`repair_ticks`, never `condition`). Writing the proof test
+first, the way this session's own mutation-verify discipline already
+asks for, caught it immediately: sabotaging electricity and then
+asserting `canUseTelephone` turned false failed, because it stayed
+true. Checked against every real `CHANNELS` entry rather than
+guessing again: only `social_media` names a real `infrastructure`
+value at all (`'internet'`) — `radio`/`tv`/`local_news`/`bulletin`
+are era-gated only, with no infrastructure row of their own to
+sabotage. So the one channel this verb can honestly be shown to deny
+is `social_media`, by sabotaging a real `internet`-type row, and the
+test proves exactly that — `media.availableChannels` loses
+`social_media` the moment the real row fails, which is the real
+consequence that would, in turn, cap `politics.js#computeApproval`'s
+`spread` term and `assessRevolutions`' own `spreadFloor` check.
+Sabotaging `electricity` stays real for its own stated reason (the
+real supply/demand and disease consequences `failInfrastructure`'s
+`OUTAGE_EFFECTS` already carry) — this file does not claim it
+suppresses a channel it does not actually gate, and the wrong first
+assumption is left in the file's own header rather than erased,
+because the mistake is the lesson: a plausible inference from two
+real facts is still a guess until it is run.
+
+New `direct-sabotage` player verb (leader-only). 7 tests, two of them
+through the real dispatcher, including the real `social_media`
+denial proof and a refused-compliance case that leaves the real
+infrastructure row untouched.

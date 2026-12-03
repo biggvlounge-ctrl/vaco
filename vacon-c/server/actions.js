@@ -742,6 +742,25 @@ const ACTIONS = {
     }),
   },
 
+  // Task #145. `infrastructure.failInfrastructure` already exists for
+  // exactly this -- "so a scenario can fail something deliberately" --
+  // and had never been wired to a verb. A leader does not personally
+  // do this; a real subordinate ("chaos agent") is directed, gated on
+  // their own real loyalty (`leadership.complianceDraw`), the same
+  // compliance shape `party.assembleParty` already uses.
+  'direct-sabotage': {
+    summary: 'Direct a real subordinate to sabotage a real piece of infrastructure your government '
+      + 'controls -- leader-only, gated on the subordinate\'s own real loyalty.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId', 'agentEntityId', 'infrastructureId'],
+    verbs: ['directSabotage'],
+    run: (verbs, actorId, body) => verbs.directSabotage(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+      agentEntityId: Number(body.agentEntityId),
+      infrastructureId: Number(body.infrastructureId),
+    }),
+  },
+
   // Task #140. Real prison labor -- the inmate is never the actor
   // here (`actions.js`'s own dispatcher already refuses every action
   // from an imprisoned player), so this is staff-assigned: the actor

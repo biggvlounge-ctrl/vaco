@@ -3577,3 +3577,22 @@ end-to-end regression test added to `routes.test.js`. New
 `join-organization` player verb. New routes `GET /api/communities/:id
 /contested-by-migration`, `GET /api/large-migrating-groups`. 12 new
 tests. See CLAUDE.md's two-hundred-and-thirty-first standing rule.
+
+### Government chaos-agent infrastructure sabotage to suppress organizing (closes task #145)
+`infrastructure.js#failInfrastructure` already existed for exactly
+this -- its own comment says "so a scenario can fail something
+deliberately" -- and had never been wired to a player verb. New
+`server/infrastructureSabotage.js#directSabotage` closes that:
+leader-gated, with the actual act gated on a real subordinate's own
+real loyalty (`leadership.complianceDraw`), the "chaos agent" naming
+nothing new. **A wrong assumption was caught before it shipped by
+actually running the proof test**: sabotaging `electricity` does not
+silently deny a real telephone call the way a first draft assumed --
+`media.js#telephoneReachIn` gates on `row.condition`, a field
+`failInfrastructure` never touches. Checked against every real
+channel, only `social_media` (via a real `internet`-type row) is
+actually gated by the `isFailed` check sabotage triggers, and the
+test proves exactly that chain -- `media.availableChannels` loses
+`social_media` the moment the real row fails. New `direct-sabotage`
+player verb. 7 new tests. See CLAUDE.md's two-hundred-and-thirty-second
+standing rule.

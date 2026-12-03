@@ -86,6 +86,7 @@ const fiscalPolicy = require('./fiscalPolicy.js');
 const prisonLabor = require('./prisonLabor.js');
 const conscription = require('./conscription.js');
 const weaponsPolicy = require('./weaponsPolicy.js');
+const infrastructureSabotage = require('./infrastructureSabotage.js');
 const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
@@ -1112,6 +1113,11 @@ function joinOrganization(actorId, options = {}) {
   return membership.joinOrganization(WorldState, { ...options, entityId: actorId });
 }
 
+// Task #145.
+function directSabotage(actorId, options = {}) {
+  return infrastructureSabotage.directSabotage(WorldState, actorId, options);
+}
+
 // Real, computed-never-stored reports (standing rule 3) — see
 // migrationDynamics.js's own header for why neither needed a new
 // mechanism, only a way to see one that already exists.
@@ -1695,6 +1701,7 @@ const ACTION_VERBS = {
   enactGunBan: (...args) => enactGunBan(...args),
   enforceGunBan: (...args) => enforceGunBan(...args),
   joinOrganization: (...args) => joinOrganization(...args),
+  directSabotage: (...args) => directSabotage(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),
