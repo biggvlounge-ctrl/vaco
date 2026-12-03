@@ -1519,3 +1519,35 @@ test('GET /api/laws accepts its filters without error', { skip: SKIP }, async ()
   const { laws } = await res.json();
   assert.ok(Array.isArray(laws));
 });
+
+// A real, pre-existing defect (task #139, found and fixed this round):
+// `engine.getStatCard`/`getProgression`/`recommendTrainingPartner`
+// were only ever added to the internal `ACTION_VERBS` object, never
+// to the real `module.exports` these three routes call directly —
+// every real request to any of them threw "is not a function",
+// caught by the route's own try/catch and returned as a misleading
+// 400. Nothing in the suite had ever called the REST route itself.
+test('the task #139 stat-card/progression/recommend-training routes answer 200, not the old 400', { skip: SKIP }, async () => {
+  const { npc } = await (await post('/npc/generate', {})).json();
+
+  const card = await get(`/entities/${npc.id}/stat-card`);
+  assert.equal(card.status, 200, `GET stat-card answered ${card.status}`);
+
+  const progression = await get(`/entities/${npc.id}/progression`);
+  assert.equal(progression.status, 200, `GET progression answered ${progression.status}`);
+
+  const training = await get(`/entities/${npc.id}/recommend-training`);
+  assert.equal(training.status, 200, `GET recommend-training answered ${training.status}`);
+});
+
+// Task #144: both real, computed-never-stored reports.
+test('GET /api/communities/:id/contested-by-migration and /api/large-migrating-groups answer 200', { skip: SKIP }, async () => {
+  const res = await get('/communities/999999/contested-by-migration');
+  assert.equal(res.status, 200, `GET contested-by-migration answered ${res.status}`);
+  const body = await res.json();
+  assert.equal(body.contested, false, 'a community nobody ever migrated into is not contested');
+
+  const groups = await get('/large-migrating-groups');
+  assert.equal(groups.status, 200, `GET large-migrating-groups answered ${groups.status}`);
+  assert.ok(Array.isArray(await groups.json()));
+});

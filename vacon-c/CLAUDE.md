@@ -13636,3 +13636,105 @@ firearm in a banned city produces a real `'gun'`-category incident, and
 the ban's own jurisdiction scoping (a law named for one city never
 silently covers another) holds under a direct, scoped check rather
 than only a world-wide one.
+
+**A two-hundred-and-thirty-first, closing task #144 — "migration
+weighted by family/culture/religion + territorial conflict among
+migrants + joining a large migrating group for its leadership" — and
+it found a real, previously-shipped defect while working in the same
+file, fixed in the same round rather than walked past.**
+
+**Part 1 is the one genuine mechanism gap.** `migration.js#destinationFor`'s
+own existing score reads exactly danger, work, vacancies and (via
+`pushFor`) poverty — every term lives on the `shared` snapshot
+`runMigration` builds once per pass, and that file's own header
+already names the consequence: "`pushFor` already knows which need is
+driving this particular person out and nothing consults it." Family,
+culture and religion are the real per-person term that was missing,
+not a fourth community-level statistic. New `affinityFor(worldState,
+npc, communityId)` reads three already-real facts — a real family tie
+(`characterCreation.describeFamilyTree`, task #48/#49's own extended-
+family work) actually resident in the candidate community
+(`areaStats.residentsOf`), a real culture match (`culture.
+getCultureFor`, already attached at the community tier by
+`worldgen.js`), and a real religion match against that community's
+own current residents' real counted mode — each `0`/`1` where a real
+signal exists and `0.5` (neutral, never a real zero) where it does
+not, the twelfth standing rule's "unobserved is not a zero" discipline
+applied to a person's own social ties rather than a trait.
+
+**Blended in a way that could not break a single existing test, and
+measured rather than argued.** A new `affinityWeight` option on
+`destinationFor`, default `0`, changes nothing for a caller that does
+not ask for it — confirmed by running the full pre-existing
+`migration.test.js` suite unchanged before adding a line and getting
+24 of 24 green after. Only `runMigration` passes the real
+`AFFINITY_WEIGHT` (0.25, flagged interpretive, smaller than `WORK_
+WEIGHT` on purpose — a roof and an income are what a push is actually
+about, family/culture/religion breaks a tie rather than overriding
+safety or work). **The real `PULL_MARGIN` gate stays economic-only, on
+purpose** — that constant's own header already warns against touching
+its calibration "incidentally," the seventeenth standing rule's own
+case study, so affinity is blended only into the ranking SCORE among
+candidates that already cleared the real margin, never into whether
+one clears it.
+
+**Parts 2 and 3 needed no new mechanism at all, and checking that
+FIRST is what kept this round small.** "Territorial conflict among
+migrants" over a neighbourhood is `control.js#SCALES.community` —
+task #48/#49's own real, probabilistic takeover — and "joining a
+group for its leadership" is the identical real takeover one SCALE
+over (`SCALES.organization`), both already reachable through the
+real, generic `attempt-takeover`/`assess-takeover` verbs
+(`scale: 'community'` or `scale: 'organization'`). Neither needed
+inventing a second contest system. `server/migrationDynamics.js` adds
+only the two things that were genuinely missing: a way to SEE either
+setup, and a way to actually join a group at all.
+
+`contestedByMigrationOf(worldState, communityId)` is a real,
+computed-never-stored report (standing rule 3) joining `migration.
+movesIn` (who really arrived, and when, over the identical window
+`migration.netRatePer1k` already measures a rate against) with
+`familyDominance.familyHolderOf`/`dominantFamilyOf` (who really holds
+the ground already) — three already-real reads, never a fourth
+"tension" field invented and stored. `largeMigratingGroups` is
+`nomadic.isNomadicOrganization` (real: the leader is on a real active
+journey or at a real active camp, task #60's own definition) filtered
+by `membership.memberCount`, the identical real roster count
+`membership.organizationPresence` already uses elsewhere.
+
+**The one real gap: `grep -rn "joinOrganization" server/engine.js`
+returned nothing before this round.** `membership.joinOrganization`
+has never had a consent gate of its own — real, free, the identical
+posture `economy.hireEntity` already carries (the two-hundred-and-
+twenty-ninth standing rule) — and had simply never been wired to a
+player verb. New `join-organization` verb is deliberately generic
+over every real organization, not scoped to a migrating group
+specifically, because the underlying function draws no such
+distinction and inverting a looser real gate into a narrower invented
+one is exactly the mistake this file's own house rule exists to catch.
+
+**A real, pre-existing defect, found and fixed in the same round
+rather than walked past.** While wiring these two new report
+functions into `engine.js`'s real `module.exports` next to task
+#139's `getStatCard`/`getProgression`/`recommendTrainingPartner`,
+those three were discovered to be ABSENT from it — added only to the
+internal `ACTION_VERBS` object, never to the real exports `server.js`
+calls directly (`engine.getStatCard(...)`, etc.). Every real request
+to `GET /api/entities/:id/stat-card`, `/progression` or
+`/recommend-training` has been throwing "is not a function" since the
+day task #139 shipped, caught by each route's own try/catch and
+returned as a misleading 400 — and nothing in the suite had ever
+called the REST route itself, only the underlying module functions
+directly, the eighteenth standing rule's own shape one layer closer to
+the player than usual. Fixed by adding all three (plus the two new
+ones) to the real exports; `test/routes.test.js`, which spawns a real
+server and sends real HTTP requests, now asserts all three answer 200
+rather than the old 400 — a regression this file's own existing
+`routes.test.js` could have caught on day one had any test called the
+route rather than the module.
+
+New `join-organization` player verb (citizen/leader). New routes
+`GET /api/communities/:id/contested-by-migration`, `GET /api/
+large-migrating-groups`. 5 new tests in `migrationDynamics.test.js`,
+5 new tests in `migration.test.js` for `affinityFor`/`destinationFor`'s
+blending, 2 new regression tests in `routes.test.js`.

@@ -466,3 +466,101 @@ test('a draw still refuses when nowhere clears the margin', () => {
       `a draw of ${draw} moved somebody to a place no better than where they are`);
   }
 });
+
+// ---------------------------------------------------------------------
+// Task #144: migration weighted by family/culture/religion
+// ---------------------------------------------------------------------
+
+test('affinityFor: a real sibling already living there is a real pull, an empty signal is neutral', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  const mover = person(w, 1);
+  const sibling = person(w, 2);
+  w.families = [{ id: 1, head_npc_id: mover, surname: 'Test' }];
+  w.familyMemberships = [
+    { entity_id: mover, family_id: 1, role: 'head' },
+    { entity_id: sibling, family_id: 1, role: 'sibling' },
+  ];
+  const npc = w.npcs.find((n) => n.id === mover);
+
+  // Community 2 really holds a sibling; community 3 is real but holds
+  // nobody of the mover's — a real, known absence, not an unknown.
+  community(w, 3);
+  assert.equal(migration.affinityFor(w, npc, 2), (1 + 0.5 + 0.5) / 3,
+    'a real sibling there should read as a real family pull, everything else unknown');
+  assert.equal(migration.affinityFor(w, npc, 3), (0 + 0.5 + 0.5) / 3,
+    'a real, known family who definitely is not there should score 0 on that term, not neutral');
+});
+
+test('affinityFor: a mover with no real family anywhere reads as fully neutral, not as unwelcoming', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  const mover = person(w, 1);
+  const npc = w.npcs.find((n) => n.id === mover);
+
+  assert.equal(migration.affinityFor(w, npc, 2), 0.5,
+    'nobody real anywhere should read as neutral on every term, never as a real zero');
+});
+
+test('affinityFor: a real religion match among current residents is a real pull', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  const mover = person(w, 1);
+  w.npcs.find((n) => n.id === mover).religion = 'tidewater';
+  const sameFaith = person(w, 2);
+  w.npcs.find((n) => n.id === sameFaith).religion = 'tidewater';
+  const otherFaith = person(w, 2);
+  w.npcs.find((n) => n.id === otherFaith).religion = 'ridge';
+  const npc = w.npcs.find((n) => n.id === mover);
+
+  // Community 2's real residents are 1 'tidewater' and 1 'ridge' —
+  // tidewater is the real mode, and it matches the mover's own.
+  assert.equal(migration.affinityFor(w, npc, 2), (0.5 + 0.5 + 1) / 3);
+});
+
+test('destinationFor: affinityWeight is zero by default, so an untouched caller sees the unblended economic score', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  home(w, 2);
+  const shared = {
+    danger: new Map([[1, 0.9], [2, 0.1]]),
+    vacancies: migration.vacanciesByCommunity(w),
+    work: new Map([[1, 0.1], [2, 0.9]]),
+  };
+  const npc = { id: 1, communityId: 1, home_property_id: null };
+  const withoutAffinity = migration.destinationFor(w, npc, shared);
+  const explicitZero = migration.destinationFor(w, npc, shared, { affinityWeight: 0 });
+  assert.equal(withoutAffinity.score, explicitZero.score);
+  assert.equal(withoutAffinity.score, migration.desirability(w, 2, shared));
+});
+
+test('destinationFor: a real family tie can tip an otherwise-tied ranking, without touching the real PULL_MARGIN gate', () => {
+  const w = world();
+  community(w, 1); community(w, 2); community(w, 3);
+  home(w, 2); home(w, 3);
+  const mover = person(w, 1);
+  const sibling = person(w, 3);
+  w.families = [{ id: 1, head_npc_id: mover, surname: 'Test' }];
+  w.familyMemberships = [
+    { entity_id: mover, family_id: 1, role: 'head' },
+    { entity_id: sibling, family_id: 1, role: 'sibling' },
+  ];
+  const npc = w.npcs.find((n) => n.id === mover);
+
+  // Communities 2 and 3 are economically IDENTICAL, both comfortably
+  // over the real margin against community 1 — a tie an argmax breaks
+  // only by iteration order.
+  const shared = {
+    danger: new Map([[1, 0.9], [2, 0.1], [3, 0.1]]),
+    vacancies: migration.vacanciesByCommunity(w),
+    work: new Map([[1, 0.1], [2, 0.9], [3, 0.9]]),
+  };
+
+  const unweighted = migration.destinationFor(w, npc, shared);
+  assert.equal(unweighted.community.id, 2,
+    'a true economic tie should go to whichever community sorts first');
+
+  const weighted = migration.destinationFor(w, npc, shared, { affinityWeight: migration.AFFINITY_WEIGHT });
+  assert.equal(weighted.community.id, 3,
+    "the real sibling in community 3 should tip an otherwise-tied choice, not override it blindly");
+});

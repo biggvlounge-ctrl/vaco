@@ -74,6 +74,8 @@ const party = require('./party.js');
 const travel = require('./travel.js');
 const camps = require('./camps.js');
 const nomadic = require('./nomadic.js');
+const membership = require('./membership.js');
+const migrationDynamics = require('./migrationDynamics.js');
 const vehicles = require('./vehicles.js');
 const tribeWealth = require('./tribeWealth.js');
 const tacticalAdvisor = require('./tacticalAdvisor.js');
@@ -1100,6 +1102,27 @@ function enforceGunBan(actorId, options = {}) {
   return weaponsPolicy.enforceGunBan(WorldState, actorId, options);
 }
 
+// Task #144. `membership.joinOrganization` has never had a consent
+// gate of its own (same posture `economy.hireEntity` already carries,
+// per the two-hundred-and-twenty-ninth standing rule) and was never
+// wired to a player verb before this — generic over every real
+// organization, not only a migrating one, since the underlying
+// function draws no such distinction.
+function joinOrganization(actorId, options = {}) {
+  return membership.joinOrganization(WorldState, { ...options, entityId: actorId });
+}
+
+// Real, computed-never-stored reports (standing rule 3) — see
+// migrationDynamics.js's own header for why neither needed a new
+// mechanism, only a way to see one that already exists.
+function getContestedByMigration(communityId, options = {}) {
+  return migrationDynamics.contestedByMigrationOf(WorldState, Number(communityId), options);
+}
+
+function getLargeMigratingGroups(options = {}) {
+  return migrationDynamics.largeMigratingGroups(WorldState, options);
+}
+
 // Task #123: three real verbs over `server/surveillance.js`, not one
 // mechanism wearing three names — see that file's own header for why
 // `installCamera` carries a real ownership gate and the other two
@@ -1671,6 +1694,7 @@ const ACTION_VERBS = {
   conscriptLabor: (...args) => conscriptLabor(...args),
   enactGunBan: (...args) => enactGunBan(...args),
   enforceGunBan: (...args) => enforceGunBan(...args),
+  joinOrganization: (...args) => joinOrganization(...args),
   getAtLargeFugitives: (...args) => getAtLargeFugitives(...args),
   getFugitiveClue: (...args) => getFugitiveClue(...args),
   guessFugitiveLocation: (...args) => guessFugitiveLocation(...args),
@@ -2741,4 +2765,22 @@ module.exports = {
   FLOW_SIGNALS: Object.keys(flows.SIGNALS),
   describeFlows,
   addFlowTemplate,
+  // **A real, pre-existing defect, found and fixed here rather than
+  // walked past.** Task #139 added `GET /api/entities/:id/stat-card`/
+  // `/progression`/`/recommend-training` in `server.js`, each calling
+  // `engine.getStatCard`/`getProgression`/`recommendTrainingPartner`
+  // directly — and all three were only ever added to the internal
+  // `ACTION_VERBS` object, never to this real `module.exports`. Every
+  // one of those three routes has been throwing "engine.getStatCard is
+  // not a function" (caught by the route's own try/catch and returned
+  // as a misleading 400) since the day it shipped — nothing in the
+  // suite called the REST route itself, only the underlying module
+  // functions directly. See the two-hundred-and-thirty-first standing
+  // rule.
+  getStatCard,
+  getProgression,
+  recommendTrainingPartner,
+  // Task #144.
+  getContestedByMigration,
+  getLargeMigratingGroups,
 };

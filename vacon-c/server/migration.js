@@ -51,6 +51,8 @@ const countryPacks = require('./countryPacks.js');
 const regionalTemperamentPacks = require('./regionalTemperamentPacks.js');
 const motivation = require('./motivation.js');
 const propertyModule = require('./property.js');
+const culture = require('./culture.js');
+const characterCreation = require('./characterCreation.js');
 const { seededDraw } = require('./seeded.js');
 
 let nextMigrationId = 1;
@@ -474,6 +476,88 @@ function desirability(worldState, communityId, shared) {
     (1 - danger) * (1 - WORK_WEIGHT) + work * WORK_WEIGHT));
 }
 
+// ---------------------------------------------------------------------
+// Task #144: migration weighted by family/culture/religion
+// ---------------------------------------------------------------------
+// Checked first: `desirability` above reads exactly danger, work,
+// vacancies and (via `pushFor`) poverty -- every term lives on
+// `shared`, built once for the whole pass, so every person pushed on
+// the same tick who considered the same candidate got the same
+// number. That is this file's own already-diagnosed gap, named in
+// `destinationFor`'s header below: "`pushFor` already knows which need
+// is driving this particular person out and nothing consults it" --
+// family/culture/religion is the real per-person term that was
+// missing, not a fourth community-level statistic.
+//
+// **Zero new substrate.** A real family tie is `characterCreation.
+// describeFamilyTree` (already real, already tested, task #48/#49's
+// own extended-family work) checked against who actually, currently
+// lives in the candidate community (`areaStats.residentsOf`, the
+// identical real read `desirability`'s own callers already use
+// elsewhere in this file). A real culture match is `culture.
+// getCultureFor`, already attached at the community tier by
+// `worldgen.js` for every community a pack-free world generates. A
+// real religion match is the real `npc.religion` field (set by every
+// world, real pack or the invented fallback vocabulary alike) against
+// the candidate community's own real, counted MODE among its current
+// residents -- never a second religion-share statistic, since
+// `residentsOf` already gives every resident's own real value.
+//
+// Each of the three terms is `0`/`1` where a real signal exists and
+// `0.5` (neutral -- unknown, not unwelcoming) where it does not, the
+// same "unobserved is not a zero" discipline the twelfth standing rule
+// already holds for a trait nobody has generated. Averaged evenly
+// across the three: flagged interpretive, the same posture `GUN_BAN_
+// FAVOURABILITY` and every other hand-picked blend in this registry
+// already carries -- no document scores how much family outweighs
+// culture outweighs religion in a decision to move.
+function affinityFor(worldState, npc, communityId) {
+  const residents = areaStats.residentsOf(worldState, communityId);
+
+  const tree = characterCreation.describeFamilyTree(worldState, npc.id);
+  const familyIds = new Set([
+    ...tree.parents.map((p) => p.id),
+    ...tree.siblings.map((s) => s.id),
+    ...tree.cousins.flatMap((group) => [group.auntOrUncle, ...group.children].map((p) => p.id)),
+  ].filter((id) => id != null));
+  const familyScore = familyIds.size === 0 ? 0.5
+    : (residents.some((r) => familyIds.has(r.id)) ? 1 : 0);
+
+  const mine = culture.getCultureFor(worldState, npc.id);
+  const there = culture.getCultureFor(worldState, communityId);
+  const cultureScore = (!mine || !there) ? 0.5
+    : (mine.culture.id === there.culture.id ? 1 : 0);
+
+  let religionScore = 0.5;
+  if (npc.religion != null) {
+    const tally = new Map();
+    for (const resident of residents) {
+      if (resident.religion == null) continue;
+      tally.set(resident.religion, (tally.get(resident.religion) ?? 0) + 1);
+    }
+    if (tally.size > 0) {
+      let mode = null;
+      let best = -1;
+      for (const [value, count] of tally) {
+        if (count > best) { best = count; mode = value; }
+      }
+      religionScore = mode === npc.religion ? 1 : 0;
+    }
+  }
+
+  return (familyScore + cultureScore + religionScore) / 3;
+}
+
+//: Flagged interpretive, the same posture `WORK_WEIGHT` and every
+//: other hand-picked blend weight in this registry carries. Smaller
+//: than `WORK_WEIGHT` on purpose -- a roof and an income are what a
+//: push is actually about; family/culture/religion breaks a tie
+//: between otherwise-similar destinations rather than overriding
+//: safety or work outright. Zero by default on every existing caller
+//: of `destinationFor` -- only `runMigration` below passes it, so this
+//: constant changes nothing for a caller that does not ask for it.
+const AFFINITY_WEIGHT = 0.25;
+
 // Real community-level poverty rate, by id — `areaStats.statsFor`'s
 // own already-computed `povertyRate`, never a second poverty
 // calculation invented here. Absent from the map (rather than a
@@ -627,7 +711,7 @@ function vacanciesByCommunity(worldState) {
 // different question from "where does this person go" and both are
 // worth being able to ask.
 function destinationFor(worldState, npc, shared, options = {}) {
-  const { draw = null } = options;
+  const { draw = null, affinityWeight = 0 } = options;
   const here = desirability(worldState, npc.communityId, shared);
   // Somewhere with no vacancy of its own still has a "here" worth
   // comparing against — a person living in a full block can still
@@ -640,10 +724,18 @@ function destinationFor(worldState, npc, shared, options = {}) {
   const options_ = [];
   for (const community of worldState.communities || []) {
     if (community.id === npc.communityId) continue;
+    // **The real PULL_MARGIN gate stays economic-only, on purpose.**
+    // That constant's own header already warns against touching its
+    // calibration "incidentally" — family/culture/religion breaks a
+    // tie among candidates that already cleared the real safety/work
+    // margin, it never helps a candidate clear it.
     const score = desirability(worldState, community.id, shared);
     if (score === null) continue;
     if (score < current + PULL_MARGIN) continue;
-    options_.push({ community, score, edge: score - current });
+    const rankScore = affinityWeight > 0
+      ? score * (1 - affinityWeight) + affinityFor(worldState, npc, community.id) * affinityWeight
+      : score;
+    options_.push({ community, score: rankScore, edge: rankScore - current });
   }
   if (options_.length === 0) return null;
   // Sorted by id so the weighting walks the same order every time —
@@ -779,6 +871,7 @@ function runMigration(worldState, options = {}) {
     // and a rate were conflated and produced a warzone.
     const destination = destinationFor(worldState, npc, shared, {
       draw: seededDraw([seed, 'destination', tick, index]),
+      affinityWeight: AFFINITY_WEIGHT,
     });
     if (!destination) return;
 
@@ -878,6 +971,8 @@ module.exports = {
   povertyByCommunity,
   vacanciesByCommunity,
   destinationFor,
+  affinityFor,
+  AFFINITY_WEIGHT,
   record,
   relocate,
   runMigration,

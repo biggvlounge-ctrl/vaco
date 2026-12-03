@@ -3546,3 +3546,34 @@ task names: a governed area prosecutes it, a contested/lawless area
 where a faction holds the ground answers with group law instead. New
 `enact-gun-ban`/`enforce-gun-ban` player verbs. 10 new tests. See
 CLAUDE.md's two-hundred-and-thirtieth standing rule.
+
+### Migration weighted by family/culture/religion + territorial conflict among migrants + joining a large migrating group for its leadership (closes task #144)
+`migration.js#destinationFor`'s own score read exactly danger, work,
+vacancies and poverty -- every term from a world-level snapshot, no
+per-person term at all, the gap that file's own header had already
+named. New `affinityFor` reads three already-real per-person facts --
+a real family tie actually resident in a candidate community, a real
+culture match, and a real religion match against that community's own
+residents -- blended into `destinationFor` only through a new
+`affinityWeight` option, default `0` so every existing caller is
+unaffected (the full pre-existing migration suite passed unchanged).
+"Territorial conflict among migrants" and "joining a group for its
+leadership" needed no new mechanism at all: both are the already-real
+`control.js` takeover (community scale and organization scale) behind
+the existing `attempt-takeover` verb. `server/migrationDynamics.js`
+adds only what was genuinely missing -- a real report on which
+communities migration has made contested, a real report on which
+organizations are large enough migrating groups to be worth joining,
+and (the one real gap, `grep -rn "joinOrganization" server/engine.js`
+returned nothing before this) a generic `join-organization` player
+verb wiring up the real, already-free `membership.joinOrganization`.
+**A real, pre-existing defect found and fixed along the way**: task
+#139's three stat-card/progression/recommend-training REST routes had
+been throwing "is not a function" since the day they shipped --
+`getStatCard`/`getProgression`/`recommendTrainingPartner` were added
+to the internal dispatcher object but never to the real
+`module.exports` those routes call directly. Fixed, with a real
+end-to-end regression test added to `routes.test.js`. New
+`join-organization` player verb. New routes `GET /api/communities/:id
+/contested-by-migration`, `GET /api/large-migrating-groups`. 12 new
+tests. See CLAUDE.md's two-hundred-and-thirty-first standing rule.

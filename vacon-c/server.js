@@ -401,6 +401,28 @@ app.get('/api/entities/:id/recommend-training', (req, res) => {
   }
 });
 
+// Task #144: which communities migration has really made contested --
+// pure read, never stored. See migrationDynamics.js's own header.
+app.get('/api/communities/:id/contested-by-migration', (req, res) => {
+  try {
+    res.json(engine.getContestedByMigration(Number(req.params.id)));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Task #144: real, currently-nomadic organizations with a real roster
+// worth joining. `minMembers` is optional (`?minMembers=8`). See
+// migrationDynamics.js's own header.
+app.get('/api/large-migrating-groups', (req, res) => {
+  const minMembers = req.query.minMembers != null ? Number(req.query.minMembers) : undefined;
+  try {
+    res.json(engine.getLargeMigratingGroups({ minMembers }));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // A real Carmen Sandiego-style pursuit -- see fugitives.js's own
 // header. The list is real, computed, never stored; a clue is a real
 // fact about the fugitive's own current real location, never

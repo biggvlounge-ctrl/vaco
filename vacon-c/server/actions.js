@@ -722,6 +722,26 @@ const ACTIONS = {
     }),
   },
 
+  // Task #144. `membership.joinOrganization` has never had a consent
+  // gate of its own -- real, free, generic over every real
+  // organization, not scoped to a "migrating" group specifically,
+  // because the underlying function draws no such distinction.
+  // `migrationDynamics.largeMigratingGroups` is the real discovery
+  // step pointing a player at a real, worthwhile `organizationId`
+  // here; `attempt-takeover`/`assess-takeover` (`scale:
+  // 'organization'`) is the real, already-existing way to go on to
+  // lead one.
+  'join-organization': {
+    summary: 'Join a real organization -- including a real, currently-migrating one.',
+    modes: ['citizen', 'leader'],
+    requires: ['organizationId'],
+    verbs: ['joinOrganization'],
+    run: (verbs, actorId, body) => verbs.joinOrganization(actorId, {
+      organizationId: Number(body.organizationId),
+      role: body.role ?? null,
+    }),
+  },
+
   // Task #140. Real prison labor -- the inmate is never the actor
   // here (`actions.js`'s own dispatcher already refuses every action
   // from an imprisoned player), so this is staff-assigned: the actor
