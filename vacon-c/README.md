@@ -3887,3 +3887,21 @@ actually present, and `runChaosRecruitment`'s chance scales by
 measurably lower where one actually does. 10 new tests, including a
 real mutation-style comparison proving it does something. See
 CLAUDE.md's two-hundred-and-forty-third standing rule.
+
+### Open-air drug markets + illegal gambling houses as emergent collapse-era landmarks/activity (closes task #177)
+Neither real phenomenon has a per-city data source this project could
+import -- both are hyperlocal and often temporary, the same honest gap
+that already made `crimeHotspotPacks.js` a two-city exception rather
+than a national one -- so both readings are emergent, derived live
+from substrate this engine already has. `server/collapseMarkets.js`'s
+`openAirDrugMarketIn`/`illegalGamblingHouseIn` designate a real
+vacant/condemned property (task #47) in a real `authority.writOf`
+lawless community, provided a real gang operator
+(`drugTrade.gangOf`/`membership.gangTierFor`'s own soldier/associate
+floor) is actually there -- holding a real substance for the
+drug-market reading, present at all for the gambling-house reading.
+Several real candidates resolve by worst condition first. Never
+stored; a site that stops qualifying is simply not reported next call.
+`GET /api/communities/:id/open-air-drug-market` and `GET
+/api/communities/:id/illegal-gambling-house` expose it. 11 new tests.
+See CLAUDE.md's two-hundred-and-forty-fourth standing rule.

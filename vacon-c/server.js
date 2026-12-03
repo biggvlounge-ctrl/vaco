@@ -289,6 +289,18 @@ app.get('/api/entities/:id/music-genre-field', (req, res) => {
   res.json({ entityId: Number(req.params.id), genreField: engine.getMusicGenreField(Number(req.params.id)) });
 });
 
+// Real, live reads of a real vacant/condemned property an actual gang
+// operator is working out of in a real lawless community -- never
+// stored, `null` the moment any one real condition stops holding. See
+// collapseMarkets.js's own header for the full real gating.
+app.get('/api/communities/:id/open-air-drug-market', (req, res) => {
+  res.json({ communityId: Number(req.params.id), property: engine.getOpenAirDrugMarket(Number(req.params.id)) });
+});
+
+app.get('/api/communities/:id/illegal-gambling-house', (req, res) => {
+  res.json({ communityId: Number(req.params.id), property: engine.getIllegalGamblingHouse(Number(req.params.id)) });
+});
+
 // Real, live roster of who is currently escorting this entity -- see
 // party.js's own header. Never stored; recomputed from
 // worldState.partyMemberships on every call.

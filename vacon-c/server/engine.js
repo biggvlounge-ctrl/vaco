@@ -91,6 +91,7 @@ const fugitives = require('./fugitives.js');
 const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
 const musicGenres = require('./musicGenres.js');
+const collapseMarkets = require('./collapseMarkets.js');
 const mainCharacters = require('./mainCharacters.js');
 const recurringCharacters = require('./recurringCharacters.js');
 const missionTriggers = require('./missionTriggers.js');
@@ -2554,6 +2555,19 @@ function getHoldings(ownerEntityId) {
   return property.getHoldings(WorldState, ownerEntityId);
 }
 
+// Task #177 — real, live, never-stored reads of a real vacant/condemned
+// property an actual gang operator is working out of in a real lawless
+// community. `null` the moment any one of those real conditions stops
+// holding. See `collapseMarkets.js`'s own header for the full real
+// gating.
+function getOpenAirDrugMarket(communityId) {
+  return collapseMarkets.openAirDrugMarketIn(WorldState, Number(communityId));
+}
+
+function getIllegalGamblingHouse(communityId) {
+  return collapseMarkets.illegalGamblingHouseIn(WorldState, Number(communityId));
+}
+
 // ---------------------------------------------------------------------------
 // Political — governments, elections, laws, revolutions
 // ---------------------------------------------------------------------------
@@ -2771,6 +2785,8 @@ module.exports = {
   landmarkSignificanceOf,
   takeoverRequirementsCardFor,
   getHoldings,
+  getOpenAirDrugMarket,
+  getIllegalGamblingHouse,
   listGovernments,
   foundGovernment,
   listElections,

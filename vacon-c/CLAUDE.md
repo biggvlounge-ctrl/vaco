@@ -14583,3 +14583,53 @@ require would have been the exact circular-require trap
 `justice.js#ensurePrisonGang`'s own header already names and works
 around identically, since `youthPrograms.js` already requires
 `recruitment.js` for `BASE_RECRUITMENT_RISK`.
+
+**A two-hundred-and-forty-fourth, closing task #177 — "open-air drug
+markets + illegal gambling houses as emergent collapse-era
+landmarks/activity."**
+
+Both real phenomena were checked for a per-city register this project
+could import, the discipline every other pack in this file follows,
+and neither has one — open-air markets and back-room gambling houses
+are hyperlocal and often temporary, not standing civic institutions
+with a public address list a national source would carry. The honest
+precedent is the thirty-fourth standing rule's own two-city exception
+for crime-hotspot data: no national register exists at this grain, so
+this is EMERGENT, derived live from substrate this engine already has,
+never an invented per-city count.
+
+**"Collapse-era" is `authority.js`'s own real lawless regime, not a
+second invented chaos threshold** — the seventeenth standing rule's
+lesson applied before the mistake: a governed or merely contested area
+still has the state's reach answering for what happens there, so
+neither reading fires unless `authority.writOf`'s own real `regime`
+reads `lawless`.
+
+**The site is a real vacant/condemned property, task #47's own
+substrate** (`property.isCondemned`, `properties.occupants` empty) —
+the honest real-world setting for either phenomenon, not an ordinary
+occupied home or licensed business. Several real candidates in one
+community resolve by worst real condition first (most visibly
+abandoned is most plausible), tied on the lower real id — the
+identical deterministic-pick shape `justice.js#ensurePrisonGang`'s own
+leader draw already uses.
+
+**Gated on a real operator actually being there — an abandoned
+building in a lawless area with nobody running anything is just an
+abandoned building.** `drugTrade.gangOf`/`membership.gangTierFor`'s
+own real soldier/associate floor (the identical population
+`runStreetDealing` and `loanSharking.operatorGangFor` already require)
+is reused unwrapped into a presence check: a real person actually
+holding a real substance for the drug-market reading; a real
+qualifying street-level operator, with no substance required, for the
+gambling-house reading, since real-world illegal gambling has no
+equivalent "holding inventory" fact to check.
+
+`server/collapseMarkets.js` is the new file — `openAirDrugMarketIn`/
+`illegalGamblingHouseIn`, real, live, never stored, `null` the moment
+any one real condition stops holding (standing rule 3's own posture,
+same as `influence.influenceRatingOf`). `GET /api/communities/:id/
+open-air-drug-market` and `GET /api/communities/:id/illegal-gambling-
+house` expose them. 11 new tests, built against the identical
+constructed-`lawless`-world recipe `test/corruption.test.js`'s own
+`lawlessCommunity` helper already established and verified.
