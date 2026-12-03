@@ -215,8 +215,145 @@ function pathwayFor(group) {
   return PATHWAY_BY_GROUP[group] ?? null;
 }
 
+// ---------------------------------------------------------------------
+// Task #172: real, NAMED visa/legal-status categories — one level
+// deeper than the six-value classification above
+// ---------------------------------------------------------------------
+// `PATHWAY_BY_GROUP` answers "which broad channel" (family-sponsored,
+// employment-based, ...). This answers "which specific, real, named
+// program" — TPS, H-1B, the Cuban Adjustment Act, CHNV parole, the
+// U.S. Refugee Admissions Program — for the groups where one program
+// is well-documented enough to name directly, not forced onto every
+// group the way the broad classification is.
+//
+// **Checked fresh this round, and the landscape had shifted
+// significantly since this module's own earlier comments were
+// written — TPS is not a stable, permanent designation, and treating
+// it as one would have been exactly the kind of stale-citation
+// mistake this file's own thirty-eighth standing rule already warns
+// against.** As of this check (3 Dec 2026), the administration seated
+// Jan 2025 has terminated TPS for 13 countries (Congressional
+// Research Service fact sheet, updated 22 Oct 2026). Specifically:
+// Honduras's TPS was terminated effective 8 Sept 2025 (a federal
+// district court vacated the termination 31 Dec 2025, but the Ninth
+// Circuit stayed that order pending appeal, and DHS confirmed the
+// termination remained in effect as of Aug 2026); Venezuela's 2021
+// TPS designation and its work authorization ended 7 Nov 2025; the
+// U.S. Supreme Court ruled 6-3 on 25 June 2026 that the administration
+// may end Haiti's TPS too, with formal effect roughly 32 days later —
+// reversing what this module's own earlier `haitian` comment said.
+// **El Salvador's TPS is the one holdout still in effect** as of the
+// same 22 Oct 2026 CRS report — DHS has not announced a termination
+// decision for it. The separate CHNV (Cuba/Haiti/Nicaragua/Venezuela)
+// humanitarian parole program is ALSO terminated: DHS ended the
+// process 25 March 2025, the Supreme Court lifted a lower-court pause
+// on 30 May 2025, and DHS began revoking parole and work authorization
+// in June 2025 (CBP: 531,690 people were granted parole under the
+// program at its peak).
+//
+// Each entry below carries its own real `status` and this round's
+// check date, rather than being presented as a timeless fact — the
+// same discipline `organizedCrimeReference.js`'s CJNG entry already
+// holds for a leadership dispute still in motion.
+const STATUS_VALUES = ['active', 'terminated', 'litigation-pending'];
+const CHECKED_AS_OF = '2026-12-03';
+
+const NAMED_CATEGORY_BY_GROUP = {
+  salvadoran: {
+    program: 'Temporary Protected Status (TPS)',
+    status: 'active',
+    note: 'The single largest TPS population of any country (since the 2001 earthquakes). '
+      + 'Still in effect per the most recent (22 Oct 2026) Congressional Research Service '
+      + 'fact sheet; DHS has not announced a termination decision.',
+  },
+  haitian: {
+    program: 'Temporary Protected Status (TPS)',
+    status: 'terminated',
+    note: 'Real and long-standing (since the 2010 earthquake), but the U.S. Supreme Court '
+      + 'ruled 6-3 on 25 June 2026 that the administration may end it, with formal effect '
+      + 'roughly 32 days later — carried here as ended, reversing this module\'s own earlier '
+      + 'characterization. The separate CHNV humanitarian parole program (below) also '
+      + 'covered Haitian nationals and is terminated as well.',
+  },
+  venezuelan: {
+    program: 'Temporary Protected Status (TPS)',
+    status: 'terminated',
+    note: 'The 2021 TPS designation and its work authorization ended 7 Nov 2025. The '
+      + 'separate CHNV humanitarian parole program (below) also covered Venezuelan '
+      + 'nationals and is terminated as well.',
+  },
+  honduran: {
+    program: 'Temporary Protected Status (TPS)',
+    status: 'terminated',
+    note: 'Terminated effective 8 Sept 2025; a federal district court vacated the '
+      + 'termination 31 Dec 2025, but the Ninth Circuit stayed that order pending appeal, '
+      + 'and DHS confirmed the termination remained in effect as of Aug 2026.',
+  },
+  'asian-indian': {
+    program: 'H-1B (specialty-occupation nonimmigrant visa) / employment-based (EB) immigrant visa categories',
+    status: 'active',
+    note: 'One of the most consistently documented patterns in DHS\'s own category tables — '
+      + 'not a renewable designation like TPS, so not subject to the same termination '
+      + 'process checked for the groups above.',
+  },
+  cuban: {
+    program: 'Cuban Adjustment Act of 1966',
+    status: 'active',
+    note: 'A standing law, not a renewable designation like TPS — the real mechanism behind '
+      + 'decades of Cuban refugee/asylee status, including the "wet foot, dry foot" policy '
+      + 'era (ended 2017). The separate CHNV humanitarian parole program (below) also '
+      + 'covered Cuban nationals and is terminated.',
+  },
+  somali: {
+    program: 'U.S. Refugee Admissions Program (USRAP)',
+    status: 'active',
+    note: 'The standard federal refugee-resettlement program behind Minnesota\'s own '
+      + 'well-documented Somali resettlement.',
+  },
+  bosnian: {
+    program: 'U.S. Refugee Admissions Program (USRAP)',
+    status: 'active',
+    note: 'The standard federal refugee-resettlement program behind St. Louis\'s own '
+      + 'well-documented Bosnian resettlement after the 1992-95 war.',
+  },
+};
+
+for (const group of Object.keys(NAMED_CATEGORY_BY_GROUP)) {
+  if (!ancestryPacks.GROUPS.includes(group)) {
+    throw new Error(`migrationPathwayPacks.js: NAMED_CATEGORY_BY_GROUP has "${group}", not in ancestryPacks.GROUPS`);
+  }
+  if (!STATUS_VALUES.includes(NAMED_CATEGORY_BY_GROUP[group].status)) {
+    throw new Error(`migrationPathwayPacks.js: "${group}"'s named-category status must be one of ${STATUS_VALUES.join(', ')}`);
+  }
+}
+
+// A real, SEPARATE program from TPS, covering some of the same
+// countries — carried as its own fact rather than folded into the TPS
+// entries above, since the two are legally distinct programs with
+// their own separate termination histories. `ancestryPacks.GROUPS`
+// has no `nicaraguan` entry, so only the three groups it does have are
+// listed here.
+const CHNV_PAROLE = {
+  program: 'CHNV (Cuba/Haiti/Nicaragua/Venezuela) humanitarian parole',
+  status: 'terminated',
+  groups: ['cuban', 'haitian', 'venezuelan'],
+  note: 'DHS ended the CHNV process 25 March 2025; the Supreme Court lifted a lower-court '
+    + 'pause on 30 May 2025, and DHS began revoking parole and work authorization in June '
+    + '2025. CBP reports 531,690 people were granted parole under the program at its peak.',
+};
+
+// The real named category for a group, or null when this table has
+// none that precise for it — most groups genuinely have no single,
+// well-documented named program, and `null` is the honest answer
+// rather than a guessed one.
+function namedCategoryFor(group) {
+  return NAMED_CATEGORY_BY_GROUP[group] ?? null;
+}
+
 // The classification for a group, or null for `other` and any name
-// this table does not recognise — never a guessed default.
+// this table does not recognise — never a guessed default. Carries
+// the deeper named category too, when one exists, as an additive
+// field — `null` for every group this table has no named program for.
 function describePathway(group) {
   const pathway = pathwayFor(group);
   if (!pathway) return null;
@@ -224,12 +361,18 @@ function describePathway(group) {
     group,
     pathway,
     source: 'dhs-yearbook-cbp-enforcement-statistics',
+    namedCategory: namedCategoryFor(group),
   };
 }
 
 module.exports = {
   PATHWAYS,
   PATHWAY_BY_GROUP,
+  STATUS_VALUES,
+  CHECKED_AS_OF,
+  NAMED_CATEGORY_BY_GROUP,
+  CHNV_PAROLE,
   pathwayFor,
+  namedCategoryFor,
   describePathway,
 };

@@ -78,3 +78,67 @@ test('compositionOf reports a null dominantPathway when nothing is recorded', ()
   const composition = demographics.compositionOf({ npcs: [], languages: [] }, residents);
   assert.equal(composition.ethnicity.dominantPathway, null);
 });
+
+// ---------------------------------------------------------------------
+// Task #172: real, named visa/legal-status categories — one level
+// deeper than the six-value classification above
+// ---------------------------------------------------------------------
+
+test('namedCategoryFor is null for groups with no single well-documented named program', () => {
+  for (const group of ['german', 'mexican', 'nigerian', 'other', 'martian']) {
+    assert.equal(migrationPathwayPacks.namedCategoryFor(group), null);
+  }
+});
+
+test('El Salvador\'s TPS is carried as the one still-active holdout among the named TPS groups', () => {
+  const named = migrationPathwayPacks.namedCategoryFor('salvadoran');
+  assert.equal(named.program, 'Temporary Protected Status (TPS)');
+  assert.equal(named.status, 'active');
+});
+
+test('Haiti, Venezuela and Honduras TPS are carried as terminated, not as a timeless active fact', () => {
+  for (const group of ['haitian', 'venezuelan', 'honduran']) {
+    const named = migrationPathwayPacks.namedCategoryFor(group);
+    assert.equal(named.program, 'Temporary Protected Status (TPS)');
+    assert.equal(named.status, 'terminated');
+  }
+});
+
+test('Asian-Indian\'s named category is H-1B/employment-based, a standing visa class rather than a renewable TPS designation', () => {
+  const named = migrationPathwayPacks.namedCategoryFor('asian-indian');
+  assert.match(named.program, /H-1B/);
+  assert.equal(named.status, 'active');
+});
+
+test('Cuban\'s named category is the Cuban Adjustment Act of 1966, a standing law rather than a renewable designation', () => {
+  const named = migrationPathwayPacks.namedCategoryFor('cuban');
+  assert.equal(named.program, 'Cuban Adjustment Act of 1966');
+  assert.equal(named.status, 'active');
+});
+
+test('Somali and Bosnian\'s named category is the U.S. Refugee Admissions Program', () => {
+  assert.equal(migrationPathwayPacks.namedCategoryFor('somali').program, 'U.S. Refugee Admissions Program (USRAP)');
+  assert.equal(migrationPathwayPacks.namedCategoryFor('bosnian').program, 'U.S. Refugee Admissions Program (USRAP)');
+});
+
+test('CHNV parole is a real, separate, terminated program covering only the real ancestryPacks.GROUPS entries it has', () => {
+  assert.equal(migrationPathwayPacks.CHNV_PAROLE.status, 'terminated');
+  assert.deepEqual(migrationPathwayPacks.CHNV_PAROLE.groups, ['cuban', 'haitian', 'venezuelan']);
+  for (const group of migrationPathwayPacks.CHNV_PAROLE.groups) {
+    assert.ok(ancestryPacks.GROUPS.includes(group));
+  }
+});
+
+test('every NAMED_CATEGORY_BY_GROUP key is a real ancestryPacks.GROUPS entry and every status is a real declared value', () => {
+  for (const [group, entry] of Object.entries(migrationPathwayPacks.NAMED_CATEGORY_BY_GROUP)) {
+    assert.ok(ancestryPacks.GROUPS.includes(group), `${group} is not in ancestryPacks.GROUPS`);
+    assert.ok(migrationPathwayPacks.STATUS_VALUES.includes(entry.status));
+  }
+});
+
+test('describePathway carries the deeper named category as an additive field, null when this table has none', () => {
+  const haitian = migrationPathwayPacks.describePathway('haitian');
+  assert.equal(haitian.namedCategory.program, 'Temporary Protected Status (TPS)');
+  const german = migrationPathwayPacks.describePathway('german');
+  assert.equal(german.namedCategory, null);
+});

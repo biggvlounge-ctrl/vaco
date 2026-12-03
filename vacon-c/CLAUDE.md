@@ -14211,3 +14211,60 @@ directly that `worldgen.js`, `crime.js`, `justice.js` and
 `namedGangPacks.js` contain no reference to this module, and that its
 own source never reads `npc.ethnicity`/`npc.ancestry`/`npc.religion`
 — the same §9 firewall held everywhere else in this registry.
+
+**A two-hundred-and-thirty-ninth, closing task #172 — TPS/H-1B/other
+named real visa categories, extending `migrationPathwayPacks.js`'s own
+depth one level past its existing six-value classification, and a
+real correction to that module's own earlier content along the way.**
+`PATHWAY_BY_GROUP` already answers "which broad channel" per ancestry
+group; this adds `NAMED_CATEGORY_BY_GROUP`/`namedCategoryFor`, which
+answers "which specific, real, named program," for the groups where
+one is well-documented enough to name directly rather than forced onto
+every group: Temporary Protected Status (TPS), H-1B/employment-based
+(EB) visa categories, the Cuban Adjustment Act of 1966, and the U.S.
+Refugee Admissions Program (USRAP).
+
+**Checked fresh rather than trusted from this module's own earlier
+comments, and the landscape had shifted in exactly the way that
+matters.** `haitian`'s and `venezuelan`'s own prior entries described
+TPS and humanitarian-protection status as simply active, written before
+the administration seated January 2025 began terminating TPS
+designations. A fresh check this round (3 Dec 2026) found a
+Congressional Research Service fact sheet (updated 22 Oct 2026)
+stating TPS has been terminated for 13 countries under this
+administration. Specifically: Honduras's TPS was terminated effective
+8 Sept 2025 (a federal district court vacated the termination 31 Dec
+2025, but the Ninth Circuit stayed that order pending appeal, and DHS
+confirmed the termination remained in effect as of Aug 2026);
+Venezuela's 2021 TPS designation and its work authorization ended 7
+Nov 2025; and the U.S. Supreme Court ruled 6-3 on 25 June 2026 that the
+administration may end Haiti's TPS too, with formal effect roughly 32
+days later. **El Salvador's TPS is the one holdout still active** per
+the same CRS report — DHS has not announced a termination decision for
+it, which is exactly why the task's own "TPS" example lands cleanly on
+`salvadoran` and nowhere else quite so simply. The separate CHNV
+(Cuba/Haiti/Nicaragua/Venezuela) humanitarian parole program — a
+legally distinct program from TPS, covering some of the same countries
+— is also terminated: DHS ended the process 25 March 2025, the Supreme
+Court lifted a lower-court pause on 30 May 2025, and DHS began
+revoking parole and work authorization in June 2025.
+
+**Each entry carries its own real `status` and this round's check
+date, rather than being written as a timeless fact — the same
+discipline this file already holds for CJNG's leadership dispute in
+task #161's own module.** `asian-indian`'s H-1B/EB classification and
+`cuban`'s Cuban Adjustment Act are both correctly `'active'` and
+structurally different from TPS: neither is a renewable designation
+subject to the same termination process, and the entries say so
+directly rather than implying all five named categories carry the same
+kind of real-world volatility. `somali`/`bosnian` name the U.S.
+Refugee Admissions Program directly, the real federal mechanism behind
+the resettlement already cited elsewhere in this registry.
+
+**Additive only — `describePathway`'s existing `pathway`/`source`
+fields are unchanged, and `namedCategory` is a new field that is
+`null` for every group this deeper table has nothing to say about,
+never a guessed default.** 9 new tests, including one asserting every
+status value is a real declared one and every key a real
+`ancestryPacks.GROUPS` entry, the same load-time drift guard this
+module's own existing `PATHWAY_BY_GROUP` already holds.

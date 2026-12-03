@@ -3756,3 +3756,25 @@ discontinuation, rather than a smoothed-over success story. Reported,
 not wired to any mechanic, confirmed by a direct scan that no
 generator file references it. 10 tests. See CLAUDE.md's
 two-hundred-and-thirty-eighth standing rule.
+
+### TPS/H-1B/other named real visa categories (closes task #172)
+`migrationPathwayPacks.js`'s own six-value classification (family-
+sponsored, employment-based, refugee-asylee, ...) now has a deeper,
+additive layer naming the specific real program where one is
+well-documented enough to name directly: Temporary Protected Status
+(TPS), H-1B/employment-based (EB) visa categories, the Cuban
+Adjustment Act of 1966, and the U.S. Refugee Admissions Program
+(USRAP). A real correction came out of checking fresh rather than
+trusting this module's own earlier comments: TPS is not a stable
+designation, and the administration seated January 2025 has
+terminated it for 13 countries as of a 22 Oct 2026 Congressional
+Research Service report. Haiti's TPS (the Supreme Court ruled 25 June
+2026 the administration may end it), Venezuela's 2021 TPS (ended 7
+Nov 2025) and Honduras's TPS (terminated effective 8 Sept 2025) are
+all carried as terminated, reversing what this module's own earlier
+entries said; El Salvador's TPS is the one holdout still active. The
+separate CHNV (Cuba/Haiti/Nicaragua/Venezuela) humanitarian parole
+program is also terminated. Every entry carries its own real status
+and this round's check date rather than being written as a timeless
+fact. 9 new tests. See CLAUDE.md's two-hundred-and-thirty-ninth
+standing rule.
