@@ -15267,3 +15267,65 @@ inventing scope the task never asked for. 3 new tests extending
 the real separate-department-not-generic-government assertion, and a
 two-city check that each city's own department is its own real
 organization, never one shared across every city in the world.
+
+**A two-hundred-and-fifty-second, closing task #188 — "politician/
+elite collapse narrative: disappearances, family splits, cover
+stories, politicians joining community orgs" — and it is a case where
+the research agent's own suggested shortcut was checked directly and
+overridden before anything was built on it.**
+
+The agent proposed reusing `succession.js#settleEstate`'s leader-
+vacancy transition outright rather than inventing a new status value.
+Reading `settleEstate` directly found that too coarse: it is heavily
+DEATH-specific — property re-titled `acquired_method: 'inherited'`,
+inventory transferred, `families.generation` advanced, a player's own
+`heirless` flag set — all facts that would be false for someone who is
+merely missing. They have not died; their property is not inherited;
+the family line does not advance. Only one narrow sub-loop inside it
+is the real, reusable shape: vacating whatever leader seat the person
+held across `organizations`/`communities`/`cities`/`regions`/
+`civilizations`. `server/politicalElites.js#disappear` **duplicates**
+that fifteen-line loop rather than extracting or sharing it — the same
+"too risky to the existing death path" reasoning this file's own
+nineteenth and fortieth standing rules already apply when a shared
+extraction would put a delicate, already-tested mechanism at risk for
+a conceptually different real-world event.
+
+**`npc.status` gets its real fifth free-text value, `'missing'`, on
+the same precedent `disposition.js`'s own header already set for
+`'captive'`** — checked directly before adding it: every one of this
+engine's `status === 'active'` gates already excludes anyone not
+active, correctly taking a missing politician out of ordinary life
+without touching any of those call sites, and no `status ===
+'imprisoned'`-specific check fires for them either, which is the
+honest distinction — missing is not imprisoned and not dead.
+
+**The public cover story and the family's true fact are two different
+real facts, deliberately never allowed to merge into one.** Both
+`media.broadcast` (the cover story, reusing the real channel/spread/
+distortion system rather than a second, invented announcement path)
+and a direct `worldStore.addKnowledge` call (the truth, written only
+to the entity's own real family, read off `family_memberships`) write
+to the identical `entity_knowledge` table — the asymmetry this file's
+own twenty-first-rule-adjacent "two disagreeing answers" shape would
+flag is avoided here on purpose by giving the two calls different
+`fact_content` strings, so `entity_knowledge`'s own real spread
+mechanism never dedupes a lie and the truth into the same row.
+
+**`familySplitFor` reuses the lightweight random-community pick
+`characterCreation.js#resolveCommunity` already established for
+`generateAuntOrUncle`'s cross-world placement — not
+`migration.destinationFor`'s own heavier economic-desirability
+engine**, which needs a precomputed `shared` map this one-off reuse
+has no business building. Each real family member independently rolls
+a seeded chance to flee; a flight is a real `migration.relocate` call,
+`migrationType: 'forced'` — the real enumerated type that actually
+fits losing your home to someone else's disappearance, not a type
+invented for the occasion. `joinCommunityOrg` is a thin, direct call
+to `membership.joinOrganization` — no second membership mechanism.
+
+10 new tests (`test/politicalElites.test.js`). No new statistic and
+no new player verb this round either, same reasoning the two-hundred-
+and-fifty-first standing rule already gives: this closes three real
+narrative mechanisms, not a new measurable rate or a new thing a
+citizen-mode player does by hand.

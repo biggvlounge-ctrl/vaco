@@ -4127,3 +4127,32 @@ player verb -- this closes a structural fact about who operates a
 place, not a new measurable rate or player action. 3 new tests
 extending `test/worldgen.test.js`. See CLAUDE.md's two-hundred-and-
 fifty-first standing rule.
+
+### Politician/elite collapse narrative -- disappearances, family splits, cover stories (closes task #188)
+`server/politicalElites.js` closes the collapse-era elite-disappearance
+narrative with three real mechanisms, every one a direct reuse of an
+already-built system rather than a new one. `disappear` validates a
+real politician (a government leader seat or a real `politician`
+employment record), sets the honest fifth real `npc.status` value
+(`'missing'`, on the same free-text precedent `disposition.js`'s own
+`'captive'` already set), and vacates whatever real leader seats they
+held through a small loop deliberately duplicated from --- never
+shared with --- `succession.js#settleEstate`'s identical loop, because
+the rest of that function is death-specific in ways that would
+misdescribe someone merely missing. The public gets a seeded, generic
+cover story through `media.broadcast` (no real named politician or
+party); the entity's own real family, read off `family_memberships`,
+gets a distinct true fact written directly through
+`worldStore.addKnowledge` --- two different `fact_content` strings on
+the same `entity_knowledge` table so the lie and the truth never
+dedupe into one spreading fact.
+
+`familySplitFor` rolls each real family member's own seeded chance to
+flee to a different real community, picked the same lightweight way
+`characterCreation.js#resolveCommunity` already picks one for
+cross-world placement, and moves them with `migration.relocate`
+(`migrationType: 'forced'`). `joinCommunityOrg` reuses
+`membership.joinOrganization` directly for a disappeared politician
+re-emerging inside an ordinary community organization. 10 new tests
+(`test/politicalElites.test.js`). See CLAUDE.md's two-hundred-and-
+fifty-second standing rule.
