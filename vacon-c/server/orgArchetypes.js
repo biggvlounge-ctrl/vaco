@@ -1218,6 +1218,84 @@ const ARCHETYPES = {
     },
     posts: ['enforcer', 'influencer'],
   },
+
+  // Task #187, by direct instruction: "comprehensive real government
+  // department/agency depth." Checked directly first, the same
+  // discipline this file's own header holds for every other entry:
+  // all twenty spec documents name no real department or agency
+  // taxonomy, so there was nothing to implement from — but
+  // `landmarks.KEY_BUILDING_TYPES`'s own `fire-station`/`ems-station`/
+  // `ranger-station` entries (`propertyType: 'government'`) were ALL
+  // operated by the exact same single civilization/region government
+  // organization `worldgen.js`'s own `unoperatedLandmarks` pass
+  // assigns to every `propertyType: 'government'` landmark — measured
+  // directly before this: a firefighter, a paramedic and a park
+  // ranger were, in-world, literal coworkers of the head of state,
+  // indistinguishable from the government seat itself. `hospital`/
+  // `library`/`school` are deliberately NOT touched here — those
+  // three already have their own distinct per-city `organizations
+  // .type` (`CITY_INSTITUTIONS`, task #69), a separate real mechanism
+  // this round does not reopen. `government-building`/`university`/
+  // `job-corps-center` are also deliberately left on the generic
+  // government operator — a federal DOL program and a university's
+  // own institution have no obviously distinct REAL municipal-
+  // department identity the way fire/EMS/parks service does, and
+  // `military-base`'s own header already states its generic operator
+  // is "on purpose, not a new org archetype", a prior decision this
+  // round does not reopen either.
+  //
+  // Three real, universally-documented municipal department kinds —
+  // never a specific real city's named department, the identical
+  // generic-kind discipline this file's header states for every other
+  // entry. `type: 'government'`, `reach: 'city'` (the real scope a
+  // municipal fire/EMS/parks department actually operates at — not
+  // `'community'`, which is this engine's own sub-city tier, and not
+  // `'region'`, which is the state tier `'national guard'` already
+  // occupies). `territory` stays low on all three, the same "holds no
+  // ground" shape `'intelligence service'` already claims — a fire
+  // department responds to calls, it does not hold a block the way a
+  // faction does.
+  'fire department': {
+    type: 'government',
+    reach: 'city',
+    note: 'Real municipal fire suppression and rescue, scoped to one city -- the real '
+      + 'department every real city has, never a specific named one.',
+    traits: {
+      production: [55, 85],
+      membership: [35, 65],
+      territory: [5, 20],
+    },
+    posts: ['firefighter', 'manager'],
+  },
+
+  'emergency medical services': {
+    type: 'government',
+    reach: 'city',
+    note: 'Real municipal ambulance/paramedic response, the same city-scoped shape '
+      + '\'fire department\' immediately above holds -- often the same real department '
+      + 'in many actual cities, kept separate here because `landmarks.js` already '
+      + 'generates `fire-station` and `ems-station` as two distinct real landmark '
+      + 'categories with two distinct real crews.',
+    traits: {
+      production: [55, 85],
+      membership: [30, 60],
+      territory: [5, 20],
+    },
+    posts: ['paramedic', 'manager'],
+  },
+
+  'parks and recreation department': {
+    type: 'government',
+    reach: 'city',
+    note: 'Real municipal park/forest ranger staffing and upkeep, the same city-scoped '
+      + 'shape its two siblings above hold.',
+    traits: {
+      production: [40, 70],
+      membership: [25, 55],
+      territory: [10, 30],
+    },
+    posts: ['ranger', 'manager'],
+  },
 };
 
 const ARCHETYPE_NAMES = Object.keys(ARCHETYPES);

@@ -15200,3 +15200,70 @@ deters none), 4 more extending `test/motivation.test.js` (the real
 floor, the real non-regression against an already-higher friendship
 level, and both species counting as real companionship regardless of
 defense capability).
+
+**A two-hundred-and-fifty-first, from task #187 — "comprehensive real
+government department/agency depth" — and it is this file's own
+twenty-first-standing-rule shape, aimed at a single ORGANIZATION
+instead of a landmark pack: a real place managed by the wrong body is
+indistinguishable from one managed by nobody, until it is measured.**
+
+All twenty spec documents were searched first, the identical
+discipline `orgArchetypes.js`'s own header already holds for every one
+of its entries — none names a real department or agency taxonomy, so
+there was nothing to implement from. What checking first actually
+found was narrower and more concrete than "no taxonomy exists":
+`landmarks.KEY_BUILDING_TYPES`'s own `fire-station`/`ems-station`/
+`ranger-station` entries (`propertyType: 'government'`) were ALL
+operated by the exact same single civilization/region government
+organization `worldgen.js`'s own `unoperatedLandmarks` pass assigns to
+every `propertyType: 'government'` landmark. Measured directly before
+this round: a firefighter, a paramedic and a park ranger were, in a
+generated world, literal coworkers of the head of state — structurally
+identical employees of the identical organization, with no real
+department standing between either of them and the seat of government.
+
+**Three real, universally-documented municipal department kinds close
+it — `'fire department'`, `'emergency medical services'`, `'parks and
+recreation department'`, all `type: 'government'`, `reach: 'city'` (a
+real value this table had never needed before `'national guard'`'s
+own `reach: 'region'`, and a narrower one than that: the real scope a
+municipal department actually operates at) — never a specific named
+real city's department, the identical generic-kind discipline this
+file's header already states for every other `orgArchetypes.js`
+entry.** `worldgen.js`'s existing `unoperatedLandmarks` loop (the same
+pass that already gives prisons and religious landmarks their own real
+operator) now founds one of these, lazily, the first time a city needs
+one — per CITY, never per building, because a real fire department
+runs more than one station — and reuses it for every later
+`fire-station`/`ems-station`/`ranger-station` the same city places.
+Opt-in (`config.civicDepartments`, default `false`), the same posture
+`nationalGuard`/`prisonStaffing`/`portCargoImports` already hold: off,
+every existing call to `generateWorld()` gets the exact unchanged
+world the whole suite already asserts against.
+
+**Three deliberate scope boundaries, named rather than silently
+decided.** `hospital`/`library`/`school`/`job-corps-center` are NOT
+touched — checked directly first, and they already have their own
+distinct per-city `organizations.type` (`CITY_INSTITUTIONS`, task #69,
+`'school'`/`'hospital'`/`'library'`), a separate real mechanism this
+round does not reopen (and whether that mechanism's own building is
+correctly the real hero-tier landmark of the matching category, rather
+than whichever free commercial property happened to be nearest, is a
+real, separate, further question this round does not chase either).
+`government-building`/`university` stay on the generic government
+operator — a general city hall and a university's own institution have
+no obviously distinct REAL municipal-DEPARTMENT identity the way fire/
+EMS/parks service does. `military-base` stays untouched for the
+strongest reason of the three: that file's own existing comment on it
+already says its generic operator is "on purpose, not a new org
+archetype" — a prior decision, not an oversight this round gets to
+silently relitigate.
+
+No new statistic and no new player verb — this closes a structural
+fact about WHO operates a place, not a new measurable rate or a new
+thing a player does, and forcing either into existence here would be
+inventing scope the task never asked for. 3 new tests extending
+`test/worldgen.test.js`: the opt-in default-off byte-for-byte guarantee,
+the real separate-department-not-generic-government assertion, and a
+two-city check that each city's own department is its own real
+organization, never one shared across every city in the world.

@@ -4098,3 +4098,32 @@ averaged against trusted-relationship count. New
 dispatcher. 18 new tests across `companions.js`, `crime.js` and
 `motivation.js`. See CLAUDE.md's two-hundred-and-fiftieth standing
 rule.
+
+### Real government department/agency depth -- fire, EMS, parks (closes task #187)
+All twenty spec documents name no real department or agency
+taxonomy, the identical discipline `orgArchetypes.js`'s own header
+already holds for every entry -- so there was nothing to implement
+from. What checking first actually found was narrower: `fire-station`/
+`ems-station`/`ranger-station` landmarks all collapsed onto the exact
+same single civilization/region government organization
+`worldgen.js` already assigns to the seat of government itself --
+measured directly, a firefighter, a paramedic and a park ranger were
+literal coworkers of the head of state. Three real, universally-
+documented municipal department kinds close it --
+`'fire department'`/`'emergency medical services'`/`'parks and
+recreation department'`, all `type: 'government'`, `reach: 'city'` --
+founded lazily per city, reused for every later station the same city
+places, opt-in (`config.civicDepartments`, default `false`) the same
+posture `nationalGuard`/`prisonStaffing` already hold.
+
+Three deliberate scope boundaries: `hospital`/`library`/`school`/
+`job-corps-center` already have their own distinct `CITY_INSTITUTIONS`
+organizations (task #69) and stay untouched; `government-building`/
+`university` have no obviously distinct real municipal-department
+identity and stay on the generic operator; `military-base`'s own
+existing comment already calls its generic operator deliberate, a
+prior decision this round does not reopen. No new statistic and no new
+player verb -- this closes a structural fact about who operates a
+place, not a new measurable rate or player action. 3 new tests
+extending `test/worldgen.test.js`. See CLAUDE.md's two-hundred-and-
+fifty-first standing rule.

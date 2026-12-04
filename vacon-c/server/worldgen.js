@@ -431,6 +431,17 @@ const DEFAULTS = {
   // already asserts against -- no National Guard ever founded, same
   // as today.
   nationalGuard: false,
+  // **Opt-in, same posture. Task #187: "comprehensive real government
+  // department/agency depth."** Measured directly before this existed:
+  // `fire-station`/`ems-station`/`ranger-station` landmarks all
+  // collapsed onto the exact same single civilization/region
+  // government organization as the government-building seat itself —
+  // a firefighter, a paramedic and a park ranger were all, in-world,
+  // coworkers of the head of state. Off, every existing call to
+  // `generateWorld()` gets the exact unchanged world the whole suite
+  // already asserts against — no department ever founded, same as
+  // today.
+  civicDepartments: false,
 };
 
 // The ten infrastructure types a city gets, with capacity expressed
@@ -2715,6 +2726,23 @@ function generateWorld(options = {}) {
   const RELIGIOUS_LANDMARK_TITLES = {
     church: 'priest', mosque: 'imam', synagogue: 'rabbi', temple: 'religious leader',
   };
+  // Task #187 — see `orgArchetypes.js`'s own header on these three new
+  // entries for why only these three landmark categories (never
+  // `hospital`/`library`/`school`, already their own distinct
+  // `CITY_INSTITUTIONS`; never `government-building`/`university`/
+  // `job-corps-center`, left on the generic operator as a stated scope
+  // boundary).
+  const CIVIC_DEPARTMENT_ARCHETYPES = {
+    'fire-station': 'fire department',
+    'ems-station': 'emergency medical services',
+    'ranger-station': 'parks and recreation department',
+  };
+  const CIVIC_DEPARTMENT_NAMES = {
+    'fire department': 'Fire Department',
+    'emergency medical services': 'Emergency Medical Services',
+    'parks and recreation department': 'Parks and Recreation Department',
+  };
+  const civicDepartmentOrgs = new Map();
   {
     const unoperatedLandmarks = (w.properties || []).filter(
       (p) => p.operating_organization_id == null && p.landmark_category
@@ -2731,6 +2759,36 @@ function generateWorld(options = {}) {
       if (!definition.staff) return;
 
       if (definition.propertyType === 'government') {
+        // **Task #187, opt-in (`config.civicDepartments`).** A real,
+        // separate department per CITY (never per building — a city's
+        // real fire department runs more than one station) for the
+        // three civic landmark categories a real municipal government
+        // actually organises on their own, lazily founded the first
+        // time this city needs one. Off, every existing world falls
+        // straight through to the exact unchanged single-operator
+        // line below.
+        const archetype = CIVIC_DEPARTMENT_ARCHETYPES[category];
+        if (config.civicDepartments && archetype && landmarkProperty.city_id != null) {
+          const key = `${landmarkProperty.city_id}:${archetype}`;
+          let department = civicDepartmentOrgs.get(key);
+          if (!department) {
+            const cityForDept = (w.cities || []).find((c) => c.id === landmarkProperty.city_id);
+            department = orgArchetypes.found(w, {
+              archetype,
+              name: `${cityForDept ? cityForDept.name : `City ${landmarkProperty.city_id}`} `
+                + `${CIVIC_DEPARTMENT_NAMES[archetype]}`,
+              seed: config.seed,
+              key: landmarkProperty.city_id,
+              generateOrganization: engine.generateOrganization,
+            });
+            civicDepartmentOrgs.set(key, department);
+            summary.organizations += 1;
+            summary.civicDepartments = (summary.civicDepartments ?? 0) + 1;
+          }
+          landmarkProperty.operating_organization_id = department.id;
+          return;
+        }
+
         // The same real operator prisons and the civilization seat
         // already use: the region's own government when one was
         // generated (this engine generates exactly one region per

@@ -1285,3 +1285,91 @@ test('portCargoImports never touches a city with no real port-terminal', () => {
   assert.equal(summary.portCargoBoosted, undefined,
     'a city with no real port-terminal at all must get no boost, not a boost applied to the wrong city');
 });
+
+// ---------------------------------------------------------------------------
+// Task #187 — "comprehensive real government department/agency depth."
+// Measured directly before this existed: `fire-station`/`ems-station`/
+// `ranger-station` landmarks all collapsed onto the exact same single
+// civilization/region government organization as the seat of
+// government itself. See `orgArchetypes.js`'s own header on the three
+// new entries this closes.
+// ---------------------------------------------------------------------------
+
+test('civicDepartments defaults to false -- every existing call to generateWorld() is byte-for-byte unaffected', () => {
+  const landmarks = require('../server/landmarks.js');
+  const { before, summary } = delta(() => worldgen.generateWorld({
+    ...SMALL, seed: 'civic-departments-off', landmarksPerCity: ALL_HERO_CATEGORIES,
+  }));
+  const newProperties = w.properties.slice(before.properties);
+  const civicCategories = ['fire-station', 'ems-station', 'ranger-station'];
+  const placed = newProperties.filter((p) => civicCategories.includes(p.landmark_category));
+  assert.ok(placed.length > 0, 'at least one of the three real civic categories should have been placed');
+
+  const governmentSeatId = summary.governmentSeatPropertyId != null
+    ? w.properties.find((p) => p.id === summary.governmentSeatPropertyId).operating_organization_id
+    : null;
+  for (const landmark of placed) {
+    assert.ok(landmark.operating_organization_id != null);
+    assert.equal(
+      landmark.operating_organization_id, governmentSeatId,
+      `${landmark.landmark_category} must share the generic government operator with civicDepartments left off`,
+    );
+    const operator = w.organizations.find((o) => o.id === landmark.operating_organization_id);
+    assert.equal(operator.archetype, undefined,
+      `${landmark.landmark_category} must not have a real department archetype with civicDepartments left off`);
+  }
+});
+
+test('civicDepartments founds a real, separate department organization per city for fire/EMS/parks, never the generic government', () => {
+  const { before, summary } = delta(() => worldgen.generateWorld({
+    ...SMALL, seed: 'civic-departments-on', landmarksPerCity: ALL_HERO_CATEGORIES, civicDepartments: true,
+  }));
+  const newProperties = w.properties.slice(before.properties);
+  const governmentSeatId = summary.governmentSeatPropertyId != null
+    ? w.properties.find((p) => p.id === summary.governmentSeatPropertyId).operating_organization_id
+    : null;
+
+  const EXPECTED = {
+    'fire-station': 'fire department',
+    'ems-station': 'emergency medical services',
+    'ranger-station': 'parks and recreation department',
+  };
+  let checked = 0;
+  for (const [category, archetype] of Object.entries(EXPECTED)) {
+    const landmark = newProperties.find((p) => p.landmark_category === category);
+    if (!landmark) continue;
+    checked += 1;
+    assert.ok(landmark.operating_organization_id != null, `${category} has no operator`);
+    assert.notEqual(
+      landmark.operating_organization_id, governmentSeatId,
+      `${category} must not share the generic government seat's own organization`,
+    );
+    const operator = w.organizations.find((o) => o.id === landmark.operating_organization_id);
+    assert.equal(operator.type, 'government');
+    assert.equal(operator.archetype, archetype, `${category}'s real operator must be a real '${archetype}'`);
+  }
+  assert.ok(checked > 0, 'at least one of the three real civic categories should have been placed to check');
+  assert.ok(summary.civicDepartments >= checked, 'summary.civicDepartments should count at least the departments just founded');
+});
+
+test('civicDepartments founds one real department per CITY, never one shared across every city', () => {
+  const { before } = delta(() => worldgen.generateWorld({
+    cities: 2, communitiesPerCity: 2, populationPerCommunity: 12,
+    seed: 'civic-departments-two-cities', landmarksPerCity: ALL_HERO_CATEGORIES, civicDepartments: true,
+  }));
+  const newProperties = w.properties.slice(before.properties);
+  const fireStations = newProperties.filter((p) => p.landmark_category === 'fire-station');
+  // Two cities, each drawing every real hero category once -- both
+  // real fire-stations should exist, each in a different city.
+  assert.equal(fireStations.length, 2, 'expected one real fire-station per city');
+  assert.notEqual(fireStations[0].city_id, fireStations[1].city_id);
+
+  const operatorA = w.organizations.find((o) => o.id === fireStations[0].operating_organization_id);
+  const operatorB = w.organizations.find((o) => o.id === fireStations[1].operating_organization_id);
+  assert.notEqual(
+    operatorA.id, operatorB.id,
+    'each city\'s real fire department must be its own real organization, not one shared across cities',
+  );
+  assert.equal(operatorA.archetype, 'fire department');
+  assert.equal(operatorB.archetype, 'fire department');
+});
