@@ -77,6 +77,7 @@ const economy = require('./economy.js');
 const infrastructure = require('./infrastructure.js');
 const heat = require('./heat.js');
 const massCasualty = require('./massCasualty.js');
+const companions = require('./companions.js');
 
 let nextGoalId = 1;
 
@@ -551,9 +552,18 @@ const SATISFIERS = {
   education: (ctx, npc) => ctx.serviceIn(npc.communityId, 'schools'),
   // Somebody close. Family counts, and so does a strong bond.
   love: (ctx, npc) => (ctx.hasFamily.has(npc.id) || ctx.hasBond.has(npc.id) ? 1 : 0.2),
+  // **Task #186's own real floor, never a ceiling.** A real, equipped
+  // companion animal (`companions.hasCompanion`) is well-established
+  // companionship, folded in with `Math.max` rather than averaged
+  // against the other two terms — never claimed equal to a trusted
+  // human bond, which already reaches 1 here, so somebody with four
+  // trusted friends is unaffected by also owning a dog, and somebody
+  // with none is never worse off for having one. See
+  // `companions.js`'s own header.
   friendship: (ctx, npc) => Math.max(
     ctx.habitStrength(npc.id, 'gathering'),
     Math.min(1, (ctx.trustedCount.get(npc.id) ?? 0) / 4),
+    ctx.hasCompanionOf(npc.id) ? companions.COMPANION_FRIENDSHIP_FLOOR : 0,
   ),
   // What other people think of you, which `social.Reputation` is.
   respect: (ctx, npc) => ctx.traitShare(npc.id, 'social', 'Reputation'),
@@ -715,6 +725,10 @@ function contextFor(worldState) {
     // `crimeHotspotWeight`. Zero for the overwhelming majority of
     // communities, which have never had a real mass-casualty event.
     massCasualtyAversionOf: (communityId) => massCasualty.aversionFor(worldState, communityId),
+
+    // Task #186 — whether this person really has an equipped
+    // companion animal right now. See `companions.js`'s own header.
+    hasCompanionOf: (entityId) => companions.hasCompanion(worldState, entityId),
 
     // Capacity per resident, capped at 1. A null capacity — nothing
     // built, or nothing stating a headcount — reads as unserved,

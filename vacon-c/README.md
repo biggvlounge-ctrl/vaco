@@ -4067,3 +4067,34 @@ a real group-fight integration test built on equal-sized 40-vs-40
 sides so the fight's own bounded mob-size edge nets to zero and skill
 alone decides the outcome. See CLAUDE.md's two-hundred-and-
 forty-ninth standing rule.
+
+### Animal companions -- dogs and other controllable animals for defense/companionship (closes task #186)
+No per-animal entity existed anywhere -- the zoo-escape mission (task
+#135) is a property-hazard event with no animal count or type, the
+hunting mission (task #133) gates on an abstract `raw_meat`
+production item, and the fifty-first standing rule's own research
+round had already declined to build a real FAO livestock/IUCN
+wildlife dataset. `server/companions.js#adoptCompanion` closes the
+real, narrower gap this task actually asks for: a companion is an
+ordinary real item, the identical shape `vehicles.js`/`media
+.js#WALKIE_TALKIE_ITEM` already established -- `dog`/`cat` register
+under the real, previously-unused §26 `livestock` category, carry-
+capacity-gated (task #34) and given already equipped, the same real
+precedent `roguePolice.js`'s own officer firearm issuance already
+sets.
+
+Defense is the individual-scale sibling of `heists.targetDefenseOf`
+-- `crime.js#runDeprivationCrime`'s own deprivation theft never had a
+victim-side resistance term before this, and `deterredByCompanion`
+gives a real, moderate, flagged-interpretive chance that a real
+equipped dog turns a theft away (a cat never does -- no documented
+guard function). Deliberately kept out of `keys.resolveAggression`
+again, the fortieth standing rule's own precedent held a third time.
+Companionship folds into `motivation.js`'s existing `friendship`
+satisfier as a real floor via `Math.max`, never a ceiling and never
+averaged against trusted-relationship count. New
+`companion_animal_ownership_rate` community statistic and a new
+`adopt-companion` player verb, confirmed live through the real
+dispatcher. 18 new tests across `companions.js`, `crime.js` and
+`motivation.js`. See CLAUDE.md's two-hundred-and-fiftieth standing
+rule.

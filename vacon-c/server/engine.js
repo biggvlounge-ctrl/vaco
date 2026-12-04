@@ -119,6 +119,7 @@ const salvage = require('./salvage.js');
 const produce = require('./produce.js');
 const discovery = require('./discovery.js');
 const weapons = require('./weapons.js');
+const companions = require('./companions.js');
 const casino = require('./casino.js');
 const loanSharking = require('./loanSharking.js');
 const dialogue = require('./dialogue.js');
@@ -1759,6 +1760,7 @@ const ACTION_VERBS = {
   tradeWith: (...args) => tradeWith(...args),
   investInTarget: (...args) => investInTarget(...args),
   manufactureAmmunition: (...args) => manufactureAmmunition(...args),
+  adoptCompanion: (...args) => adoptCompanion(...args),
   findOrCreateContact: (...args) => findOrCreateContact(...args),
   placeWager: (...args) => placeWager(...args),
   attemptInsideJob: (...args) => attemptInsideJob(...args),
@@ -2193,6 +2195,14 @@ function searchLocation(entityId, options = {}) {
 // than a passive regen.
 function manufactureAmmunition(entityId, options = {}) {
   return weapons.manufactureAmmunition(WorldState, entityId, options.ammoName, {
+    tick: WorldState.tick,
+  });
+}
+
+// `companions.js`'s real gap — task #186, "animal companions... for
+// defense/companionship." See that file's own header.
+function adoptCompanion(entityId, options = {}) {
+  return companions.adoptCompanion(WorldState, entityId, options.type, {
     tick: WorldState.tick,
   });
 }
@@ -2827,6 +2837,7 @@ module.exports = {
   getDisplacedResidents,
   getBunkerProfile,
   getReturningMembers,
+  adoptCompanion,
   listGovernments,
   foundGovernment,
   listElections,

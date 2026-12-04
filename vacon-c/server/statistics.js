@@ -94,6 +94,7 @@ const demographics = require('./demographics.js');
 const enclaves = require('./enclaves.js');
 const bunkerPrep = require('./bunkerPrep.js');
 const massCasualty = require('./massCasualty.js');
+const companions = require('./companions.js');
 const gifts = require('./gifts.js');
 const economy = require('./economy.js');
 const health = require('./health.js');
@@ -658,6 +659,20 @@ const CATALOGUE = [
     compute: (ctx) => {
       const returning = new Set(bunkerPrep.returningMembersOf(ctx.worldState));
       return ctx.residents.filter((n) => returning.has(n.id)).length;
+    },
+  },
+  // **Task #186: "animal companions... for defense/companionship."**
+  // The real share of this community's own residents who currently
+  // hold a real equipped companion animal (`companions.hasCompanion`)
+  // — never, and companions.js's own §9-style discipline rather than a
+  // raw count, so this reads the same whether a community has ten
+  // residents or ten thousand.
+  {
+    key: 'companion_animal_ownership_rate', category: 'demographic', unit: 'share', scope: 'community',
+    compute: (ctx) => {
+      if (ctx.residents.length === 0) return null;
+      const owners = ctx.residents.filter((n) => companions.hasCompanion(ctx.worldState, n.id)).length;
+      return owners / ctx.residents.length;
     },
   },
 

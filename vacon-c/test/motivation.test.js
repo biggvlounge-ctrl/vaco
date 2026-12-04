@@ -465,3 +465,64 @@ test('ids survive a reseed', () => {
     motivation.addGoal(w, { entityId: 1, description: 'x', timeframe: 'daily' }).id, 41,
   );
 });
+
+// ---------------------------------------------------------------------------
+// Task #186 — a real companion animal is a floor on friendship, never
+// a ceiling. See companions.js's own header.
+// ---------------------------------------------------------------------------
+
+test('friendship is unaffected by a real companion for someone with no trusted friends and no kept habit, when there is no companion', () => {
+  const w = world();
+  const npc = { id: 1 };
+  w.npcs.push(npc);
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.friendship(ctx, npc), 0,
+    'the pre-existing baseline (no habit, no trusted relationships, no companion) must be unchanged');
+});
+
+test('a real equipped companion animal raises friendship to the real floor for someone who would otherwise have none', () => {
+  const companions = require('../server/companions.js');
+  const w = world({ inventory: [], barterItems: [] });
+  const npc = { id: 1 };
+  w.npcs.push(npc);
+
+  const before = motivation.SATISFIERS.friendship(motivation.contextFor(w), npc);
+  companions.adoptCompanion(w, npc.id, 'dog', { tick: w.tick });
+  const after = motivation.SATISFIERS.friendship(motivation.contextFor(w), npc);
+
+  assert.equal(before, 0);
+  assert.equal(after, companions.COMPANION_FRIENDSHIP_FLOOR);
+});
+
+test('a real companion animal never lowers friendship below what real trusted relationships already provide', () => {
+  const companions = require('../server/companions.js');
+  const w = world({ inventory: [], barterItems: [] });
+  const npc = { id: 1 };
+  const friends = [2, 3, 4, 5];
+  w.npcs.push(npc);
+  for (const friendId of friends) {
+    w.npcs.push({ id: friendId });
+    w.relationships.push({ entity_a_id: npc.id, entity_b_id: friendId, trust: 80 });
+  }
+
+  const withoutCompanion = motivation.SATISFIERS.friendship(motivation.contextFor(w), npc);
+  companions.adoptCompanion(w, npc.id, 'cat', { tick: w.tick });
+  const withCompanion = motivation.SATISFIERS.friendship(motivation.contextFor(w), npc);
+
+  assert.equal(withoutCompanion, 1, 'four real trusted relationships already reach the ceiling');
+  assert.equal(withCompanion, 1, 'a real companion must never lower an already-higher friendship level');
+});
+
+test('both a real dog and a real cat count as real companionship, regardless of defense capability', () => {
+  const companions = require('../server/companions.js');
+  const w = world({ inventory: [], barterItems: [] });
+  const dogOwner = { id: 1 };
+  const catOwner = { id: 2 };
+  w.npcs.push(dogOwner, catOwner);
+  companions.adoptCompanion(w, dogOwner.id, 'dog', { tick: w.tick });
+  companions.adoptCompanion(w, catOwner.id, 'cat', { tick: w.tick });
+
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.friendship(ctx, dogOwner), companions.COMPANION_FRIENDSHIP_FLOOR);
+  assert.equal(motivation.SATISFIERS.friendship(ctx, catOwner), companions.COMPANION_FRIENDSHIP_FLOOR);
+});

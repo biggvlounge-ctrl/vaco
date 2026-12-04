@@ -98,6 +98,7 @@ const characterCreation = require('./characterCreation.js');
 const heat = require('./heat.js');
 const localEvents = require('./events.js');
 const intimidation = require('./intimidation.js');
+const companions = require('./companions.js');
 const { seededDraw } = require('./seeded.js');
 
 function clamp01(x) {
@@ -527,6 +528,10 @@ function getLeaderDashboard(worldState, playerId) {
     influenceRating: influence.influenceRatingOf(worldState, entityId),
     extendedFamily: characterCreation.describeFamilyTree(worldState, entityId),
     heat: heat.heatProfile(worldState, entityId),
+    // Task #186, same field as `players.js#getCitizenDashboard` — a
+    // leader's own real companion animal is a fact about them
+    // regardless of which mode they're playing.
+    companion: companions.equippedCompanionOf(worldState, entityId),
     // Same field, same real grain, as `players.js#getCitizenDashboard`
     // — a leader needs to see what's happening nearby as much as a
     // citizen does, and `events.js#eventsNear`'s own header on why

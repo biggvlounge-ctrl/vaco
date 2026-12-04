@@ -822,3 +822,59 @@ test('the real idle-youth offence ratio tracks IDLE_YOUTH_WEIGHT itself, measure
     + `IDLE_YOUTH_WEIGHT of ${crime.IDLE_YOUTH_WEIGHT}`,
   );
 });
+
+// -- task #186: companions.js's individual-scale defense term --------
+
+test('a real equipped guard dog deters some, not all, deprivation thefts against its owner', () => {
+  // Mirrors "nobody robs themselves"'s own fixture shape (one real
+  // target, a real poor pool) rather than inventing a new one -- see
+  // companions.js's own header on why this is the individual-scale
+  // sibling of heists.targetDefenseOf.
+  const companions = require('../server/companions.js');
+  const w = world({ tick: 1 });
+  w.inventory = [];
+  w.barterItems = [];
+  const c = territory.generateCommunity(w, {});
+  const target = person(w, { communityId: c.id, savings: 1000 });
+  for (let i = 0; i < 40; i += 1) person(w, { communityId: c.id, savings: 0 });
+  companions.adoptCompanion(w, target.id, 'dog', { tick: w.tick });
+  // Something real for a NOT-deterred attempt to actually take -- the
+  // equipped dog itself is excluded from the theft's own "unequipped
+  // holdings" filter, so without this every non-deterred attempt would
+  // find nothing to steal and look identical to a deterred one.
+  inventory.give(w, { entityId: target.id, itemName: 'Hammer', quantity: 5000, tick: w.tick });
+
+  for (let t = 1; t <= 2000; t += 1) {
+    w.tick = t;
+    crime.runDeprivationCrime(w, t);
+  }
+
+  const against = crime.incidentsIn(w, c.id).filter((i) => i.victim_entity_id === target.id);
+  assert.ok(against.length >= 10, `only ${against.length} thefts were attempted against the target -- too few to measure deterrence`);
+  const deterred = against.filter((i) => i.detail.includes('deterred by a real guard dog'));
+  const taken = against.filter((i) => i.detail.includes('took a'));
+  assert.ok(deterred.length > 0, 'a real equipped guard dog never once deterred a theft');
+  assert.ok(taken.length > 0, 'a real equipped guard dog deterred EVERY theft -- it should be a real, moderate chance, not a certainty');
+});
+
+test('a cat provides no theft deterrence -- only a dog is in DEFENSE_CAPABLE_TYPES', () => {
+  const companions = require('../server/companions.js');
+  const w = world({ tick: 1 });
+  w.inventory = [];
+  w.barterItems = [];
+  const c = territory.generateCommunity(w, {});
+  const target = person(w, { communityId: c.id, savings: 1000 });
+  for (let i = 0; i < 40; i += 1) person(w, { communityId: c.id, savings: 0 });
+  companions.adoptCompanion(w, target.id, 'cat', { tick: w.tick });
+  inventory.give(w, { entityId: target.id, itemName: 'Hammer', quantity: 5000, tick: w.tick });
+
+  for (let t = 1; t <= 2000; t += 1) {
+    w.tick = t;
+    crime.runDeprivationCrime(w, t);
+  }
+
+  const against = crime.incidentsIn(w, c.id).filter((i) => i.victim_entity_id === target.id);
+  assert.ok(against.length >= 10, `only ${against.length} thefts were attempted against the target -- too few to measure deterrence`);
+  assert.equal(against.every((i) => i.detail.includes('took a')), true,
+    'a cat has no documented guard function and must never deter a theft');
+});

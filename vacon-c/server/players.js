@@ -34,6 +34,7 @@ const characterCreation = require('./characterCreation.js');
 const heat = require('./heat.js');
 const localEvents = require('./events.js');
 const leadership = require('./leadership.js');
+const companions = require('./companions.js');
 
 let nextPlayerId = 1;
 
@@ -199,6 +200,10 @@ function getCitizenDashboard(worldState, playerId) {
     // field above it is: a value nothing stores is a value nothing can
     // go stale.
     heat: heat.heatProfile(worldState, npcId),
+    // Task #186 — the real, equipped companion animal this citizen
+    // holds right now, or null. Read live for the same reason every
+    // other dashboard field here is. See `companions.js`'s own header.
+    companion: companions.equippedCompanionOf(worldState, npcId),
     // **What this person is FOR**, which is the one thing the dashboard
     // could not say. It showed what a citizen owned, who they knew and
     // how they were doing, and nothing about what they are good at.

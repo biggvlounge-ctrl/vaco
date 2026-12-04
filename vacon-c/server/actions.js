@@ -365,6 +365,18 @@ const ACTIONS = {
     run: (verbs, actorId, body) => verbs.manufactureAmmunition(actorId, { ammoName: body.ammoName }),
   },
 
+  // **`companions.js`'s real gap — task #186.** A real dog or cat,
+  // carry-capacity-gated (task #34) the same way `search-location`'s
+  // own book pickup already is -- see that file's own header for why a
+  // dog also helps deter theft against you and a cat does not.
+  'adopt-companion': {
+    summary: 'Take in a real dog or cat as a companion -- a dog also helps deter theft against you.',
+    modes: ['citizen', 'leader'],
+    requires: ['type'],
+    verbs: ['adoptCompanion'],
+    run: (verbs, actorId, body) => verbs.adoptCompanion(actorId, { type: body.type }),
+  },
+
   // **`contacts.js#findOrCreateContact`'s player-facing half.** Real
   // existing friends/classmates/associates/family are searched first;
   // a new one is only ever generated when none qualifies — see that

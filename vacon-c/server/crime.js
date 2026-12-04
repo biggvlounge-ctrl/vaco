@@ -109,6 +109,7 @@ const worldStore = require('./worldStore.js');
 const inventory = require('./inventory.js');
 const items = require('./items.js');
 const weapons = require('./weapons.js');
+const companions = require('./companions.js');
 
 // An item's base worth, for choosing what a thief takes. Deliberately
 // the BASE value rather than the local barter score: a thief in the
@@ -860,18 +861,33 @@ function runDeprivationCrime(worldState, tick = worldState.tick ?? 0) {
     // The least valuable thing the victim holds is taken — somebody
     // stealing out of deprivation takes what they can carry, and
     // taking the best item would make every theft a heist.
+    //
+    // **Task #186's own real gap, closed here rather than invented
+    // twice.** This loop never had an individual-scale defense term —
+    // `heists.targetDefenseOf` already reduces an ORGANIZATION's own
+    // robbery odds from its real guards and cameras, and no equivalent
+    // ever existed for a person. `companions.deterredByCompanion`
+    // returns `false` immediately, with no seeded draw at all, for
+    // anyone without a real equipped dog — bit-identical to every
+    // world before this existed. See `companions.js`'s own header on
+    // why this is wired here and not into `keys.resolveAggression`.
     if (victim) {
-      const holdings = inventory.holdingsOf(worldState, victim.id)
-        .filter((h) => !h.equipped);
-      if (holdings.length > 0) {
-        const target = holdings.reduce((least, h) => {
-          const value = barterValue(worldState, h.item_name);
-          return value < barterValue(worldState, least.item_name) ? h : least;
-        });
-        inventory.transfer(worldState, {
-          fromId: victim.id, toId: npc.id, itemName: target.item_name, quantity: 1, tick,
-        });
-        incident.detail += `; took a ${target.item_name}`;
+      const deterred = companions.deterredByCompanion(worldState, victim.id, { tick });
+      if (deterred) {
+        incident.detail += '; deterred by a real guard dog';
+      } else {
+        const holdings = inventory.holdingsOf(worldState, victim.id)
+          .filter((h) => !h.equipped);
+        if (holdings.length > 0) {
+          const target = holdings.reduce((least, h) => {
+            const value = barterValue(worldState, h.item_name);
+            return value < barterValue(worldState, least.item_name) ? h : least;
+          });
+          inventory.transfer(worldState, {
+            fromId: victim.id, toId: npc.id, itemName: target.item_name, quantity: 1, tick,
+          });
+          incident.detail += `; took a ${target.item_name}`;
+        }
       }
     }
 

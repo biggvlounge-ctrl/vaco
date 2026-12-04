@@ -15122,3 +15122,81 @@ pure mechanism and a reported fact, read live by `motivation.js`.
 single-death non-event), 2 more extending `test/motivation.test.js`
 (the real safety cost, and real scoping to the one community it
 happened in).
+
+**A two-hundred-and-fiftieth, from task #186 — "animal companions
+(dogs and other controllable animals) for defense/companionship" —
+and it is the cleanest confirmation yet that checking first changes
+the shape of the build.** `grep -rni "animal\|pet\|companion"
+server/*.js` before this returned no per-animal entity anywhere: the
+zoo-escape mission (task #135) is a property-hazard event with no
+animal count or type, the hunting mission (task #133) gates on the
+`hunter` occupation and an abstract `raw_meat` production item, and
+the fifty-first standing rule's own research round explicitly
+declined to build a real FAO livestock / IUCN wildlife dataset,
+leaving "animals" an honest, stated gap rather than a quiet one.
+None of that is a population-scale wildlife model, and this task did
+not ask for one — it asked for a companion a person can take in.
+
+**A companion is an ordinary real item, the identical shape
+`vehicles.js` and `media.js#WALKIE_TALKIE_ITEM` already established —
+no new entity table, no per-animal instance.** `dog`/`cat` register
+under the real, previously-unused §26 `livestock` trade category
+(`items.js` has carried it since the catalogue was written; nothing
+but `produce.js`'s own `raw_meat` tag had ever read it), hold,
+transfer and equip through the exact same `server/inventory.js`
+mechanism every other item already uses. `adoptCompanion` is real
+carry-capacity-gated (task #34, the same check `discovery.search`'s
+own book pickup already applies) and gives the item already
+equipped — the one real precedent for that, `roguePolice.js`'s own
+officer firearm issuance, since `inventory.equip` itself turned out
+to have no real caller anywhere else in this engine, checked directly
+rather than assumed.
+
+**Defense is the individual-scale sibling of
+`heists.targetDefenseOf`, not a second, invented mechanism.**
+`crime.js#runDeprivationCrime`'s own deprivation theft had no
+victim-side resistance term at all — once triggered, the victim
+always lost their least valuable unequipped item, with no success or
+failure step, ever. `companions.deterredByCompanion` is that term's
+first real appearance: a flagged-interpretive, moderate chance
+(`GUARD_DOG_DETERRENCE_CHANCE`, 0.35) that a real equipped `dog`
+turns a theft attempt away, `false` immediately with no seeded draw
+at all for anyone without one — bit-identical to every world before
+this file existed. `cat` is real companionship with no documented
+guard function and is deliberately never in `DEFENSE_CAPABLE_TYPES`.
+
+**Deliberately, again, not touched: `keys.resolveAggression`.** The
+fortieth standing rule's own precedent for `crimeHotspotWeight` and
+the two-hundred-and-forty-ninth's own repetition of it for
+`massCasualty.aversionFor` both held the identical line a third time
+here — a real weight stays out of that system's own four-measured-
+attempt calibrated escalation floor (the seventeenth standing rule's
+case study), wired instead into the one real place an individual
+victim's own resistance was always missing a term.
+
+**Companionship folds into `motivation.js`'s existing `friendship`
+satisfier as a real floor via `Math.max`, never a second number
+averaged against the others.** A real, equipped companion animal
+(either species — `companions.hasCompanion`) raises friendship to
+`COMPANION_FRIENDSHIP_FLOOR` (0.4, flagged interpretive, the same
+honesty `massCasualty.aversionFor`'s own fraction holds) for somebody
+who would otherwise have none, and never lowers it for somebody whose
+four real trusted relationships already reach the ceiling of 1 — the
+identical "floor, never a ceiling" shape the two-hundred-and-forty-
+ninth standing rule's own aversion term holds for safety, one need
+over.
+
+New `companion_animal_ownership_rate` community statistic; new
+`adopt-companion` player verb, with no dedicated REST route of its
+own — the same posture `manufacture-ammunition`/`find-contact`
+already hold, since nothing besides a player action calls for one —
+confirmed live through the real dispatcher (`engine.dispatchAction`),
+not only the module: a real citizen adopted a dog, the dashboard
+reported it live, and a second adoption attempt was refused with the
+real reason rather than silently replacing the first. 12 tests for
+`companions.js` itself, 2 more extending `test/crime.test.js` (a real
+dog deters SOME, not all, thefts against its owner; a real cat
+deters none), 4 more extending `test/motivation.test.js` (the real
+floor, the real non-regression against an already-higher friendship
+level, and both species counting as real companionship regardless of
+defense capability).
