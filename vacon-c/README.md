@@ -4032,3 +4032,38 @@ mechanism. New `GET /api/properties/:id/bunker-profile`, `GET
 nothing-in-server-reads-this posture tasks #108/#131's own lore files
 already hold. 15 new tests. See CLAUDE.md's two-hundred-and-
 forty-eighth standing rule.
+
+### Mass-casualty aversion norm + real community word-of-mouth consequence of mass death (closes task #183)
+`server/groupFights.js#resolveGroupFight` already computed a real
+per-loser `outcomes` array (`{entityId, severity}`) every time a group
+fight resolved, and discarded it the moment the function returned --
+the exact "built, correct, and dropped on the floor" shape the
+eighteenth standing rule already named in a different file.
+`server/massCasualty.js` is the real aggregation step: two or more
+real deaths from the one real fight (the plain reading of "mass," not
+an invented one) now writes a real `massCasualtyEvents` row, applies
+`crime.js`'s own existing `WITNESS_STRESS` constant (now exported
+rather than reinvented) to every real, living, `status === 'active'`
+resident of the real community it happened in -- the same resident
+filter `areaStats.residentsOf` already uses, so a hospitalized
+survivor correctly does not count -- and records a real
+`entity_knowledge` row for each of them, picked up by `media
+.runWordOfMouth`'s existing relationship-graph propagation rather than
+a second spreading mechanism.
+
+`aversionFor(worldState, communityId)` is the real norm: the
+community's own cumulative real deaths from these events as a share of
+its own real current population, capped at 1 -- a ratio against the
+world's own numbers, never an invented absolute, the same discipline
+`areaStats.povertyLine` and `membership.gangMembershipRate` already
+hold. It lowers `motivation.js`'s `safety` need satisfier by that
+fraction, never `keys.resolveAggression` -- the fortieth standing
+rule's own precedent for `crimeHotspotWeight`, held again here rather
+than risking the seventeenth standing rule's four-attempt calibrated
+escalation threshold a second time. No time-decay was added, the same
+restraint `heat.js` already states for itself. New
+`mass_casualty_aversion` community statistic. 14 new tests, including
+a real group-fight integration test built on equal-sized 40-vs-40
+sides so the fight's own bounded mob-size edge nets to zero and skill
+alone decides the outcome. See CLAUDE.md's two-hundred-and-
+forty-ninth standing rule.

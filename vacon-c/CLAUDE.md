@@ -15040,3 +15040,85 @@ document" posture tasks #108/#131's own lore files already hold — the
 mechanism is the real deliverable, the story is honest evidence for
 it. 14 tests for `bunkerPrep.js`, 1 more extending
 `statistics.test.js`.
+
+**A two-hundred-and-forty-ninth, closing task #183 — "mass-casualty
+aversion norm + real environmental/community word-of-mouth consequence
+of mass death" — and the real crux was that "mass-casualty" was not a
+detectable fact at all, checked directly before anything else: the
+one real engine mechanism that can and does kill more than one person
+in a single real event already computed that fact and threw it away.**
+
+**`groupFights.js#resolveGroupFight` already loops over a fight's real
+losers and can call `mortality.killEntity` more than once in a single
+real call — multiple real deaths from one event already happen.** But
+`crime.recordCrime` is called once per fight naming only
+`losingIds[0]`, and the full per-person `outcomes` array (every real
+severity, dead included) was computed and discarded the moment the
+function returned. `mortality.recordDeath` itself writes one real
+`historical_records` row per death with no community and no link to
+any other death from the same event. There was no real way to ask
+"did more than one person die here at once" from the data this engine
+already stores — the real gap was the aggregation itself, not a norm
+or a consequence to hang off one that didn't exist yet.
+
+**`MASS_CASUALTY_MINIMUM_DEATHS` is 2, and no higher — the plain,
+uninvented reading of the word "mass," not a figure this file has any
+citation to raise past the floor that makes the word true at all.**
+`server/massCasualty.js#recordMassCasualtyEvent` is called from
+`resolveGroupFight` itself, right where `recordCrime` has just
+derived the real community for this fight — reusing that real
+derivation rather than a second, possibly-disagreeing one.
+
+**The real community consequence reuses `crime.WITNESS_STRESS`
+directly, exported for exactly this, rather than inventing a second
+number for the same underlying fact at a wider real reach.**
+`crime.js#recordCrime`'s own bystander block already gives a
+community's real residents stress and a real word-of-mouth
+`entity_knowledge` row, but only for `category === 'gun'` incidents —
+"an ordinary theft... does not alarm a whole neighbourhood the way a
+gun being fired does," in that file's own words. Multiple real deaths
+from one event is at least that alarming, so `massCasualty.js` applies
+the identical real magnitude to every real `active` resident of the
+real community (the dead excluded; a hospitalized survivor excluded
+too, by the identical `status === 'active'` convention `areaStats
+.residentsOf` already holds for exactly this reason) — never a
+new, uncited stress number for what is honestly the same real fact
+this engine already measures elsewhere.
+
+**"Aversion norm" is modelled as a real, bounded cost to feeling
+safe — never a second, invented weight grafted onto `crime
+.resolveAggression`'s own calibrated escalation, the identical
+caution the fortieth standing rule already held declining to touch
+that system with `crimeHotspotWeight`.** `massCasualty.aversionFor
+(worldState, communityId)` is relative, not an invented absolute, the
+same discipline `areaStats.povertyLine`/`membership
+.gangMembershipRate` already hold: every real death from every real
+mass-casualty event a community has ever had, divided by its own real
+CURRENT population, capped at 1 — no time decay invented either, the
+identical reason `heat.js`'s own header already declines to invent
+one. Read by `motivation.js`'s own `safety` need satisfier, the same
+real seam `heat.worstHeat` already uses (the fifty-third standing
+rule) — zero for the overwhelming majority of communities, which have
+had no real mass-casualty event, so an ordinary person's safety is
+unaffected exactly as before this term existed.
+
+**A real test-setup trap, found and fixed before it shipped: a badly
+mismatched HEAD COUNT, not a skill gap, decides a group fight at scale
+— the "1 vs 12" test's own comment already said so, and this round
+re-learned it the hard way at 1 vs 150 and 1 vs 200.**
+`sizeEdgeFor`'s own bounded mob bonus (capped at 20) swamped a lone,
+maximally-skilled fighter's entire real rating advantage — the mob
+won every single trial, by design, which is the file's own stated
+real-world claim ("a mob really can beat one elite fighter"), not a
+bug. The real fix was EQUAL-SIZED sides (forty a side), which holds
+`sizeEdgeFor` at exactly 0 for both and lets the real skill gap alone
+decide, reliably, across every real entity-id offset the rest of the
+suite could hand this test.
+
+New `mass_casualty_aversion` community statistic; no new API route —
+pure mechanism and a reported fact, read live by `motivation.js`.
+10 tests for `massCasualty.js` itself, 2 more extending
+`test/group-fights.test.js` (the real integration, and the real
+single-death non-event), 2 more extending `test/motivation.test.js`
+(the real safety cost, and real scoping to the one community it
+happened in).

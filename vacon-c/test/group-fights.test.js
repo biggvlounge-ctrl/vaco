@@ -11,6 +11,7 @@ const contest = require('../server/contest.js');
 const authority = require('../server/authority.js');
 const economy = require('../server/economy.js');
 const membership = require('../server/membership.js');
+const massCasualty = require('../server/massCasualty.js');
 const { INDIVIDUAL_DEFINITIONS } = require('../server/traitDefinitions.js');
 const { generateEntityTraits } = require('../server/entityTraits.js');
 
@@ -461,4 +462,76 @@ test('mutation check: forcing intervened true always would make resolveGroupFigh
     if (!result.intervened) sawRealOutcome = true;
   }
   assert.ok(sawRealOutcome, 'with no community given this must never intervene -- confirms the gate is real, not a constant true');
+});
+
+test('task #183: more than one real death from the same real fight records a real mass-casualty event', () => {
+  const w = world();
+  const communityId = 700;
+  w.communities.push({ id: communityId, city_id: null });
+  // **Equal-sized sides, by design.** A badly mismatched HEAD COUNT
+  // (one lone fighter against dozens) lets `sizeEdgeFor`'s own bounded
+  // mob bonus (capped at 20) overwhelm almost any real skill gap --
+  // the identical real finding the "at a large enough size mismatch"
+  // test above already states in its own comment. Forty a side keeps
+  // `sizeEdgeFor` at exactly 0 for both, so the real skill gap alone
+  // decides, and decides the same way regardless of which real entity
+  // ids this run of the suite happens to hand out.
+  const winners = [];
+  const losers = [];
+  for (let i = 0; i < 40; i += 1) {
+    winners.push(person(w, {
+      'combat.Melee Skill': 99, 'combat.Weapon Mastery': 99, 'combat.Bloodlust': 100,
+    }).id);
+  }
+  for (let i = 0; i < 40; i += 1) {
+    const npc = person(w, { 'combat.Melee Skill': 1 });
+    npc.communityId = communityId;
+    losers.push(npc.id);
+  }
+
+  const result = groupFights.resolveGroupFight(w, {
+    sideA: winners, sideB: losers, communityId, tick: 1, contestId: 'mass-casualty-check',
+  });
+  const deathIds = result.outcomes.filter((o) => o.severity === 'dead').map((o) => o.entityId);
+  assert.ok(deathIds.length >= 2,
+    `test setup must produce at least two real deaths to exercise this path, got ${deathIds.length}`);
+
+  assert.equal(w.massCasualtyEvents.length, 1);
+  const [event] = w.massCasualtyEvents;
+  assert.equal(event.communityId, communityId);
+  assert.deepEqual([...event.deathIds].sort((a, b) => a - b), [...deathIds].sort((a, b) => a - b));
+
+  // The real community consequence: every real, still-`active`
+  // resident (not the dead, and not a hospitalized loser --
+  // `massCasualty.js`'s own resident filter reads `status ===
+  // 'active'` the identical way `areaStats.residentsOf` already
+  // excludes a hospitalized or imprisoned person from an area-wide
+  // fact) carries real stress and a real knowledge row about it.
+  const unharmedIds = result.outcomes.filter((o) => o.severity === 'unharmed').map((o) => o.entityId);
+  assert.ok(unharmedIds.length > 0, 'test setup should leave at least one real unharmed survivor to check');
+  for (const survivorId of unharmedIds) {
+    const state = w.entityState.find((s) => s.entity_id === survivorId);
+    assert.ok(state && state.stress_level > 0, `survivor ${survivorId} should carry real stress`);
+    assert.ok(w.entityKnowledge.some((k) => k.entity_id === survivorId
+      && k.fact_content.includes(`${deathIds.length} dead`)));
+  }
+
+  assert.ok(massCasualty.aversionFor(w, communityId) > 0,
+    'the real community this happened in should read a real, non-zero aversion');
+});
+
+test('a single real death from a group fight is not a mass-casualty event', () => {
+  const w = world();
+  const communityId = 701;
+  w.communities.push({ id: communityId, city_id: null });
+  const winners = [person(w, { 'combat.Melee Skill': 99, 'combat.Bloodlust': 0 }).id];
+  const loser = person(w, { 'combat.Melee Skill': 1 });
+  loser.communityId = communityId;
+
+  groupFights.resolveGroupFight(w, {
+    sideA: winners, sideB: [loser.id], communityId, tick: 1, contestId: 'single-loser',
+  });
+
+  assert.deepEqual(w.massCasualtyEvents, []);
+  assert.equal(massCasualty.aversionFor(w, communityId), 0);
 });

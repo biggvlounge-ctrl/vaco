@@ -76,6 +76,7 @@ const crime = require('./crime.js');
 const economy = require('./economy.js');
 const infrastructure = require('./infrastructure.js');
 const heat = require('./heat.js');
+const massCasualty = require('./massCasualty.js');
 
 let nextGoalId = 1;
 
@@ -526,15 +527,19 @@ const SATISFIERS = {
   // was looking at the resource at all.
   water: (ctx, npc) => ctx.availabilityOf('water', npc.communityId),
   sleep: (ctx, npc) => ctx.habitStrength(npc.id, 'rest'),
-  // Somewhere to be, how dangerous it is there, and — see
-  // `ctx.heatOf`'s own header — whether a real faction has personally
-  // marked this person out, independent of their neighbourhood's own
-  // reading. Zero for almost everybody, so an ordinary resident of a
-  // dangerous-reading block is affected by `dangerIn` alone, exactly as
-  // before this term existed.
+  // Somewhere to be, how dangerous it is there, whether a real
+  // faction has personally marked this person out (see `ctx.heatOf`'s
+  // own header), and whether their own community has a real
+  // mass-casualty history (see `ctx.massCasualtyAversionOf`'s own
+  // header). All three of the last terms are zero for almost
+  // everybody, so an ordinary resident of a dangerous-reading block
+  // with no personal heat and no real mass-casualty history is
+  // affected by `dangerIn` alone, exactly as before any of them
+  // existed.
   safety: (ctx, npc) => (npc.home_property_id == null ? 0.2 : 1)
     * (1 - ctx.dangerIn(npc.communityId))
-    * (1 - ctx.heatOf(npc.id)),
+    * (1 - ctx.heatOf(npc.id))
+    * (1 - ctx.massCasualtyAversionOf(npc.communityId)),
   income: (ctx, npc) => (ctx.employed.has(npc.id) ? 1 : 0.15),
   housing: (ctx, npc) => (npc.home_property_id == null ? 0 : 1),
   // **Infrastructure the city already builds.** `CITY_INFRASTRUCTURE`
@@ -701,6 +706,15 @@ function contextFor(worldState) {
     // targeted fact about THEM, not an area-wide one `dangerIn` already
     // covers.
     heatOf: (entityId) => heat.worstHeat(worldState, entityId),
+    // **Task #183's own aversion norm — a real, bounded cost to
+    // feeling safe, never a feedback into whether anyone actually
+    // fights.** See `massCasualty.aversionFor`'s own header for why
+    // this reads the SAFETY need rather than `crime.resolveAggression`
+    // — that system's own calibration is not touched here, the
+    // identical caution the fortieth standing rule already held for
+    // `crimeHotspotWeight`. Zero for the overwhelming majority of
+    // communities, which have never had a real mass-casualty event.
+    massCasualtyAversionOf: (communityId) => massCasualty.aversionFor(worldState, communityId),
 
     // Capacity per resident, capped at 1. A null capacity — nothing
     // built, or nothing stating a headcount — reads as unserved,

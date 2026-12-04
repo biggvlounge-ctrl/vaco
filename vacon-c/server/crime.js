@@ -275,6 +275,13 @@ const HISTORY_SIGNIFICANCE_FLOOR = 60;
 // real gun used nearby is scarier than winning a fight and you are not
 // the one who lost or was hurt, so it sits in between rather than
 // matching either.
+//
+// Exported for `massCasualty.js` (task #183) to reuse directly —
+// multiple real deaths from one event reaches a community no gun
+// incident here was scoped to (every resident, not just the
+// `gun`-category bystanders below), but the per-person stress a real
+// witness carries is the identical real magnitude, not a second,
+// re-guessed number for the same underlying fact.
 const WITNESS_STRESS = 8;
 
 // ---------------------------------------------------------------------
@@ -1167,4 +1174,5 @@ module.exports = {
   dangerByCommunity,
   worldCounts,
   sharesFamily,
+  WITNESS_STRESS,
 };

@@ -39,6 +39,7 @@ const motivation = require('../server/motivation.js');
 const engine = require('../server/engine.js');
 const worldgen = require('../server/worldgen.js');
 const heat = require('../server/heat.js');
+const massCasualty = require('../server/massCasualty.js');
 
 const SCHEMA = fs.readFileSync(
   path.join(__dirname, '..', 'VACANCY_POSTGRESQL_SCHEMA.sql'), 'utf8',
@@ -410,6 +411,50 @@ test('real personal heat with a faction lowers safety even in an area with no me
 
   assert.equal(before, 1);
   assert.equal(after, 1 - 0.6, 'safety should fall by exactly the real worstHeat fraction');
+});
+
+// ---------------------------------------------------------------------------
+// Task #183 — the real aversion norm: a community's own real
+// mass-casualty history lowers safety independent of area danger and
+// personal heat, and is a real no-op for the overwhelming majority
+// ---------------------------------------------------------------------------
+
+test('safety is unaffected by mass-casualty aversion for a community with no real mass-casualty history', () => {
+  const w = world();
+  const npc = { id: 1, home_property_id: 5, communityId: 10 };
+  w.npcs.push(npc);
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.safety(ctx, npc), 1,
+    'home, no area danger, no heat, no real mass-casualty history -- the pre-existing baseline must be unchanged');
+});
+
+test('a real mass-casualty event in this person\'s own community lowers safety by the real aversion fraction', () => {
+  const w = world({ entityState: [], entityKnowledge: [] });
+  const npc = { id: 1, status: 'active', home_property_id: 5, communityId: 10 };
+  w.npcs.push(npc);
+  for (let i = 2; i <= 10; i += 1) w.npcs.push({ id: i, status: 'active', communityId: 10 });
+
+  const before = motivation.SATISFIERS.safety(motivation.contextFor(w), npc);
+  // 2 real deaths against 10 real living residents of community 10 --
+  // a real aversion fraction of 0.2.
+  massCasualty.recordMassCasualtyEvent(w, { communityId: 10, deathIds: [90, 91], tick: w.tick });
+  const after = motivation.SATISFIERS.safety(motivation.contextFor(w), npc);
+
+  assert.equal(before, 1);
+  assert.equal(after, 1 - 0.2, 'safety should fall by exactly the real massCasualty.aversionFor fraction');
+});
+
+test('mass-casualty aversion is scoped to the real community it happened in, never a different one', () => {
+  const w = world({ entityState: [], entityKnowledge: [] });
+  const elsewhere = { id: 1, home_property_id: 5, communityId: 10 };
+  w.npcs.push(elsewhere);
+  w.npcs.push({ id: 2, status: 'active', communityId: 20 });
+  w.npcs.push({ id: 3, status: 'active', communityId: 20 });
+
+  massCasualty.recordMassCasualtyEvent(w, { communityId: 20, deathIds: [90, 91], tick: w.tick });
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.safety(ctx, elsewhere), 1,
+    'a real mass-casualty event in a DIFFERENT real community must not touch this person\'s own safety');
 });
 
 test('ids survive a reseed', () => {

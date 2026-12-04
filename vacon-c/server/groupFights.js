@@ -120,6 +120,7 @@ const mortality = require('./mortality.js');
 const crime = require('./crime.js');
 const membership = require('./membership.js');
 const behavior = require('./behavior.js');
+const massCasualty = require('./massCasualty.js');
 const { seededDraw } = require('./seeded.js');
 const { getLiveEntity } = require('./entityTraits.js');
 
@@ -375,6 +376,22 @@ function resolveGroupFight(worldState, options = {}) {
     ...(communityId !== null ? { communityId } : {}),
     tick,
     detail: `a ${sideA.length}-vs-${sideB.length} group fight${intervened ? ' (stopped before anyone was hurt)' : ''}`,
+  });
+
+  // **Task #183 — more than one real death from this same real fight
+  // is a real mass-casualty event, reported through the real
+  // community `recordCrime` just derived above** (its own real
+  // `communityForIncident` fallback), rather than re-deriving a
+  // second, possibly-disagreeing community here. `null` from
+  // `recordMassCasualtyEvent` (fewer than two real deaths, or no real
+  // community at all) is a no-op, never an error -- most fights are
+  // not mass-casualty events, and that is the honest common case.
+  const deathIds = outcomes.filter((o) => o.severity === 'dead').map((o) => o.entityId);
+  massCasualty.recordMassCasualtyEvent(worldState, {
+    communityId: incident.community_id ?? null,
+    deathIds,
+    perpetratorId: winningIds[0],
+    tick,
   });
 
   return {

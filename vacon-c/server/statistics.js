@@ -93,6 +93,7 @@ const crime = require('./crime.js');
 const demographics = require('./demographics.js');
 const enclaves = require('./enclaves.js');
 const bunkerPrep = require('./bunkerPrep.js');
+const massCasualty = require('./massCasualty.js');
 const gifts = require('./gifts.js');
 const economy = require('./economy.js');
 const health = require('./health.js');
@@ -1229,6 +1230,16 @@ const CATALOGUE = [
     compute: (ctx) => per1k(
       policing.caseload(ctx.worldState, ctx.communityId).open, ctx.population,
     ),
+  },
+  // **Task #183's own real aversion norm.** The real share of this
+  // community's own current population lost to every real
+  // mass-casualty event it has ever had — see `massCasualty
+  // .aversionFor`'s own header for why this is relative to real
+  // population rather than an invented absolute. 0 for the
+  // overwhelming majority of communities, which have had none.
+  {
+    key: 'mass_casualty_aversion', category: 'crime', unit: 'share', scope: 'community',
+    compute: (ctx) => massCasualty.aversionFor(ctx.worldState, ctx.communityId),
   },
 
   // ---- organization --------------------------------------------------
