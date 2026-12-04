@@ -3999,3 +3999,36 @@ timeline), capped at each branch's own real grade ceiling. No new API
 route -- pure data and mechanism, read live by a future caller. 13
 new tests. See CLAUDE.md's two-hundred-and-forty-seventh standing
 rule.
+
+### Collapse-era military/elite bunker-prep lore + returning members who become targets (closes task #181)
+`GOVERNMENT_RETURN_LORE.md`'s own §3 had already deferred bunkers to
+this task by number -- checking that first turned "build a bunker
+mechanic" into "compose three real substrates that had never been
+read together." `server/bunkerPrep.js#bunkerProfileFor` reports a
+real property's own `locked` state (task #100), its real unequipped
+`food`/`water`/`medicine`/`protection`-category stockpile (`items.js`'s
+own §26 categories), and whether any real occupant has ever held a
+real `officer`/`enlisted` post at one of the five real military
+branches (task #180) -- three real facts, never an invented "how
+prepared is prepared enough" score.
+
+"Elite" needed no new field: tasks #188/#192/#193 (the politician/
+elite narrative, elite mega-corporations) are confirmed still
+unbuilt, and a property's own occupants' real net worth is the one
+existing "elite" signal already on hand. "Returning members" is a
+structural fact, not a new timestamp -- `returningMembersOf` names
+every living entity whose MOST RECENT real branch employment record
+has ended, read entirely off facts the schema already carries, the
+same reason `economy.endEmployment` never got an `end_tick` column.
+"Who become targets" is proven directly against `crime.js`'s own
+existing per-community wealth-based victim selection -- a returning
+member with real net worth is run through a real seeded series of
+`runDeprivationCrime` ticks and the real theft it eventually records
+names them as the victim, never a second, invented targeting
+mechanism. New `GET /api/properties/:id/bunker-profile`, `GET
+/api/returning-military-members` routes and a new
+`returning_military_members` community statistic.
+`dev-docs/BUNKER_PREP_LORE.md` holds the narrative half, same
+nothing-in-server-reads-this posture tasks #108/#131's own lore files
+already hold. 15 new tests. See CLAUDE.md's two-hundred-and-
+forty-eighth standing rule.

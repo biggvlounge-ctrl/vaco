@@ -92,6 +92,7 @@ const migration = require('./migration.js');
 const crime = require('./crime.js');
 const demographics = require('./demographics.js');
 const enclaves = require('./enclaves.js');
+const bunkerPrep = require('./bunkerPrep.js');
 const gifts = require('./gifts.js');
 const economy = require('./economy.js');
 const health = require('./health.js');
@@ -643,6 +644,20 @@ const CATALOGUE = [
   {
     key: 'displaced_resident_share', category: 'demographic', unit: 'share', scope: 'community',
     compute: (ctx) => migration.displacedResidentShareFor(ctx.worldState, ctx.communityId),
+  },
+  // **Task #181: "returning members who become targets."** A real,
+  // structural fact -- every one of this community's own residents
+  // whose most recent real employment record at one of the five real
+  // military branches (task #180) has ended, counted here rather than
+  // only reachable through `bunkerPrep.returningMembersOf`'s own
+  // world-wide list, the same per-community framing every sibling
+  // demographic statistic in this block already uses.
+  {
+    key: 'returning_military_members', category: 'demographic', unit: 'count', scope: 'community',
+    compute: (ctx) => {
+      const returning = new Set(bunkerPrep.returningMembersOf(ctx.worldState));
+      return ctx.residents.filter((n) => returning.has(n.id)).length;
+    },
   },
 
   // ---- economics -----------------------------------------------------

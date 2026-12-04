@@ -14973,3 +14973,70 @@ enlisted, branch-correct grade-1 title, tenure-scaled grade capped at
 a real ceiling, officer/enlisted tiered independently, an ended
 employment record read as no post at all), plus 3 more extending
 `org-archetypes.test.js` for the five new archetypes themselves.
+
+**A two-hundred-and-forty-eighth, closing task #181 — "collapse-era
+military/elite bunker-prep lore + returning members who become
+targets" — and the real gap was narrower than a first read of the
+title suggests, because `GOVERNMENT_RETURN_LORE.md`'s own §3 had
+already named and deferred exactly this to task #181 by number, and
+checking that document first turned "build a bunker mechanic" into
+"compose three real substrates that had never been read together."**
+
+**A real property's own bunker-prep facts are three real, separate
+things this engine already modelled, never once read together.**
+`property.js`'s real `locked` field (task #100), real unequipped
+`food`/`water`/`medicine`/`protection`-category holdings
+(`items.js`'s own §26 `TRADE_CATEGORIES` — `protection` is the real
+firearm/ammunition category `weapons.js` registers everything armed
+under), and real `officer`/`enlisted` employment history at one of
+the five real military branches (task #180's own taxonomy). `server/
+bunkerPrep.js#bunkerProfileFor(worldState, propertyId)` reports all
+three, `null` for no real property, with **deliberately no invented
+"how prepared is prepared enough" cutoff** — the seventeenth standing
+rule's own warning, with nothing real to calibrate against here: the
+numbers are reported, and whoever reads them decides.
+
+**"Elite" needed no new field, and checking that first mattered more
+than building one.** Tasks #188/#192/#193 (the politician/elite
+narrative, elite secret meetings, elite mega-corporations) are their
+own separate, still-pending rounds, confirmed unbuilt before writing a
+line of this one — `bunkerPrep.js` does not assume or require any of
+them, and a property's own occupants' real `economy.getNetWorth` is
+the one existing "elite" signal this engine actually has, left for a
+caller to read directly rather than wrapped in an invented boolean
+this file would have to draw an uncited line to produce.
+
+**"Returning members" is a structural fact, not a new timestamp.**
+`economy.endEmployment`'s own header already explains why there is no
+`end_tick` column — "the engine must READ it, and nothing does." This
+round is that reader, so the absence stays a deliberate, declared
+choice rather than an oversight: `bunkerPrep.returningMembersOf
+(worldState)` names every living entity whose MOST RECENT real
+employment record at one of the five real branches has `status:
+'ended'`, read entirely from facts the schema already carries. No
+"how long ago" window is asked, the identical posture `membership
+.gangTierFor`'s own `enforcer` check already holds for "do they hold
+this position NOW," never "for how long."
+
+**"Who become targets" is proven against the real mechanism that
+already exists, never a second, competing one built beside it — the
+fourteenth standing rule's own trap, avoided rather than walked into.**
+`crime.js#runDeprivationCrime` already picks, per real community, the
+one resident worth stealing from by real net worth above the real
+poverty line. A returning member who comes home with real savings or
+a real held firearm is already exactly who that existing, generic
+selection would pick, with zero new targeting logic added.
+`test/bunker-prep.test.js`'s own composition test proves this
+directly: a real returning member with real net worth is run through
+a real seeded series of `runDeprivationCrime` ticks, and the real
+theft it eventually records names them as the victim — not asserted
+in a comment, verified against the live function.
+
+New `GET /api/properties/:id/bunker-profile`, `GET /api/returning-
+military-members` routes and a new `returning_military_members`
+community statistic. `dev-docs/BUNKER_PREP_LORE.md` is the narrative
+half, holding the identical "nothing in `server/` reads this
+document" posture tasks #108/#131's own lore files already hold — the
+mechanism is the real deliverable, the story is honest evidence for
+it. 14 tests for `bunkerPrep.js`, 1 more extending
+`statistics.test.js`.

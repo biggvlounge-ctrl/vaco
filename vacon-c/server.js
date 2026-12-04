@@ -315,6 +315,21 @@ app.get('/api/communities/:id/displaced-residents', (req, res) => {
   res.json({ communityId: Number(req.params.id), entityIds: engine.getDisplacedResidents(Number(req.params.id)) });
 });
 
+// Task #181 — real, live, never-stored bunker-prep facts about one
+// property: locked, real survival-category stockpile, and whether any
+// real occupant has ever held a real military post. See
+// bunkerPrep.js's own header.
+app.get('/api/properties/:id/bunker-profile', (req, res) => {
+  res.json({ propertyId: Number(req.params.id), profile: engine.getBunkerProfile(Number(req.params.id)) });
+});
+
+// Task #181 — every living entity whose most recent real employment
+// record at one of the five real military branches has ended. See
+// bunkerPrep.js's own header.
+app.get('/api/returning-military-members', (req, res) => {
+  res.json({ entityIds: engine.getReturningMembers() });
+});
+
 // Real, live roster of who is currently escorting this entity -- see
 // party.js's own header. Never stored; recomputed from
 // worldState.partyMemberships on every call.

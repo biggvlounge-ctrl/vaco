@@ -94,6 +94,7 @@ const characterCreation = require('./characterCreation.js');
 const musicGenres = require('./musicGenres.js');
 const collapseMarkets = require('./collapseMarkets.js');
 const enclaves = require('./enclaves.js');
+const bunkerPrep = require('./bunkerPrep.js');
 const mainCharacters = require('./mainCharacters.js');
 const recurringCharacters = require('./recurringCharacters.js');
 const missionTriggers = require('./missionTriggers.js');
@@ -2587,6 +2588,22 @@ function getDisplacedResidents(communityId) {
   return migration.displacedResidentsOf(WorldState, Number(communityId)).map((n) => n.id);
 }
 
+// Task #181 — "collapse-era military/elite bunker-prep lore." Real,
+// live, never-stored: whether this property's doors are locked, how
+// much real survival stock its occupants hold, and whether any real
+// occupant has ever held a real military post. `null` for no real
+// property. See `bunkerPrep.js`'s own header.
+function getBunkerProfile(propertyId) {
+  return bunkerPrep.bunkerProfileFor(WorldState, Number(propertyId));
+}
+
+// Task #181 — "returning members who become targets." Every living
+// entity whose most recent real employment record at one of the five
+// real military branches has ended. See `bunkerPrep.js`'s own header.
+function getReturningMembers() {
+  return bunkerPrep.returningMembersOf(WorldState);
+}
+
 // ---------------------------------------------------------------------------
 // Political — governments, elections, laws, revolutions
 // ---------------------------------------------------------------------------
@@ -2808,6 +2825,8 @@ module.exports = {
   getIllegalGamblingHouse,
   getEnclaveProfile,
   getDisplacedResidents,
+  getBunkerProfile,
+  getReturningMembers,
   listGovernments,
   foundGovernment,
   listElections,

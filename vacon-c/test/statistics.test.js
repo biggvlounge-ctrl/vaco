@@ -720,3 +720,26 @@ test('displaced_resident_share reports the real share of residents whose own bir
   assert.equal(s.displaced_resident_share.unit, 'share');
   assert.equal(s.displaced_resident_share.value, 0.5);
 });
+
+test('returning_military_members counts this community\'s own real residents whose real branch service has ended', () => {
+  const w = world();
+  const c = territory.generateCommunity(w, {});
+  const army = { id: 9001, name: 'Army Fixture', archetype: 'army' };
+  w.organizations.push(army);
+
+  const veteran = person(w, { communityId: c.id });
+  w.employmentRecords.push({
+    id: 1, entity_id: veteran.id, employer_organization_id: army.id,
+    position: 'enlisted', status: 'ended',
+  });
+  const stillServing = person(w, { communityId: c.id });
+  w.employmentRecords.push({
+    id: 2, entity_id: stillServing.id, employer_organization_id: army.id,
+    position: 'officer', status: 'active',
+  });
+
+  const s = statistics.profileFor(w, c.id).statistics;
+  assert.equal(s.returning_military_members.known, true);
+  assert.equal(s.returning_military_members.unit, 'count');
+  assert.equal(s.returning_military_members.value, 1);
+});
