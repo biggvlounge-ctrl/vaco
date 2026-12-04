@@ -87,6 +87,7 @@ const MISSION_INSTALL_CAMERA_REWARD = 40;
 const MISSION_DISABLE_CAMERA_REWARD = 40;
 const MISSION_EXPLOIT_CAMERA_REWARD = 40;
 const MISSION_ZOO_ESCAPE_REWARD = 40;
+const MISSION_TOURING_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -374,6 +375,160 @@ function offerTravelMission(worldState, npcId, options = {}) {
   return {
     mission, destinationCityId: destinationCity.id, vehicleType: heldVehicleType, totalDays, fuelHeld,
   };
+}
+
+// **By direct instruction: "they have to hit the different type of
+// towns... small town, country town, lake town, river town... a
+// state, a country... different cave. All these things should be
+// missions."** Five real, checked-first touring missions, not six —
+// two pairs collapse because this engine genuinely has no second real
+// dimension to tell them apart, named here rather than silently
+// duplicated:
+//
+//   - A "small town" and a "country town" are the identical real
+//     condition in this engine. There is no rural/urban dimension
+//     anywhere beyond a city's own real population
+//     (`drugTrade.cityPopulationOf`, already real and already
+//     exported), so both collapse onto ONE relative classification —
+//     below the WORLD's own median city population, the same
+//     relative-rather-than-invented-absolute discipline
+//     `areaStats.povertyLine` already uses for poverty, never an
+//     invented absolute headcount nobody measured.
+//   - "A state" and "a country" are the identical real condition
+//     too. This engine has no sub-national state layer at all —
+//     checked directly against `migration.generateRegion` (task
+//     #110): the one real geographic layer beyond a city is a
+//     region/country, read here through `travel.isAbroadJourney`
+//     (task #179, built in the same round), which this file reuses
+//     rather than a second, disagreeing region comparison.
+//
+// `lake_town`/`river_town`/`cave` are each a real, already-registered
+// `properties.landmark_category` — `lake`, `river` and `cave-system`
+// respectively (`landmarks.js`, tasks #80/#114; `vehicles
+// .WATER_LANDMARK_CATEGORIES` already reads the first two for a
+// different real purpose, boat launch/landing, reused by name here
+// rather than a second, disagreeing landmark vocabulary).
+//
+// Every kind shares the identical real "nearest real OTHER city that
+// qualifies" scan `offerNomadicMission` (just below) already
+// established for a different real reason — getting a nomadic group
+// back to the closest honest resettlement — reused here rather than
+// a sixth, disagreeing selection rule.
+const TOURING_TARGET_TYPES = ['small_town', 'lake_town', 'river_town', 'cave', 'different_country'];
+
+const TOURING_LABELS = {
+  small_town: 'small town',
+  lake_town: 'lake town',
+  river_town: 'river town',
+  cave: 'real cave system',
+  different_country: 'different country',
+};
+
+// The world's own median city population, the real reference
+// `small_town` measures against — `null` when no real city anywhere
+// in this world has a single real resident yet, the honest
+// unmeasurable case rather than a fabricated zero.
+function medianCityPopulation(worldState) {
+  const populations = (worldState.cities || [])
+    .map((c) => drugTrade.cityPopulationOf(worldState, c.id))
+    .filter((p) => p > 0)
+    .sort((a, b) => a - b);
+  if (populations.length === 0) return null;
+  const mid = Math.floor(populations.length / 2);
+  return populations.length % 2 === 0
+    ? (populations[mid - 1] + populations[mid]) / 2
+    : populations[mid];
+}
+
+function hasLandmarkCategory(worldState, cityId, category) {
+  return (worldState.properties || []).some(
+    (p) => p.city_id === cityId && p.landmark_category === category,
+  );
+}
+
+function touringCityQualifies(worldState, targetType, originCityId, median, candidateCity) {
+  switch (targetType) {
+    case 'small_town':
+      return median !== null && drugTrade.cityPopulationOf(worldState, candidateCity.id) < median;
+    case 'lake_town':
+      return hasLandmarkCategory(worldState, candidateCity.id, 'lake');
+    case 'river_town':
+      return hasLandmarkCategory(worldState, candidateCity.id, 'river');
+    case 'cave':
+      return hasLandmarkCategory(worldState, candidateCity.id, 'cave-system');
+    case 'different_country':
+      return travel.isAbroadJourney(worldState, originCityId, candidateCity.id);
+    default:
+      throw new Error(`offerTouringMission: "${targetType}" is not a real touring target type.`);
+  }
+}
+
+// The one real mechanic behind all five named kinds above — find the
+// real nearest OTHER city that qualifies and name a real mission at
+// it. `null` on every honest unmet precondition: no real qualifying
+// city anywhere in this world (most commonly a fresh, single-city,
+// single-region world, which correctly returns null for every one of
+// these rather than fabricating a destination that was never real).
+function offerTouringMission(worldState, npcId, targetType, options = {}) {
+  if (!TOURING_TARGET_TYPES.includes(targetType)) {
+    throw new Error(`offerTouringMission: "${targetType}" is not a real touring target type.`);
+  }
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerTouringMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const originCityId = travel.cityOf(worldState, npcId);
+  if (originCityId == null) return null;
+  const originCity = (worldState.cities || []).find((c) => c.id === originCityId);
+  if (!originCity) return null;
+
+  const median = targetType === 'small_town' ? medianCityPopulation(worldState) : null;
+
+  let nearest = null;
+  for (const candidateCity of (worldState.cities || [])) {
+    if (candidateCity.id === originCityId) continue;
+    if (!touringCityQualifies(worldState, targetType, originCityId, median, candidateCity)) continue;
+    const distanceMetres = geo.distanceMetres(geo.positionOf(originCity), geo.positionOf(candidateCity));
+    if (distanceMetres === null) continue;
+    if (nearest === null || distanceMetres < nearest.distanceMetres) {
+      nearest = { destinationCity: candidateCity, distanceMetres };
+    }
+  }
+  if (!nearest) return null;
+  const { destinationCity } = nearest;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Travel to ${destinationCity.name ?? `city ${destinationCity.id}`}, a real `
+      + `${TOURING_LABELS[targetType]} — hit a different kind of place`,
+    reward: options.reward ?? MISSION_TOURING_REWARD,
+  });
+  return { mission, targetType, destinationCityId: destinationCity.id };
+}
+
+function offerSmallTownMission(worldState, npcId, options = {}) {
+  return offerTouringMission(worldState, npcId, 'small_town', options);
+}
+
+function offerLakeTownMission(worldState, npcId, options = {}) {
+  return offerTouringMission(worldState, npcId, 'lake_town', options);
+}
+
+function offerRiverTownMission(worldState, npcId, options = {}) {
+  return offerTouringMission(worldState, npcId, 'river_town', options);
+}
+
+function offerCaveMission(worldState, npcId, options = {}) {
+  return offerTouringMission(worldState, npcId, 'cave', options);
+}
+
+function offerDifferentCountryMission(worldState, npcId, options = {}) {
+  return offerTouringMission(worldState, npcId, 'different_country', options);
 }
 
 // **Task #125 — the real nomadic/travel wrapper, reusing
@@ -1189,12 +1344,20 @@ module.exports = {
   MISSION_DISABLE_CAMERA_REWARD,
   MISSION_EXPLOIT_CAMERA_REWARD,
   MISSION_ZOO_ESCAPE_REWARD,
+  MISSION_TOURING_REWARD,
+  TOURING_TARGET_TYPES,
   offerRecruitMission,
   offerAllianceMission,
   offerSpyMission,
   offerBarterMission,
   offerHuntMission,
   offerTravelMission,
+  offerTouringMission,
+  offerSmallTownMission,
+  offerLakeTownMission,
+  offerRiverTownMission,
+  offerCaveMission,
+  offerDifferentCountryMission,
   offerNomadicMission,
   offerExpansionMission,
   offerExtortionMission,

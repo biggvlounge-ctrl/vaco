@@ -301,6 +301,20 @@ app.get('/api/communities/:id/illegal-gambling-house', (req, res) => {
   res.json({ communityId: Number(req.params.id), property: engine.getIllegalGamblingHouse(Number(req.params.id)) });
 });
 
+// Task #179 — real, live, never-stored enclave comparison (this
+// community's own dominant group against the real city around it).
+// See enclaves.js's own header.
+app.get('/api/communities/:id/enclave-profile', (req, res) => {
+  res.json({ communityId: Number(req.params.id), profile: engine.getEnclaveProfile(Number(req.params.id)) });
+});
+
+// Task #179 — every real current resident of this community whose own
+// real birth community was somewhere else. See migration.js's own
+// header on displacedResidentsOf.
+app.get('/api/communities/:id/displaced-residents', (req, res) => {
+  res.json({ communityId: Number(req.params.id), entityIds: engine.getDisplacedResidents(Number(req.params.id)) });
+});
+
 // Real, live roster of who is currently escorting this entity -- see
 // party.js's own header. Never stored; recomputed from
 // worldState.partyMemberships on every call.

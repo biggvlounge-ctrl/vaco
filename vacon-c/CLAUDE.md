@@ -14723,3 +14723,123 @@ a real bookmaker for the gambling-house reading. Both stakes are
 simultaneously real and contested in that fixture; asserting one
 specific stake asserted an accident of the seed rather than the
 property actually being tested. Fixed to accept either real stake.
+
+**A two-hundred-and-forty-sixth, task #179 — "enclave-area reporting +
+displaced/out-of-place population + NPC travel abroad" — plus a live
+follow-up instruction ("hit the different type of towns... small
+town, country town, lake town, river town... a state, a country...
+different cave. All these things should be missions.") built in the
+same round. All four pieces are the identical shape this file keeps
+reaching for: a real comparison nobody had made yet, over substrate
+that already existed.**
+
+**Enclave reporting was most of the way built already, under a
+different name.** `demographics.compositionOf` already computed a
+full ethnicity/religion/language distribution plus a Simpson
+diversity and a dominant SHARE, and `statistics.js` already exposed
+`ethnic_diversity`/`dominant_ethnicity_share` per community from
+exactly that. What neither answered is the real definition of an
+enclave: not how concentrated a community is on its own, but how much
+MORE concentrated than the real city around it. `server/enclaves.js`'s
+`enclaveProfileFor` is a real location quotient — this community's
+share of a group, divided by that SAME group's share of the real city
+it sits inside — across all three real dimensions `compositionOf`
+already measures, never a single invented "is this an enclave"
+cutoff. The seventeenth standing rule's own lesson about a calibrated
+threshold needing real measurement applies here with nothing to
+calibrate against, so the ratio is reported and left for whoever
+reads it, the same posture `dominant_ethnicity_share` already takes.
+`ethnic_concentration_ratio` is the one scalar `statistics.js`
+exposes, under a new `ratio` unit added for the identical reason
+`tier` already got its own: squeezing a value centred on 1.0 onto
+`index`'s 0..100 scale would lose the one thing the number means.
+Read-only, never stored, the same posture every derived rollup here
+already holds.
+
+**Displaced population needed no new field — the substrate already
+existed, under a function built for a different statistic.**
+`births.birthCommunityOf` already resolves where somebody was
+actually born (the earliest real `migration_events` row, falling back
+to the live field for anybody who never migrated), built for
+`birthsIn`'s own birth-rate statistic. Nobody had read it against a
+resident's own live `communityId`. `migration.js#displacedResidentsOf`
+/`displacedResidentShareFor` are exactly that comparison, nothing
+more.
+
+**Travel abroad was already mechanically possible — only the
+recognition was missing.** `travel.js#beginJourney` was already
+region-blind by construction: it looks up `destinationCityId` with no
+region check anywhere in the file. A cross-region journey already
+worked the moment task #110's multi-region substrate existed in the
+same world (exercised only by `test/multiRegion.test.js` until now).
+`isAbroadJourney(worldState, originCityId, destinationCityId)`
+compares the two real regions' own `countryKey` — never the region
+id, since two regions sharing one real country are domestic — and
+`beginJourney` now carries a real `abroad` flag on the journey it
+opens, read once at departure, the same scope boundary the real
+vehicle pace already holds. An ordinary single-region world always
+reads `false` (`null !== null`), so no existing world's behaviour
+changes by one bit.
+
+**The touring missions, by direct instruction, are the identical
+shape one level up: two real merges, named rather than silently
+duplicated, because this engine's own real geography does not
+distinguish what the request named six ways.** "A small town" and "a
+country town" are the identical real condition — there is no rural/
+urban dimension anywhere beyond a city's own real population
+(`drugTrade.cityPopulationOf`, already real and already exported), so
+both collapse onto ONE relative classification: below the world's own
+median city population, the same relative-rather-than-invented-
+absolute discipline `areaStats.povertyLine` already uses for poverty.
+"A state" and "a country" are the identical real condition too — this
+engine has no sub-national state layer at all, checked directly
+against `migration.generateRegion` (task #110): the one real
+geographic layer beyond a city is a region/country, read here through
+the same `isAbroadJourney` built in this round. `lake_town`/
+`river_town`/`cave` are each a real, already-registered `properties
+.landmark_category` (`landmarks.js`, tasks #80/#114) — `lake`, `river`
+and `cave-system` respectively — the same real vocabulary `vehicles
+.WATER_LANDMARK_CATEGORIES` already reads two of for a different real
+purpose (boat launch/landing).
+
+`server/missionVariety.js#offerTouringMission(worldState, npcId,
+targetType, options)` is the one real mechanic behind all five real
+kinds: find the real nearest OTHER city that qualifies, the identical
+selection rule `offerNomadicMission` already established for getting
+a nomadic group back to the closest honest resettlement. Five named
+wrappers (`offerSmallTownMission`, `offerLakeTownMission`,
+`offerRiverTownMission`, `offerCaveMission`,
+`offerDifferentCountryMission`) call it, the same "naming a real
+opportunity, never a new mechanic" role every sibling `offer*Mission`
+function in that file already plays.
+
+**A real test-fixture pollution bug, caught before it shipped, not
+after.** The first draft of the touring-mission tests reused this
+file's own shared, accumulating `engine.WorldState` the way every
+narrower, locally-scoped sibling test in `missionVariety.test.js`
+safely does. `offerSmallTownMission` and `offerDifferentCountryMission`
+both scan the ENTIRE real world (every city's population, every real
+region) by design, so a stray zero-population or cross-region city
+left behind by an EARLIER, unrelated test in the same file answered a
+"which real city qualifies" scan it was never meant to be part of —
+the identical reason `offerExpansionMission` already needed its own
+isolated `expansionWorld()` fixture rather than the shared one. Fixed
+the same way: a dedicated `touringWorld()` fixture, isolated per test.
+
+**A real, naive-grep firewall test caught something it was not built
+to catch, and the fix was to extend its allowlist, not weaken the
+check.** `test/ethnicity.test.js`'s "exactly one module reads it"
+test flags any `server/*.js` file whose text contains the substring
+"ethnicity" at all, outside a short allowlist. `enclaves.js` never
+reads `npc.ethnicity` directly — it only passes residents through to
+the already-allowed `demographics.compositionOf` — but its own
+comments and its `DIMENSIONS` array literal both say "ethnicity," so
+the test (correctly) flagged a new reader until added to the
+allowlist, the identical posture `statistics.js` already holds there
+for the same reason.
+
+11 new API routes/functions in total: `GET /api/communities/:id/
+enclave-profile`, `GET /api/communities/:id/displaced-residents`; 7
+tests for `enclaves.js`, 2 more exercising its `statistics.js` wrapper,
+3 for `migration.js`'s displaced-population reader, 3 for `travel.js`'s
+abroad flag, 7 for the five touring missions.

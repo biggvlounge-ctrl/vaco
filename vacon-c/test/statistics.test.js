@@ -671,3 +671,52 @@ test('profileAll covers every community and does the world work once', () => {
   const rows = statistics.compare(w, { profiles: all, keys: ['poverty_rate'] });
   assert.equal(rows.poverty_rate.n, 2);
 });
+
+// ---------------------------------------------------------------------
+// Task #179 — enclave-area reporting + displaced/out-of-place
+// population. See enclaves.js's and migration.js's own headers.
+// ---------------------------------------------------------------------
+
+test('ethnic_concentration_ratio is a real location quotient against the real city around this community', () => {
+  const w = world();
+  const city = territory.generateCity(w, { name: 'Metro' });
+  const concentrated = territory.generateCommunity(w, { cityId: city.id });
+  const mixed = territory.generateCommunity(w, { cityId: city.id });
+  for (let i = 0; i < 8; i += 1) person(w, { communityId: concentrated.id }).ethnicity = 'Riverborn';
+  person(w, { communityId: mixed.id }).ethnicity = 'Riverborn';
+  person(w, { communityId: mixed.id }).ethnicity = 'Highland';
+
+  const s = statistics.profileFor(w, concentrated.id).statistics;
+  assert.equal(s.ethnic_concentration_ratio.known, true);
+  assert.equal(s.ethnic_concentration_ratio.category, 'demographic');
+  assert.equal(s.ethnic_concentration_ratio.unit, 'ratio');
+  assert.ok(s.ethnic_concentration_ratio.value > 1,
+    'a community entirely of its own city\'s minority group should read well above the city\'s own proportion');
+});
+
+test('ethnic_concentration_ratio is unknown for a community with no real city to compare against', () => {
+  const w = world();
+  const c = territory.generateCommunity(w, {});
+  person(w, { communityId: c.id }).ethnicity = 'Riverborn';
+
+  const s = statistics.profileFor(w, c.id).statistics;
+  assert.equal(s.ethnic_concentration_ratio.known, false);
+  assert.equal(s.ethnic_concentration_ratio.value, null);
+});
+
+test('displaced_resident_share reports the real share of residents whose own birth community was somewhere else', () => {
+  const w = world();
+  w.migrationEvents = [];
+  const home = territory.generateCommunity(w, {});
+  const away = territory.generateCommunity(w, {});
+  const mover = person(w, { communityId: home.id });
+  person(w, { communityId: away.id }); // a real stayer, never displaced
+  require('../server/migration.js').relocate(w, {
+    entityId: mover.id, toCommunityId: away.id, migrationType: 'economic', tick: w.tick,
+  });
+
+  const s = statistics.profileFor(w, away.id).statistics;
+  assert.equal(s.displaced_resident_share.known, true);
+  assert.equal(s.displaced_resident_share.unit, 'share');
+  assert.equal(s.displaced_resident_share.value, 0.5);
+});

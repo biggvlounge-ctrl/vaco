@@ -72,6 +72,7 @@ const heists = require('./heists.js');
 const hiddenCaches = require('./hiddenCaches.js');
 const party = require('./party.js');
 const travel = require('./travel.js');
+const migration = require('./migration.js');
 const camps = require('./camps.js');
 const nomadic = require('./nomadic.js');
 const membership = require('./membership.js');
@@ -92,6 +93,7 @@ const influence = require('./influence.js');
 const characterCreation = require('./characterCreation.js');
 const musicGenres = require('./musicGenres.js');
 const collapseMarkets = require('./collapseMarkets.js');
+const enclaves = require('./enclaves.js');
 const mainCharacters = require('./mainCharacters.js');
 const recurringCharacters = require('./recurringCharacters.js');
 const missionTriggers = require('./missionTriggers.js');
@@ -2568,6 +2570,23 @@ function getIllegalGamblingHouse(communityId) {
   return collapseMarkets.illegalGamblingHouseIn(WorldState, Number(communityId));
 }
 
+// Task #179 — "enclave-area reporting." Real, live, never-stored: this
+// community's own dominant ethnicity/religion/language against that
+// SAME group's weight in the real city around it. `null` for a
+// community with no real city or no real residents. See
+// `enclaves.js`'s own header.
+function getEnclaveProfile(communityId) {
+  return enclaves.enclaveProfileFor(WorldState, Number(communityId));
+}
+
+// Task #179 — "displaced/out-of-place population." Every real current
+// resident of this community whose own real birth community was
+// somewhere else. See `migration.js`'s own header on
+// `displacedResidentsOf`.
+function getDisplacedResidents(communityId) {
+  return migration.displacedResidentsOf(WorldState, Number(communityId)).map((n) => n.id);
+}
+
 // ---------------------------------------------------------------------------
 // Political — governments, elections, laws, revolutions
 // ---------------------------------------------------------------------------
@@ -2787,6 +2806,8 @@ module.exports = {
   getHoldings,
   getOpenAirDrugMarket,
   getIllegalGamblingHouse,
+  getEnclaveProfile,
+  getDisplacedResidents,
   listGovernments,
   foundGovernment,
   listElections,

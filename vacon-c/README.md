@@ -3927,3 +3927,40 @@ check. Also fixed in the same round: `collapseMarkets.js`'s own
 `residentsOf` was missing the real imprisoned/hospitalized exclusion
 its sibling presence-checks already require. 9 new tests. See
 CLAUDE.md's two-hundred-and-forty-fifth standing rule.
+
+### Enclave-area reporting + displaced population + NPC travel abroad, plus touring missions (closes task #179)
+Three real comparisons nobody had made yet, over substrate that
+already existed, plus a live follow-up instruction built in the same
+round. `server/enclaves.js#enclaveProfileFor` is a real location
+quotient -- a community's share of a group divided by that SAME
+group's share of the real city around it, across the ethnicity/
+religion/language dimensions `demographics.compositionOf` already
+measures -- never a single invented "is this an enclave" cutoff.
+`migration.js#displacedResidentsOf`/`displacedResidentShareFor`
+compare a resident's own real birth community (`births
+.birthCommunityOf`, already built for the birth-rate statistic)
+against where they live now. `travel.js#isAbroadJourney` compares two
+cities' own real regions' `countryKey` -- this file was already
+region-blind by construction, so a cross-region journey already
+worked mechanically the moment two real regions existed in the same
+world; only recognising the trip as "abroad" was missing.
+`beginJourney` now carries a real `abroad` flag, computed once at
+departure. `GET /api/communities/:id/enclave-profile` and `GET
+/api/communities/:id/displaced-residents` expose the first two.
+
+By direct instruction ("hit the different type of towns... small
+town, country town, lake town, river town... a state, a country...
+different cave"): five real touring missions, not six or seven -- two
+real merges this engine's own geography does not distinguish, named
+rather than silently duplicated. Small/country town collapse onto one
+relative classification (a city's real population against the
+world's own median, the same relative discipline `areaStats
+.povertyLine` already uses). State/country collapse onto the one real
+geographic layer beyond a city -- a region's own real `countryKey`,
+read through `isAbroadJourney`. `lake_town`/`river_town`/`cave` are
+each a real, already-registered landmark category. One shared
+`missionVariety.js#offerTouringMission` finds the real nearest other
+city that qualifies, the identical selection rule `offerNomadicMission`
+already uses; five named wrappers call it. 22 new tests across all
+four pieces. See CLAUDE.md's two-hundred-and-forty-sixth standing
+rule.

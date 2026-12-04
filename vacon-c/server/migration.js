@@ -46,6 +46,7 @@
 const { nextAfter } = require('./nextAfter.js');
 const { getLiveEntity } = require('./entityTraits.js');
 const areaStats = require('./areaStats.js');
+const births = require('./births.js');
 const crime = require('./crime.js');
 const countryPacks = require('./countryPacks.js');
 const regionalTemperamentPacks = require('./regionalTemperamentPacks.js');
@@ -334,6 +335,38 @@ function civilizationOfCity(worldState, cityId) {
   const civilizationId = region ? region.civilization_id : null;
   if (civilizationId === null || civilizationId === undefined) return null;
   return civilizations.find((c) => c.id === civilizationId) ?? null;
+}
+
+// ---------------------------------------------------------------------
+// Task #179: "displaced/out-of-place population" -- the substrate
+// already existed, nobody had read it this way
+// ---------------------------------------------------------------------
+// `births.birthCommunityOf` already resolves where somebody was
+// actually born (the earliest real `migration_events` row, falling
+// back to their live field for anybody who never moved), built for
+// `birthsIn`'s own birth-rate statistic. A resident for whom that
+// origin disagrees with their own live `communityId` is, by
+// definition, a displaced person -- living somewhere other than where
+// they are from. No new field, no new event: this is a comparison
+// between two real facts this engine already keeps, read together for
+// the first time.
+
+// Every real current resident of this community whose own real birth
+// community was somewhere else.
+function displacedResidentsOf(worldState, communityId) {
+  return areaStats.residentsOf(worldState, communityId).filter(
+    (n) => births.birthCommunityOf(worldState, n.id) !== communityId,
+  );
+}
+
+// The real share of this community's own residents who are displaced
+// by that definition. `null` for an empty community -- unknown is not
+// a zero, the corollary this file's own header already names.
+function displacedResidentShareFor(worldState, communityId) {
+  const residents = areaStats.residentsOf(worldState, communityId);
+  if (residents.length === 0) return null;
+  const displaced = displacedResidentsOf(worldState, communityId);
+  return Math.round((displaced.length / residents.length) * 10000) / 10000;
 }
 
 // ---------------------------------------------------------------------
@@ -961,6 +994,8 @@ module.exports = {
   generateRegion,
   regionOfCity,
   civilizationOfCity,
+  displacedResidentsOf,
+  displacedResidentShareFor,
   pushFor,
   willingness,
   WORK_WEIGHT,

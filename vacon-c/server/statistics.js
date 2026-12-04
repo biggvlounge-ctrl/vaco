@@ -91,6 +91,7 @@ const households = require('./households.js');
 const migration = require('./migration.js');
 const crime = require('./crime.js');
 const demographics = require('./demographics.js');
+const enclaves = require('./enclaves.js');
 const gifts = require('./gifts.js');
 const economy = require('./economy.js');
 const health = require('./health.js');
@@ -144,12 +145,20 @@ const CATEGORIES = [
 //                tier to 0..100 would make 3.44 read as 49 and lose the
 //                one thing the number is for, which is that you can
 //                look it up in §25 and read what it means.
+//   ratio        a location quotient: this community's share of a real
+//                group divided by that SAME group's share of the city
+//                around it (`enclaves.js`, task #179). 1.0 means
+//                exactly the city's own proportion; unbounded above.
+//                The same reasoning as `tier` -- squeezing this onto
+//                `index`'s 0..100 scale would lose the one thing the
+//                number means, which is its distance from 1.0.
 const UNITS = {
   share: { comparable: true },
   rate_per_1k: { comparable: true },
   index: { comparable: true },
   tier: { comparable: true },
   years: { comparable: true },
+  ratio: { comparable: true },
   count: { comparable: false },
   currency: { comparable: false },
 };
@@ -610,6 +619,30 @@ const CATALOGUE = [
     key: 'dominant_ethnicity_share', category: 'demographic', unit: 'share', scope: 'community',
     compute: (ctx) => demographics.compositionOf(ctx.worldState, ctx.residents)
       .ethnicity.dominantShare,
+  },
+  // **Task #179: "enclave-area reporting."** Not how concentrated this
+  // community is on its own (`dominant_ethnicity_share` already
+  // answers that) -- how much MORE concentrated it is than the real
+  // city around it. `enclaves.js`'s own header has the full real
+  // comparison; this is its one scalar, ethnicity only (the other two
+  // real dimensions it measures, religion and language, are
+  // categorical-leaning enough to stay out of this numeric catalogue,
+  // the same posture `dominantPathway`/`landCoverClass` already hold —
+  // reachable through `enclaves.enclaveProfileFor` directly).
+  {
+    key: 'ethnic_concentration_ratio', category: 'demographic', unit: 'ratio', scope: 'community',
+    compute: (ctx) => enclaves.enclaveProfileFor(ctx.worldState, ctx.communityId)
+      ?.ethnicity.concentrationRatio ?? null,
+  },
+  // **Task #179: "displaced/out-of-place population."** `migration.js`'s
+  // own header has the full real comparison -- a resident whose real
+  // birth community disagrees with where they live now. Reusing
+  // `ctx.residents`/`ctx.communityId` the same way every sibling
+  // statistic in this block already does, rather than recomputing the
+  // resident list a second way.
+  {
+    key: 'displaced_resident_share', category: 'demographic', unit: 'share', scope: 'community',
+    compute: (ctx) => migration.displacedResidentShareFor(ctx.worldState, ctx.communityId),
   },
 
   // ---- economics -----------------------------------------------------

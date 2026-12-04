@@ -156,6 +156,34 @@ function journeyOf(worldState, journeyId) {
   return (worldState.journeys || []).find((j) => j.id === Number(journeyId)) ?? null;
 }
 
+// Task #179: "NPC travel abroad." Checked directly first: this
+// function was already region-blind -- `beginJourney` looks up
+// `destinationCityId` with no region check anywhere in this file, so
+// a journey into a different real region/country already worked
+// mechanically the moment `migration.generateRegion` was called more
+// than once in the same world (task #110's own multi-region
+// substrate, exercised today only by `test/multiRegion.test.js`). What
+// was missing was never the ABILITY to travel abroad; it was anything
+// recognising and labelling the trip as that once it happened.
+//
+// "Abroad" is defined on the one real country-identity field this
+// engine has -- `migration.generateRegion`'s own `countryKey`, not on
+// the region id. Two different regions inside the same real country
+// (a world that calls `generateRegion` twice with the same `countryKey`)
+// is still domestic; a journey into a region with no `countryKey` at
+// all from one that has one (or the reverse) is a real change of
+// country context and counts as abroad. An ordinary single-region
+// world, where every city's region has the identical `null`
+// `countryKey`, always reads `false` here -- `null !== null` is
+// `false`, so no existing world's behaviour changes by one bit.
+function isAbroadJourney(worldState, originCityId, destinationCityId) {
+  const originRegion = migration.regionOfCity(worldState, originCityId);
+  const destinationRegion = migration.regionOfCity(worldState, destinationCityId);
+  const originCountry = originRegion?.countryKey ?? null;
+  const destinationCountry = destinationRegion?.countryKey ?? null;
+  return originCountry !== destinationCountry;
+}
+
 function beginJourney(worldState, leaderEntityId, options = {}) {
   const { destinationCityId, tick = worldState.tick ?? 0, roundTrip = false, vehicleType = null } = options;
   if (destinationCityId == null) {
@@ -246,6 +274,10 @@ function beginJourney(worldState, leaderEntityId, options = {}) {
     totalDays,
     daysElapsed: 0,
     roundTrip: !!roundTrip,
+    // Read once at departure, the same scope boundary this file's own
+    // vehicle pace already holds -- a region's real country identity
+    // does not change mid-journey in any way this engine models.
+    abroad: isAbroadJourney(worldState, originCityId, Number(destinationCityId)),
     leg: 'outbound',
     status: 'traveling',
     startedTick: tick,
@@ -415,6 +447,7 @@ module.exports = {
   activeJourneyFor,
   membersFor,
   journeyOf,
+  isAbroadJourney,
   beginJourney,
   advanceJourneys,
 };

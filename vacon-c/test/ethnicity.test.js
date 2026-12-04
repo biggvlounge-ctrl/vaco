@@ -102,11 +102,15 @@ test('exactly one module reads it, and it is the one that counts', () => {
   // same explicit decision `religionPacks.js` took for `religion` one
   // field over, made on purpose, on 17 Oct 2026, after this tension
   // was raised directly. It adds no new READER of the field; nothing
-  // downstream of `npc.ethnicity` changed. Anything outside this list
-  // is a new decision somebody should make on purpose.
+  // downstream of `npc.ethnicity` changed. `enclaves.js` (task #179)
+  // is the same posture `statistics.js` already holds — it reports a
+  // real location-quotient COMPARISON built entirely on top of
+  // `demographics.compositionOf`'s own distribution, never a second,
+  // direct read that decides anything. Anything outside this list is a
+  // new decision somebody should make on purpose.
   const expected = [
-    'ancestryPacks.js', 'births.js', 'demographics.js', 'engine.js',
-    'migrate.js', 'restore.js', 'statistics.js', 'worldgen.js',
+    'ancestryPacks.js', 'births.js', 'demographics.js', 'enclaves.js',
+    'engine.js', 'migrate.js', 'restore.js', 'statistics.js', 'worldgen.js',
   ];
   const unexpected = readers.filter((f) => !expected.includes(f));
   assert.deepEqual(unexpected, [],

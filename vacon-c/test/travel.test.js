@@ -20,6 +20,7 @@ const party = require('../server/party.js');
 const worldStore = require('../server/worldStore.js');
 const vehicles = require('../server/vehicles.js');
 const salvage = require('../server/salvage.js');
+const migration = require('../server/migration.js');
 
 const w = engine.WorldState;
 
@@ -353,4 +354,49 @@ test('activeJourneyFor / journeyOf: real reads, null for anyone not actually tra
   assert.equal(travel.activeJourneyFor(w, leader.id).id, journey.id);
   assert.equal(travel.journeyOf(w, journey.id).id, journey.id);
   assert.equal(travel.journeyOf(w, 999999999), null);
+});
+
+// ---------------------------------------------------------------------
+// Task #179 — "NPC travel abroad." Checked directly first: this file
+// was already region-blind by construction (`beginJourney` looks up
+// `destinationCityId` with no region check anywhere), so a cross-
+// region journey already worked mechanically the moment task #110's
+// multi-region substrate exists in the same world. What was missing
+// was only recognising and labelling the trip as that.
+// ---------------------------------------------------------------------
+
+test('isAbroadJourney is false for two ordinary generated cities in the identical real (single, uncountried) region', () => {
+  worldgen.generateWorld({ seed: 'travel-abroad-domestic', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  assert.equal(travel.isAbroadJourney(w, cities[0].id, cities[1].id), false);
+});
+
+test('isAbroadJourney is true between two real cities whose own real regions carry different countryKeys', () => {
+  const regionHome = migration.generateRegion(w, { name: 'Abroad Test Home', countryKey: 'united-states' });
+  const regionForeign = migration.generateRegion(w, { name: 'Abroad Test Foreign', countryKey: 'japan' });
+  worldgen.generateWorld({ seed: 'travel-abroad-foreign', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  cities[0].region_id = regionHome.id;
+  cities[1].region_id = regionForeign.id;
+  assert.equal(travel.isAbroadJourney(w, cities[0].id, cities[1].id), true);
+
+  // And the real merge this round's own header documents: two real
+  // cities sharing the identical real countryKey, even across two
+  // distinct real regions, are domestic, never "abroad".
+  const regionHomeToo = migration.generateRegion(w, { name: 'Abroad Test Home 2', countryKey: 'united-states' });
+  cities[1].region_id = regionHomeToo.id;
+  assert.equal(travel.isAbroadJourney(w, cities[0].id, cities[1].id), false);
+});
+
+test('beginJourney carries a real abroad flag on the journey it opens, computed once at departure', () => {
+  const regionHome = migration.generateRegion(w, { name: 'Begin Abroad Home', countryKey: 'united-states' });
+  const regionForeign = migration.generateRegion(w, { name: 'Begin Abroad Foreign', countryKey: 'japan' });
+  worldgen.generateWorld({ seed: 'travel-abroad-begin', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  cities[0].region_id = regionHome.id;
+  cities[1].region_id = regionForeign.id;
+  const leader = leaderInCity(cities[0].id);
+
+  const journey = travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0 });
+  assert.equal(journey.abroad, true);
 });

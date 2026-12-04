@@ -564,3 +564,42 @@ test('destinationFor: a real family tie can tip an otherwise-tied ranking, witho
   assert.equal(weighted.community.id, 3,
     "the real sibling in community 3 should tip an otherwise-tied choice, not override it blindly");
 });
+
+// ---------------------------------------------------------------------
+// Task #179 — "displaced/out-of-place population." The substrate
+// already existed (`births.birthCommunityOf`); this is the first
+// reader that compares it against a resident's own live `communityId`.
+// ---------------------------------------------------------------------
+
+test('displacedResidentsOf names a real resident whose own real birth community disagrees with where they live now', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  home(w, 2);
+  const mover = person(w, 1);
+  migration.relocate(w, { entityId: mover, toCommunityId: 2, migrationType: 'economic', tick: w.tick });
+
+  assert.deepEqual(migration.displacedResidentsOf(w, 2).map((n) => n.id), [mover]);
+  assert.deepEqual(migration.displacedResidentsOf(w, 1), [], 'nobody was left behind to be displaced FROM');
+});
+
+test('displacedResidentsOf never names a real resident who has lived in the same real community since birth', () => {
+  const w = world();
+  community(w, 1);
+  const stayer = person(w, 1);
+
+  assert.deepEqual(migration.displacedResidentsOf(w, 1), []);
+  void stayer;
+});
+
+test('displacedResidentShareFor is the real share of displaced residents, and null for an empty community', () => {
+  const w = world();
+  community(w, 1); community(w, 2);
+  home(w, 2);
+  const mover = person(w, 1);
+  const stayer = person(w, 2);
+  migration.relocate(w, { entityId: mover, toCommunityId: 2, migrationType: 'economic', tick: w.tick });
+  void stayer;
+
+  assert.equal(migration.displacedResidentShareFor(w, 2), 0.5);
+  assert.equal(migration.displacedResidentShareFor(w, 3), null, 'an empty community has an unknown share, not a zero');
+});

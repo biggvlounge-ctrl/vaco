@@ -17,6 +17,7 @@ const salvage = require('../server/salvage.js');
 const camps = require('../server/camps.js');
 const travel = require('../server/travel.js');
 const missionVariety = require('../server/missionVariety.js');
+const migration = require('../server/migration.js');
 const businesses = require('../server/businesses.js');
 const drugTrade = require('../server/drugTrade.js');
 const membership = require('../server/membership.js');
@@ -245,6 +246,171 @@ test('offerTravelMission returns null for a citizen holding no real vehicle at a
   landmark(engine.WorldState, 69115, 'shop', 69015);
 
   assert.equal(missionVariety.offerTravelMission(engine.WorldState, npc.id), null);
+});
+
+// Direct instruction: "they have to hit the different type of
+// towns... small town, country town, lake town, river town... a
+// state, a country... different cave." See missionVariety.js's own
+// header on the two real merges (small/country town; state/country)
+// before writing any of these.
+//
+// Every one of these functions scans the ENTIRE real world
+// (`worldState.cities`, every real population, every real region) by
+// design -- the same real shape `offerExpansionMission` already needs
+// an isolated `expansionWorld()` for below, rather than the shared
+// `engine.WorldState` every narrower, locally-scoped sibling test in
+// this file safely mutates. Reusing the shared world here would let a
+// stray zero-population or cross-region city left behind by an
+// earlier test in this same file answer a "which real city qualifies"
+// scan it was never meant to be part of.
+function touringWorld() {
+  return {
+    tick: 0,
+    npcs: [],
+    communities: [],
+    cities: [],
+    properties: [],
+    historicalRecords: [],
+    regions: [],
+    missions: [],
+  };
+}
+
+function touringLandmark(worldState, id, category, communityId, cityId) {
+  const record = { id: 95000 + id, significance: 80, where_location_id: id };
+  worldState.historicalRecords.push(record);
+  const property = {
+    id, landmark_category: category, history_ref: record.id, community_id: communityId, city_id: cityId, occupants: [],
+  };
+  worldState.properties.push(property);
+  return property;
+}
+
+test('offerLakeTownMission names the real nearest other city with a real lake landmark, not a nearer city with none', () => {
+  const w = touringWorld();
+  const npc = { id: 1, communityId: 10, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 10, city_id: 810 });
+  w.cities.push({ id: 810, name: 'Origin City', latitude: 38.6, longitude: -90.2 });
+  // Nearer, but no real lake -- must be skipped in favour of the
+  // farther real lake town.
+  w.communities.push({ id: 11, city_id: 811 });
+  w.cities.push({ id: 811, name: 'Dry Near City', latitude: 38.7, longitude: -90.3 });
+  w.communities.push({ id: 12, city_id: 812 });
+  w.cities.push({ id: 812, name: 'Lakeview', latitude: 40.7, longitude: -74.0 });
+  touringLandmark(w, 913, 'civic', 10, 810);
+  touringLandmark(w, 914, 'lake', 12, 812);
+
+  const offer = missionVariety.offerLakeTownMission(w, npc.id);
+  assert.ok(offer, 'no lake-town mission opened');
+  assert.equal(offer.targetType, 'lake_town');
+  assert.equal(offer.destinationCityId, 812);
+  assert.match(offer.mission.objective, /Lakeview/);
+});
+
+test('offerRiverTownMission names the real nearest other city with a real river landmark', () => {
+  const w = touringWorld();
+  const npc = { id: 1, communityId: 13, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 13, city_id: 813 });
+  w.cities.push({ id: 813, name: 'Origin City 2', latitude: 38.6, longitude: -90.2 });
+  w.communities.push({ id: 14, city_id: 814 });
+  w.cities.push({ id: 814, name: 'Riverside', latitude: 38.9, longitude: -90.0 });
+  touringLandmark(w, 915, 'civic', 13, 813);
+  touringLandmark(w, 916, 'river', 14, 814);
+
+  const offer = missionVariety.offerRiverTownMission(w, npc.id);
+  assert.ok(offer, 'no river-town mission opened');
+  assert.equal(offer.targetType, 'river_town');
+  assert.equal(offer.destinationCityId, 814);
+});
+
+test('offerCaveMission names the real nearest other city with a real cave-system landmark, and returns null when none exists anywhere', () => {
+  const w = touringWorld();
+  const npc = { id: 1, communityId: 15, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 15, city_id: 815 });
+  w.cities.push({ id: 815, name: 'Origin City 3', latitude: 38.6, longitude: -90.2 });
+  w.communities.push({ id: 16, city_id: 816 });
+  w.cities.push({ id: 816, name: 'No Cave City', latitude: 38.7, longitude: -90.3 });
+  touringLandmark(w, 917, 'civic', 15, 815);
+
+  assert.equal(
+    missionVariety.offerCaveMission(w, npc.id), null,
+    'a cave mission was opened with no real cave-system landmark anywhere in this world',
+  );
+
+  w.communities.push({ id: 17, city_id: 817 });
+  w.cities.push({ id: 817, name: 'Cave City', latitude: 40.7, longitude: -74.0 });
+  touringLandmark(w, 918, 'cave-system', 17, 817);
+
+  const offer = missionVariety.offerCaveMission(w, npc.id);
+  assert.ok(offer, 'no cave mission opened once a real cave-system landmark exists');
+  assert.equal(offer.destinationCityId, 817);
+});
+
+test("offerSmallTownMission names a real other city below the world's own median city population, not a nearer, bigger one", () => {
+  const w = touringWorld();
+  const npc = { id: 1, communityId: 18, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 18, city_id: 818 });
+  w.cities.push({ id: 818, name: 'Metro', latitude: 38.6, longitude: -90.2 });
+  // Nearer, but genuinely above the world's median population.
+  w.communities.push({ id: 19, city_id: 819 });
+  w.cities.push({ id: 819, name: 'Also Big City', latitude: 38.7, longitude: -90.3 });
+  w.communities.push({ id: 20, city_id: 820 });
+  w.cities.push({ id: 820, name: 'Hollow', latitude: 40.7, longitude: -74.0 });
+  touringLandmark(w, 919, 'civic', 18, 818);
+  for (let i = 0; i < 20; i += 1) w.npcs.push({ id: 100 + i, communityId: 18, status: 'active', createdTick: 0 });
+  for (let i = 0; i < 20; i += 1) w.npcs.push({ id: 200 + i, communityId: 19, status: 'active', createdTick: 0 });
+  w.npcs.push({ id: 300, communityId: 20, status: 'active', createdTick: 0 });
+
+  const offer = missionVariety.offerSmallTownMission(w, npc.id);
+  assert.ok(offer, 'no small-town mission opened');
+  assert.equal(offer.targetType, 'small_town');
+  assert.equal(offer.destinationCityId, 820, 'the real sparsely-populated city should be named, not the nearer big one');
+});
+
+test('offerDifferentCountryMission names the real nearest other city whose own real region carries a different countryKey, and returns null between two real cities in the identical real country', () => {
+  const w = touringWorld();
+  const regionHome = migration.generateRegion(w, { name: 'Home Region', countryKey: 'united-states' });
+  const regionForeign = migration.generateRegion(w, { name: 'Foreign Region', countryKey: 'japan' });
+  const npc = { id: 1, communityId: 21, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 21, city_id: 821 });
+  w.cities.push({ id: 821, name: 'Home City', latitude: 38.6, longitude: -90.2, region_id: regionHome.id });
+  // A nearer real city, but the identical real country -- domestic,
+  // never "abroad".
+  w.communities.push({ id: 22, city_id: 822 });
+  w.cities.push({ id: 822, name: 'Domestic City', latitude: 38.7, longitude: -90.3, region_id: regionHome.id });
+  w.communities.push({ id: 23, city_id: 823 });
+  w.cities.push({ id: 823, name: 'Foreign City', latitude: 35.6, longitude: 139.7, region_id: regionForeign.id });
+  touringLandmark(w, 920, 'civic', 21, 821);
+
+  const offer = missionVariety.offerDifferentCountryMission(w, npc.id);
+  assert.ok(offer, 'no different-country mission opened');
+  assert.equal(offer.targetType, 'different_country');
+  assert.equal(offer.destinationCityId, 823, 'the real foreign city should be named, not the nearer domestic one');
+
+  // And the merge this file's own header documents: two real cities in
+  // the identical real country never qualify as "abroad", however far
+  // apart they are drawn.
+  w.cities = w.cities.filter((c) => c.id !== 823);
+  assert.equal(
+    missionVariety.offerDifferentCountryMission(w, npc.id), null,
+    'a domestic-only world should never offer a real "different country" mission',
+  );
+});
+
+test('offerTouringMission throws on a target type that is not real', () => {
+  const w = touringWorld();
+  const npc = { id: 1, communityId: 24, status: 'active', createdTick: 0 };
+  w.npcs.push(npc);
+  w.communities.push({ id: 24, city_id: 824 });
+  w.cities.push({ id: 824, name: 'Origin City 4', latitude: 38.6, longitude: -90.2 });
+  touringLandmark(w, 921, 'civic', 24, 824);
+
+  assert.throws(() => missionVariety.offerTouringMission(w, npc.id, 'moon_base'));
 });
 
 test('offerNomadicMission points at the real nearest other city for a family whose real head is genuinely at a real camp', () => {
