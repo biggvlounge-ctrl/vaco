@@ -60,6 +60,7 @@
 'use strict';
 
 const { getLiveEntity } = require('./entityTraits.js');
+const militaryRanks = require('./militaryRanks.js');
 
 // `role_in_org` is open TEXT with no comment at all in the schema, and
 // this file's own first version said "inventing a role enum here would
@@ -144,6 +145,58 @@ function assignGangTiers(worldState, organizationId, tick = worldState.tick ?? 0
     assigned.push(m);
   }
   return assigned;
+}
+
+// Task #180's own assignment half, mirroring `gangTierFor`'s shape
+// immediately above: a real rank for a real person at a real
+// military-branch organization, read live every call rather than
+// stored, exactly as `gangTierFor` itself is never cached onto
+// `role_in_org` except by `assignGangTiers`' own explicit re-derive
+// pass.
+//
+// `organization.archetype` IS the real branch key
+// (`orgArchetypes.found()` sets it, `militaryRanks.BRANCHES` and this
+// file's five new archetype keys are the identical five strings) —
+// see `militaryRanks.js`'s own header for why no second `branch`
+// field was invented. Returns `null` for any organization that is not
+// one of the five real branches, and for anyone not really employed
+// there as `officer` or `enlisted` (`occupations.js`'s own two
+// military posts, `employment_records.position`) — same two real
+// substrates `gangTierFor`'s own `enforcer` check already reads.
+//
+// **Grade is flagged interpretive, the same posture `travel.js`'s
+// historical pace constant already holds**: no document in this
+// project gives a real promotion timeline, and the real DoD time-in-
+// grade rules are complex and waiver-dependent — asserting an exact
+// replica would be a false claim of precision this file has no
+// citation for. `YEARS_PER_GRADE` is a declared, stated scale rather
+// than a hidden one: one grade per two years of real, continuous
+// tenure in that position at that organization
+// (`employment_records.start_tick`, the real field `hireEntity`
+// writes), capped at the tier's own real ceiling
+// (`militaryRanks.highestGradeFor`) so nobody is ever promoted past a
+// grade their own branch actually has.
+const YEARS_PER_GRADE = 2;
+
+function militaryRankFor(worldState, organizationId, entityId, tick = worldState.tick ?? 0) {
+  const organization = (worldState.organizations || []).find((o) => o.id === organizationId);
+  if (!organization || !militaryRanks.isRealBranch(organization.archetype)) return null;
+
+  const record = (worldState.employmentRecords || []).find(
+    (r) => r.status === 'active' && r.entity_id === entityId
+      && r.employer_organization_id === organizationId
+      && (r.position === 'officer' || r.position === 'enlisted'),
+  );
+  if (!record) return null;
+
+  const branch = organization.archetype;
+  const tier = record.position;
+  const tenureYears = Math.max(0, (tick - (record.start_tick ?? tick)) / 365);
+  const grade = Math.min(
+    militaryRanks.highestGradeFor(branch, tier),
+    1 + Math.floor(tenureYears / YEARS_PER_GRADE),
+  );
+  return militaryRanks.rankTitleFor(branch, tier, grade);
 }
 
 function findMembership(worldState, entityId, organizationId) {
@@ -339,4 +392,5 @@ module.exports = {
   GANG_HIERARCHY,
   gangTierFor,
   assignGangTiers,
+  militaryRankFor,
 };

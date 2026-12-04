@@ -14843,3 +14843,133 @@ enclave-profile`, `GET /api/communities/:id/displaced-residents`; 7
 tests for `enclaves.js`, 2 more exercising its `statistics.js` wrapper,
 3 for `migration.js`'s displaced-population reader, 3 for `travel.js`'s
 abroad flag, 7 for the five touring missions.
+
+**A two-hundred-and-forty-seventh, closing task #180 — "full real
+military rank/branch taxonomy (Army/Navy/Air Force/Marines/Coast
+Guard, officer+enlisted)" — and it needed a structurally bigger gap
+closed than the title alone suggests, because the branch itself did
+not exist, only the rank question did.**
+
+**Checked directly first, and the real scope was narrower AND wider
+than assumed.** `subGovernment.js#MILITARY_ROLES` already named this
+task by number, splitting a military organization's sub-leaders into
+a commissioned-officer corps and an NCO corps "without committing to
+any one country's specific rank names, which stays task #180's own
+job" — so the officer/NCO structural split was real and done before
+this round started. What was NOT real: `orgArchetypes.js` had exactly
+one `type: 'military'` archetype, `paramilitary`, and its own note
+says plainly it is "not the state's." There was no real, named STATE
+armed-forces branch anywhere in this engine, not even as unwired
+reference data — a bigger absence than "no rank ladder," closed
+first.
+
+**Five real branches, named and bounded the same way every other
+scope line in this file is — build what was asked, name what was left
+out.** The task names Army, Navy, Air Force, Marine Corps, Coast
+Guard. The U.S. Space Force (2019) is a real sixth branch and is
+deliberately absent, said so in `militaryRanks.js`'s own header rather
+than silently included or silently omitted.
+
+**Two research corrections caught before any code used the wrong
+assumption, and one real current change confirmed.** The Army did NOT
+rename any enlisted title in 2024 — what happened in 2021 was a
+lateral E-4 Specialist→Corporal move after Basic Leader Course, not a
+renaming; the real 2024 rank-naming event belongs to the Space Force,
+a different, out-of-scope branch. The Navy's enlisted rating titles
+were NOT touched in 2023 — the CNO announced scrapping them in Sept
+2016 and reversed that three months later the same year; the
+traditional titles this file uses have been stable since. The real,
+current structural change this file DOES carry: the Air Force
+reinstated its Warrant Officer corps in 2024 after roughly 65 years
+without one — narrow in practice (two cyber/IT specialties so far),
+but the full W-1 through W-5 pay-grade structure was legally
+reauthorized, so `WARRANT_GRADES['air force']` says so rather than
+reporting a branch that has none, which was true until 2024 and is
+not true now.
+
+**Real branches genuinely do not share one warrant ladder, and this
+file reports that rather than assuming uniformity.** Army and Marine
+Corps run the full W-1 through W-5. The Navy's W-1 exists in law but
+is unused (warrants commission directly at CWO2 since a 2018 program
+re-establishment) — real active range W-2 through W-5. The Coast
+Guard's real active range is narrower still, W-2 through W-4 only, no
+W-1 and no W-5. `WARRANT_GRADES[branch]` names exactly what each
+branch actually has right now rather than an invented uniform 1..5
+that would hand the Coast Guard three grades nobody there has ever
+held. The one real E-9/O-10-adjacent billet per branch (Sergeant Major
+of the Army, MCPON, CMSAF, Sergeant Major of the Marine Corps, MCPOCG)
+is carried as data (`SERVICE_SENIOR_ENLISTED`) and never offered as an
+assignable grade several people could hold — the same posture
+`governor_npc_id` already holds for a single real seat elsewhere in
+this engine. The one real wartime-only, currently-vacant special rank
+above O-10 that Army and Navy each have in law (General of the Army,
+Fleet Admiral) is deliberately excluded from the ordinary assignable
+ladder for the identical reason.
+
+**`organization.archetype` already carried exactly the field this
+needed, so no second `branch` field was invented.**
+`orgArchetypes.found()` sets `organization.archetype = archetype` in
+memory on every organization it generates. Naming the five new
+archetypes exactly as the five real branch keys `militaryRanks
+.BRANCHES` already uses means `organization.archetype` IS the real
+branch identifier `militaryRanks.rankTitleFor` reads — the third
+standing rule's own discipline (don't duplicate a computable fact)
+applied to a key instead of a rollup.
+
+**None of the five new archetypes needed `worldgen.js` wiring, and
+checking that first avoided inventing a spawn-frequency claim nobody
+measured.** `orgArchetypes.js`'s own `describeArchetypes` comment
+already says most archetypes in that file are deliberately NOT
+auto-instantiated by generation — only a few, like `'national guard'`,
+are explicitly wired behind an opt-in config flag, and the rest exist
+as a foundable vocabulary for whichever caller wants one. The five
+real branches hold that same default posture, confirmed by reading
+the file rather than assumed from the pattern.
+
+**`enlisted` is `officer`'s own real complementary post, reusing
+`officer`'s established (non-textbook) SOC mapping rather than
+introducing the textbook-correct one.** `occupations.DEFINING_POST
+.military` was already `officer`; `enlisted` (tier 2, `Combat` skill,
+same `military`/`government` employers) is the real post below it —
+"a branch with no roster below its own officer corps is not a real
+military." Checked against the twelfth standing rule's own aptitude-
+dilution trap before adding it: `enlisted` shares `Combat` with
+several already-populated occupations (including `officer` itself),
+unlike task #176's six brand-new, zero-mapped music skills that broke
+a test the same way. `labourPacks.js`'s `SOC_GROUP_BY_OCCUPATION` maps
+`enlisted: '33'`, reusing `officer`'s own existing Protective-Service
+group rather than the real SOC 55 (Military Specific Occupations) —
+a deliberate minimal-diff choice, not a claim that 33 is the textbook-
+correct code, with `world-layer/imports/blsImport.js`'s own copy kept
+byte-identical per that file's own duplication rule.
+
+**The live-assignment half — a real rank for a real person — mirrors
+`membership.gangTierFor`'s own shape, in the same file, for the same
+reason that function already lives beside the hierarchy it reads.**
+`membership.militaryRankFor(worldState, organizationId, entityId,
+tick)` returns `null` for any organization whose `archetype` is not
+one of the five real branches, and for anyone not really employed
+there as `officer` or `enlisted` (`employment_records.position`) —
+the identical real substrate `gangTierFor`'s own `enforcer` check
+already reads. **Grade is flagged interpretive, the same posture
+`travel.js`'s historical pace constant already holds**: no document
+anywhere gives a real promotion timeline, and the real DoD time-in-
+grade rules are complex and waiver-dependent, so asserting an exact
+replica would be a false claim of precision this file has no citation
+for. `YEARS_PER_GRADE` (2) is a declared, stated scale rather than a
+hidden one — one grade per two years of real, continuous tenure in
+that position at that organization (`employment_records.start_tick`,
+the real field `hireEntity` already writes), capped at the tier's own
+real ceiling (`militaryRanks.highestGradeFor`) so nobody is ever
+promoted past a grade their own branch does not have.
+
+No new API route — task #180 is pure data and mechanism, read live by
+whichever future caller wants a rank, the same posture
+`influenceRatingOf` holds before anything surfaces it on a dashboard.
+13 new tests: 7 for `militaryRanks.js` itself (branch/grade/tier
+bounds, the real warrant-grade gaps, the two real officer ladders),
+6 for `membership.militaryRankFor` (non-real-branch, non-officer/
+enlisted, branch-correct grade-1 title, tenure-scaled grade capped at
+a real ceiling, officer/enlisted tiered independently, an ended
+employment record read as no post at all), plus 3 more extending
+`org-archetypes.test.js` for the five new archetypes themselves.

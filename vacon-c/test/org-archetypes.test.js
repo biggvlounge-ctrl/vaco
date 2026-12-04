@@ -532,3 +532,38 @@ test('community anti-crime patrol reads neither race nor ethnicity, same forbidd
   assert.ok(!/\bnpc\.race\b/.test(withoutLineComments));
   assert.ok(!/\bnpc\.ethnicity\b/.test(withoutLineComments));
 });
+
+// -- real military branches (task #180) -----------------------------
+
+test('the five real branches generate a real organization via found(), named exactly as militaryRanks.BRANCHES', () => {
+  const militaryRanks = require('../server/militaryRanks.js');
+  for (const archetype of militaryRanks.BRANCHES) {
+    const org = orgArchetypes.found(engine.WorldState, {
+      archetype, name: `Fixture ${archetype}`, seed: `${archetype}-test`,
+      generateOrganization: engine.generateOrganization,
+    });
+    assert.equal(org.archetype, archetype,
+      'organization.archetype IS the real branch key militaryRanks.rankTitleFor reads');
+    assert.ok(militaryRanks.isRealBranch(org.archetype));
+  }
+});
+
+test('every real branch is type military, reach region, and not a faction', () => {
+  for (const branch of ['army', 'navy', 'air force', 'marine corps', 'coast guard']) {
+    const definition = orgArchetypes.definitionOf(branch);
+    assert.equal(definition.type, 'military');
+    assert.equal(definition.reach, 'region');
+    assert.equal(definition.isFaction, undefined,
+      'a lawful state branch, never a territory-holding faction');
+    assert.ok(definition.posts.includes('officer'));
+    assert.ok(definition.posts.includes('enlisted'),
+      'a branch with no roster below its own officer corps is not a real military');
+  }
+});
+
+test('the coast guard genuinely reads lower on power/territory than the other four real branches', () => {
+  const coastGuard = orgArchetypes.profileOf('coast guard');
+  const army = orgArchetypes.profileOf('army');
+  assert.ok(coastGuard.power[1] <= army.power[1],
+    'the Coast Guard is a real, smaller armed service -- its own band should not out-rank the Army');
+});

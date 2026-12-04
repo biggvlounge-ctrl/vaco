@@ -3964,3 +3964,38 @@ city that qualifies, the identical selection rule `offerNomadicMission`
 already uses; five named wrappers call it. 22 new tests across all
 four pieces. See CLAUDE.md's two-hundred-and-forty-sixth standing
 rule.
+
+### Full real military rank/branch taxonomy -- Army/Navy/Air Force/Marines/Coast Guard (closes task #180)
+`orgArchetypes.js` had exactly one `type: 'military'` archetype
+before this round, `paramilitary`, explicitly "not the state's" --
+there was no real, named STATE armed-forces branch anywhere in this
+engine, a bigger absence than "no rank ladder" and closed first.
+`server/militaryRanks.js` is a real, cited reference table for the
+five branches the task names (the Space Force is real too and
+deliberately absent) -- 9 real enlisted grades and 10 real officer
+grades per branch, with Army/Air Force/Marine Corps sharing one real
+officer ladder and Navy/Coast Guard sharing a different one; real,
+disagreeing warrant-grade ranges per branch (Army/Marine Corps W1-W5,
+Navy W2-W5, Coast Guard W2-W4 only); and each branch's one real
+senior-enlisted-advisor billet carried as data, never an assignable
+grade. Two stale assumptions were corrected before any code used them
+(the real 2024 rank-naming event was the Space Force's, not the
+Army's; the real Navy rating-title reversion was 2016, not 2023), and
+one real current change is carried (the Air Force's 2024 Warrant
+Officer reinstatement).
+
+Five new `orgArchetypes.js` entries (`army`, `navy`, `air force`,
+`marine corps`, `coast guard`) are named exactly as
+`militaryRanks.BRANCHES`'s own keys, so `organization.archetype`
+(already set by `found()`) IS the real branch identifier --
+no second `branch` field invented. A new `enlisted` occupation
+(`occupations.js`) is `officer`'s own real complementary post, one
+tier below. `membership.militaryRankFor(worldState, organizationId,
+entityId, tick)` mirrors `gangTierFor`'s own shape to return a real,
+live rank title from real employment and real tenure
+(`YEARS_PER_GRADE`, flagged interpretive the same way `travel.js`'s
+historical pace constant is -- no document gives a real promotion
+timeline), capped at each branch's own real grade ceiling. No new API
+route -- pure data and mechanism, read live by a future caller. 13
+new tests. See CLAUDE.md's two-hundred-and-forty-seventh standing
+rule.

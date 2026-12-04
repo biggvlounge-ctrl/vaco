@@ -249,6 +249,19 @@ const OCCUPATIONS = {
     tier: 5, skill: 'Combat', source: 'military tactics',
     employers: ['military', 'government'],
   },
+  // Task #180 — `officer`'s own real complementary post.
+  // `subGovernment.MILITARY_ROLES` already named the real split this
+  // closes: a commissioned-officer corps and an enlisted/NCO corps,
+  // "without committing to any one country's specific rank names,
+  // which stays task #180's own job" (`militaryRanks.js`). Tier 2,
+  // below `officer`'s 5 — enlistment requires no advanced schooling
+  // the way a commission does, the same real distinction `tier`
+  // already draws between e.g. `enforcer` and `officer`
+  // (occupations.js's own gang/military pair).
+  enlisted: {
+    tier: 2, skill: 'Combat', source: 'military tactics',
+    employers: ['military', 'government'],
+  },
   scientist: {
     tier: 5, skill: 'Science', source: 'advanced science',
     employers: ['research', 'government'],

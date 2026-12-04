@@ -518,3 +518,10 @@ test('the two new SOC-21 entries are the same tier class as teacher, a comparabl
   assert.equal(occupations.tierOf('caseworker'), occupations.tierOf('teacher'));
   assert.equal(occupations.tierOf('probationOfficer'), occupations.tierOf('teacher'));
 });
+
+test('enlisted is officer\'s own real complementary post -- same skill/employers, one tier below', () => {
+  assert.equal(occupations.skillOf('enlisted'), occupations.skillOf('officer'));
+  assert.deepEqual(occupations.OCCUPATIONS.enlisted.employers, occupations.OCCUPATIONS.officer.employers);
+  assert.ok(occupations.tierOf('enlisted') < occupations.tierOf('officer'),
+    'enlistment requires no advanced schooling the way a commission does');
+});

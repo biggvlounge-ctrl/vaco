@@ -162,6 +162,101 @@ const ARCHETYPES = {
     posts: ['officer', 'enforcer', 'mechanic'],
   },
 
+  // Task #180 — "full real military rank/branch taxonomy (Army/Navy/
+  // Air Force/Marines/Coast Guard, officer+enlisted)." `paramilitary`
+  // just above was this file's only `type: 'military'` archetype
+  // before this round, and its own note says plainly it is "not the
+  // state's" — checked directly, there was no real STATE armed-forces
+  // branch anywhere in this file, not even as unwired reference data.
+  // These five are that: the real branches the task names, no more and
+  // no fewer (the U.S. Space Force is real too and deliberately absent
+  // — not named by the task, the same scope discipline this file's own
+  // §9 holds everywhere else).
+  //
+  // `isFaction` is absent, the identical real shape `'national
+  // guard'`/`'political party'` already hold — a lawful state
+  // institution, never a territory-holding faction the way `militia`/
+  // `'insurgent cell'` are.
+  //
+  // Each archetype's own key is the real branch name
+  // `militaryRanks.BRANCHES` already uses, so `organization.archetype`
+  // (set by `found()` below) IS the real branch identifier
+  // `militaryRanks.rankTitleFor`/`militaryRankFor` read — no second
+  // `branch` field invented to carry what the archetype key already
+  // names. `posts` adds `enlisted` (task #180's own new occupation,
+  // `occupations.js`) alongside `officer` — a branch with no roster
+  // below its own officer corps is not a real military.
+  army: {
+    type: 'military',
+    reach: 'region',
+    note: 'The real U.S. Army -- see militaryRanks.js for its own cited rank ladder.',
+    traits: {
+      power: [65, 95],
+      internalLoyalty: [60, 90],
+      territory: [40, 70],
+      production: [5, 25],
+      diplomacy: [10, 35],
+    },
+    posts: ['officer', 'enlisted', 'engineer', 'physician', 'logistician'],
+  },
+
+  navy: {
+    type: 'military',
+    reach: 'region',
+    note: 'The real U.S. Navy -- see militaryRanks.js for its own cited rank ladder.',
+    traits: {
+      power: [65, 95],
+      internalLoyalty: [60, 90],
+      territory: [30, 60],
+      production: [5, 25],
+      diplomacy: [15, 40],
+    },
+    posts: ['officer', 'enlisted', 'engineer', 'physician', 'logistician'],
+  },
+
+  'air force': {
+    type: 'military',
+    reach: 'region',
+    note: 'The real U.S. Air Force -- see militaryRanks.js for its own cited rank ladder.',
+    traits: {
+      power: [65, 95],
+      internalLoyalty: [60, 90],
+      territory: [25, 55],
+      production: [5, 25],
+      diplomacy: [15, 40],
+    },
+    posts: ['officer', 'enlisted', 'engineer', 'physician', 'logistician'],
+  },
+
+  'marine corps': {
+    type: 'military',
+    reach: 'region',
+    note: 'The real U.S. Marine Corps -- see militaryRanks.js for its own cited rank ladder.',
+    traits: {
+      power: [70, 95],
+      internalLoyalty: [65, 90],
+      territory: [35, 65],
+      production: [5, 20],
+      diplomacy: [10, 30],
+    },
+    posts: ['officer', 'enlisted', 'engineer', 'physician', 'logistician'],
+  },
+
+  'coast guard': {
+    type: 'military',
+    reach: 'region',
+    note: 'The real U.S. Coast Guard -- see militaryRanks.js for its own cited rank ladder, '
+      + 'including the two real warrant grades (W-1, W-5) it alone does not use.',
+    traits: {
+      power: [50, 80],
+      internalLoyalty: [55, 85],
+      territory: [20, 45],
+      production: [10, 30],
+      diplomacy: [20, 45],
+    },
+    posts: ['officer', 'enlisted', 'engineer', 'physician', 'logistician'],
+  },
+
   militia: {
     type: 'gang',
     reach: 'community',

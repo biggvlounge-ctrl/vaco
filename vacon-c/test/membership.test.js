@@ -341,6 +341,105 @@ test('a faction (isFaction, not type gang) gets the same real hierarchy', () => 
   assert.equal(membership.findMembership(w, npc.id, faction.id).role_in_org, 'soldier');
 });
 
+test('militaryRankFor is null for any organization that is not one of the five real branches', () => {
+  const w = world();
+  const business = org(w, { type: 'business' });
+  business.archetype = 'paramilitary';
+  const npc = person(w);
+  w.employmentRecords = [{
+    id: 1, entity_id: npc.id, employer_organization_id: business.id,
+    position: 'officer', status: 'active', wage: 20, start_tick: 0,
+  }];
+
+  assert.equal(membership.militaryRankFor(w, business.id, npc.id), null);
+});
+
+test('militaryRankFor is null for anyone not really employed there as officer or enlisted', () => {
+  const w = world();
+  const army = org(w, { type: 'military' });
+  army.archetype = 'army';
+  const npc = person(w);
+
+  assert.equal(membership.militaryRankFor(w, army.id, npc.id), null, 'no employment record at all');
+
+  w.employmentRecords = [{
+    id: 1, entity_id: npc.id, employer_organization_id: army.id,
+    position: 'engineer', status: 'active', wage: 20, start_tick: 0,
+  }];
+  assert.equal(membership.militaryRankFor(w, army.id, npc.id), null, 'a real post, but not officer/enlisted');
+});
+
+test('militaryRankFor reads a real branch straight off organization.archetype', () => {
+  const w = world();
+  const navy = org(w, { type: 'military' });
+  navy.archetype = 'navy';
+  const npc = person(w);
+  w.employmentRecords = [{
+    id: 1, entity_id: npc.id, employer_organization_id: navy.id,
+    position: 'enlisted', status: 'active', wage: 20, start_tick: w.tick,
+  }];
+
+  // Zero real tenure — grade 1, the Navy's own real E-1 title, not the
+  // Army's 'Private'.
+  assert.equal(membership.militaryRankFor(w, navy.id, npc.id), 'Seaman Recruit');
+});
+
+test('grade rises with real tenure, one grade per YEARS_PER_GRADE, never past the tier\'s real ceiling', () => {
+  const w = world();
+  const army = org(w, { type: 'military' });
+  army.archetype = 'army';
+  const npc = person(w);
+  w.employmentRecords = [{
+    id: 1, entity_id: npc.id, employer_organization_id: army.id,
+    position: 'enlisted', status: 'active', wage: 20, start_tick: w.tick,
+  }];
+
+  assert.equal(membership.militaryRankFor(w, army.id, npc.id), 'Private');
+
+  // 2 real years of tenure (YEARS_PER_GRADE) should read as grade 2.
+  w.tick += 2 * 365;
+  assert.equal(membership.militaryRankFor(w, army.id, npc.id), 'Private');
+
+  // A real enlisted ceiling is grade 9 — even a century of tenure
+  // never invents a grade 10 the Army does not have.
+  w.tick += 100 * 365;
+  assert.equal(membership.militaryRankFor(w, army.id, npc.id), 'Sergeant Major');
+});
+
+test('officer and enlisted are tiered independently at the same organization', () => {
+  const w = world();
+  const marines = org(w, { type: 'military' });
+  marines.archetype = 'marine corps';
+  const lieutenant = person(w);
+  const recruit = person(w);
+  w.employmentRecords = [
+    {
+      id: 1, entity_id: lieutenant.id, employer_organization_id: marines.id,
+      position: 'officer', status: 'active', wage: 40, start_tick: w.tick,
+    },
+    {
+      id: 2, entity_id: recruit.id, employer_organization_id: marines.id,
+      position: 'enlisted', status: 'active', wage: 20, start_tick: w.tick,
+    },
+  ];
+
+  assert.equal(membership.militaryRankFor(w, marines.id, lieutenant.id), 'Second Lieutenant');
+  assert.equal(membership.militaryRankFor(w, marines.id, recruit.id), 'Private');
+});
+
+test('an ended employment record is not a real post any more', () => {
+  const w = world();
+  const coastGuard = org(w, { type: 'military' });
+  coastGuard.archetype = 'coast guard';
+  const npc = person(w);
+  w.employmentRecords = [{
+    id: 1, entity_id: npc.id, employer_organization_id: coastGuard.id,
+    position: 'officer', status: 'ended', wage: 40, start_tick: 0,
+  }];
+
+  assert.equal(membership.militaryRankFor(w, coastGuard.id, npc.id), null);
+});
+
 // ---------------------------------------------------------------------
 // §7 system 16, Organized Crime — distinguished from Gang by a real
 // command structure, not a second invented signal

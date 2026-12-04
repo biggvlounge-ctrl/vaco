@@ -92,7 +92,7 @@ const SOC_GROUP_BY_OCCUPATION = {
   // `guard` (33-3012 "Correctional Officers and Jailers") and `warden`
   // (33-1011 "First-Line Supervisors of Correctional Officers") added
   // for real penitentiary-staff coverage.
-  officer: '33', enforcer: '33', guard: '33', warden: '33',
+  officer: '33', enlisted: '33', enforcer: '33', guard: '33', warden: '33',
   // 35-0000 Food preparation and serving
   cook: '35',
   // 37-0000 Building and grounds cleaning and maintenance

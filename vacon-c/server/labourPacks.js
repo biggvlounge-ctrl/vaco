@@ -91,7 +91,7 @@ const SOC_GROUP_BY_OCCUPATION = {
   // Officers") are both real BLS major group 33 (Protective Service),
   // the same group `officer`/`enforcer` already sit in — added for
   // real penitentiary-staff coverage.
-  officer: '33', enforcer: '33', guard: '33', warden: '33',
+  officer: '33', enlisted: '33', enforcer: '33', guard: '33', warden: '33',
   cook: '35',
   // `custodian` is major group 37 (Building and Grounds Cleaning and
   // Maintenance) — real BLS group, previously mapped to by nothing.
