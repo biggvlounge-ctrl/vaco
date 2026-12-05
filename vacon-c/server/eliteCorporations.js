@@ -194,6 +194,103 @@ function ownershipOf(worldState, organizationId) {
   return { organizationId, founderId, familyId, familyStake, outsideStockholders };
 }
 
+// Closes task #189, "elite/corporate-owning families restructure and
+// retake major markets post-collapse" — reusing three real,
+// already-built mechanisms rather than inventing a fourth:
+//
+// **The loss.** `succession.js#settleEstate`'s own "vacate posts" loop
+// already nulls ANY organization's `leader_id` where it equals the
+// entity who died — generic, already wired, no new code — so a
+// corporation's founder dying to the same collapse-era mortality risk
+// everyone else faces already leaves it leaderless. A rival family can
+// also simply take it: `control.attempt`'s own `scale: 'organization'`
+// branch (`SCALES.organization.seize`) already overwrites `leader_id`
+// unconditionally, for ANY organization type, checked directly before
+// writing a line of this — a corporation was never a special case
+// `control.js` had to be taught about.
+//
+// **The retake**, for the identical reason: a player directs their own
+// family at the real `attempt-takeover` verb (`scale: 'organization',
+// locationId: <this corporation's id>`), and `seize` installs whichever
+// family's `head_npc_id` the draw favours — the founding family retakes
+// it exactly the way any other family would take anything else, not a
+// second, elite-specific takeover mechanic.
+//
+// **What is genuinely new**: a live way to tell a displaced
+// corporation from a held one (`displacedFrom`), and the "restructure"
+// half the task names separately from "retake" — the founding family's
+// surviving members putting real, fresh capital back in, the identical
+// `investAvailableSavings` call `foundEliteCorporation` itself already
+// makes, re-run rather than reinvented.
+
+// Live, computed (standing rule 3) — never stored. `null` for anything
+// that is not really a `type: 'corporation'` this file's own shape
+// applies to, or one with no real founder to measure against.
+function displacedFrom(worldState, organizationId) {
+  const organization = (worldState.organizations || []).find((o) => o.id === organizationId);
+  if (!organization || organization.type !== 'corporation') return null;
+
+  const founderId = organization.founder_id ?? null;
+  const familyId = founderId != null ? characterCreation.familyIdFor(worldState, founderId) : null;
+  if (familyId == null) return null;
+
+  const currentLeaderId = organization.leader_id ?? null;
+  const currentLeaderFamilyId = currentLeaderId != null
+    ? characterCreation.familyIdFor(worldState, currentLeaderId)
+    : null;
+
+  return {
+    organizationId,
+    familyId,
+    currentLeaderId,
+    // No real leader at all (vacated, e.g. by a death) counts as
+    // displaced too — "retaking" a vacant corporation is as real a
+    // case as dispossessing a rival, and `control.attempt`'s own
+    // `seize` handles both identically.
+    displaced: currentLeaderId == null || currentLeaderFamilyId !== familyId,
+  };
+}
+
+// The founding family's surviving members re-invest whatever real
+// savings they actually have left, growing (or rebuilding) their real
+// stake — never a windfall handed to them, the same claim-before-pay
+// discipline `investAvailableSavings` already holds. Works whether the
+// family currently holds the corporation or not: restructuring their
+// own capital is independent of who the real `leader_id` happens to be
+// right now, and a family that has just retaken a corporation with
+// nothing left to invest still gets an honest, empty result rather
+// than a fabricated one.
+function restructure(worldState, options = {}) {
+  const { organizationId, tick = worldState.tick ?? 0 } = options;
+
+  const organization = (worldState.organizations || []).find((o) => o.id === organizationId);
+  if (!organization || organization.type !== 'corporation') {
+    throw new Error(`restructure: ${organizationId} is not a real corporation`);
+  }
+
+  const founderId = organization.founder_id ?? null;
+  const familyId = founderId != null ? characterCreation.familyIdFor(worldState, founderId) : null;
+  if (familyId == null) return { organizationId, familyId: null, stockholders: [] };
+
+  const memberIds = [
+    founderId,
+    ...(worldState.familyMemberships || [])
+      .filter((m) => m.family_id === familyId && m.entity_id !== founderId)
+      .map((m) => m.entity_id),
+  ].filter((id) => (worldState.npcs || []).some((n) => n.id === id));
+
+  const stockholders = [];
+  for (const memberId of memberIds) {
+    const fraction = memberId === founderId ? OWNER_STAKE_FRACTION : FAMILY_MEMBER_STAKE_FRACTION;
+    const row = investAvailableSavings(worldState, {
+      investorEntityId: memberId, targetEntityId: organizationId, fraction, tick,
+    });
+    if (row) stockholders.push(row);
+  }
+
+  return { organizationId, familyId, stockholders };
+}
+
 module.exports = {
   MEGA_EMPLOYER_CATEGORIES,
   OWNER_STAKE_FRACTION,
@@ -202,4 +299,6 @@ module.exports = {
   investAvailableSavings,
   foundEliteCorporation,
   ownershipOf,
+  displacedFrom,
+  restructure,
 };

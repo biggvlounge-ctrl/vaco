@@ -205,6 +205,105 @@ test('ownershipOf: nobody has invested yet reads as null stake, not zero', () =>
   assert.deepEqual(ownership.outsideStockholders, []);
 });
 
+// -- displacedFrom (task #189) ------------------------------------------
+
+test('displacedFrom: null for a non-corporation organization', () => {
+  const w = world();
+  w.organizations.push({ id: 1, type: 'business', founder_id: null, leader_id: null });
+  assert.equal(eliteCorporations.displacedFrom(w, 1), null);
+});
+
+test('displacedFrom: null for a founder with no real family on file', () => {
+  const w = world();
+  person(w, { id: 1, savings: 1000 });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'X', ownerEntityId: 1, generateOrganization: stubGenerateOrganization(w),
+  });
+  assert.equal(eliteCorporations.displacedFrom(w, result.organization.id), null);
+});
+
+test('displacedFrom: a freshly founded corporation with a real founding family is not displaced', () => {
+  const w = world();
+  person(w, { id: 1, savings: 1000 });
+  w.familyMemberships.push({ entity_id: 1, family_id: 10, role: 'head' });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'X', ownerEntityId: 1, generateOrganization: stubGenerateOrganization(w),
+  });
+  const status = eliteCorporations.displacedFrom(w, result.organization.id);
+  assert.equal(status.displaced, false);
+  assert.equal(status.familyId, 10);
+  assert.equal(status.currentLeaderId, 1);
+});
+
+test('displacedFrom: true once the leader belongs to a different real family than the founder', () => {
+  const w = world();
+  person(w, { id: 1, savings: 1000 });
+  person(w, { id: 2, savings: 0 });
+  w.familyMemberships.push({ entity_id: 1, family_id: 10, role: 'head' });
+  w.familyMemberships.push({ entity_id: 2, family_id: 20, role: 'head' });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'X', ownerEntityId: 1, generateOrganization: stubGenerateOrganization(w),
+  });
+  const organization = result.organization;
+
+  assert.equal(eliteCorporations.displacedFrom(w, organization.id).displaced, false);
+
+  organization.leader_id = 2; // simulated rival seizure
+  assert.equal(eliteCorporations.displacedFrom(w, organization.id).displaced, true);
+
+  organization.leader_id = null; // simulated vacancy (e.g. the founder died)
+  assert.equal(eliteCorporations.displacedFrom(w, organization.id).displaced, true);
+
+  organization.leader_id = 1; // retaken
+  assert.equal(eliteCorporations.displacedFrom(w, organization.id).displaced, false);
+});
+
+// -- restructure (task #189) ---------------------------------------------
+
+test('restructure: refuses a non-corporation organization', () => {
+  const w = world();
+  w.organizations.push({ id: 1, type: 'business', founder_id: null });
+  assert.throws(() => eliteCorporations.restructure(w, { organizationId: 1 }), /not a real corporation/);
+});
+
+test('restructure: the founder and real family members re-invest their own current real savings', () => {
+  const w = world();
+  person(w, { id: 1, savings: 1000 });
+  person(w, { id: 2, savings: 400 });
+  w.familyMemberships.push({ entity_id: 1, family_id: 10, role: 'head' });
+  w.familyMemberships.push({ entity_id: 2, family_id: 10, role: 'spouse' });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'X', ownerEntityId: 1, generateOrganization: stubGenerateOrganization(w),
+  });
+  const organization = result.organization;
+
+  // The founding call already invested both the founder's and the real
+  // family member's own stake once (`foundEliteCorporation` itself
+  // does this), so the savings `restructure` acts on here are already
+  // down from the original 1000/400.
+  const founderSavingsAfterFounding = economy.getLatestFinances(w, 1).savings;
+  const memberSavingsAfterFounding = economy.getLatestFinances(w, 2).savings;
+  assert.equal(founderSavingsAfterFounding, 500);
+  assert.equal(memberSavingsAfterFounding, 320);
+
+  const restructured = eliteCorporations.restructure(w, { organizationId: organization.id });
+  assert.equal(restructured.familyId, 10);
+  const founderRow = restructured.stockholders.find((s) => s.investor_entity_id === 1);
+  const memberRow = restructured.stockholders.find((s) => s.investor_entity_id === 2);
+  assert.equal(founderRow.amount, Math.floor(founderSavingsAfterFounding * eliteCorporations.OWNER_STAKE_FRACTION));
+  assert.equal(memberRow.amount, Math.floor(memberSavingsAfterFounding * eliteCorporations.FAMILY_MEMBER_STAKE_FRACTION));
+});
+
+test('restructure: an organization with no real founding family restructures nobody, honestly', () => {
+  const w = world();
+  person(w, { id: 1, savings: 1000 });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'X', ownerEntityId: 1, generateOrganization: stubGenerateOrganization(w),
+  });
+  const restructured = eliteCorporations.restructure(w, { organizationId: result.organization.id });
+  assert.deepEqual(restructured, { organizationId: result.organization.id, familyId: null, stockholders: [] });
+});
+
 // -- worldgen integration ------------------------------------------------
 
 test('worldgen: eliteCorporations off leaves the mega-employer landmarks on the unchanged generic business path', () => {

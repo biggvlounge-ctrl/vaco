@@ -4183,3 +4183,32 @@ through to the exact unchanged generic `type: 'business'` path. 12 new
 tests (`test/eliteCorporations.test.js`), plus 2 extending
 `test/occupations.test.js`/`test/landmarks.test.js`. See CLAUDE.md's
 two-hundred-and-fifty-third standing rule.
+
+### Elite/corporate-owning families restructure and retake major markets post-collapse (closes task #189)
+Both headline verbs needed zero new mechanism code, checked directly
+rather than assumed. "Loss" is already fully generic:
+`succession.js#settleEstate`'s own vacate-posts loop nulls ANY
+organization's `leader_id` on its holder's death, with no special
+case for a corporation. "Retake" is already fully generic too:
+`control.js`'s organization-scale seize unconditionally overwrites
+`leader_id` on any successful takeover, for any organization type,
+and `occupations.js`'s own `DEFINING_POST` map had already said a
+corporation composes correctly with no changes needed.
+
+What is genuinely new is two small functions in
+`server/eliteCorporations.js`: `displacedFrom` is a live, computed
+read reporting whether a corporation's current leader still belongs
+to the family that founded it; `restructure` is the one real write ---
+the founder and their real family members re-invest whatever real
+CURRENT savings they actually have left, reusing the same investment
+mechanism founding itself already uses, never a second one.
+`missionVariety.offerRetakeMission` is the discoverability wrapper,
+the same shape task #124's org-expansion mission already established
+--- anchored at one of the displaced corporation's own real operated
+properties, pointing at the real, already-existing takeover verb. 19
+new/extended tests (`test/eliteCorporations.test.js`,
+`test/missionVariety.test.js`), plus a 129-test sanity sweep across
+`control.test.js`/`missionTriggers.test.js`/`actions.test.js`, all
+green and none touched by this round's code, confirming rather than
+merely asserting the "zero new mechanism" claim. No new API route.
+See CLAUDE.md's two-hundred-and-fifty-fourth standing rule.

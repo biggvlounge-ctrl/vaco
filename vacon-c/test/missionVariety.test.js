@@ -23,6 +23,7 @@ const drugTrade = require('../server/drugTrade.js');
 const membership = require('../server/membership.js');
 const property = require('../server/property.js');
 const surveillance = require('../server/surveillance.js');
+const eliteCorporations = require('../server/eliteCorporations.js');
 
 const YEAR = 365;
 
@@ -745,6 +746,120 @@ test('offerExpansionMission returns null for a world with only the organization\
   expansionProperty(w, { id: 1000, communityId: 10, operatingOrganizationId: 500 });
 
   assert.equal(missionVariety.offerExpansionMission(w, 1), null);
+});
+
+// ---------------------------------------------------------------------
+// Task #189 -- "elite/corporate-owning families restructure and
+// retake major markets post-collapse." The mechanism itself
+// (`eliteCorporations.displacedFrom`, `control.attempt`'s own generic
+// organization-scale takeover) needed no new code at all, checked
+// directly before writing this file's own header said so; this is
+// only the discoverability half, the identical shape
+// `offerExpansionMission` already gives `control.viableTargetsFor`.
+// ---------------------------------------------------------------------
+
+function retakeWorld(tick = 10000) {
+  const w = {
+    tick,
+    families: [],
+    familyMemberships: [],
+    npcs: [],
+    entityOrganizationMemberships: [],
+    organizations: [],
+    properties: [],
+    communities: [],
+    cities: [],
+    inventory: [],
+    barterItems: [],
+    employmentRecords: [],
+    entityTraits: [],
+    missions: [],
+    individualFinances: [],
+    investments: [],
+  };
+  economy.reseedIds(w);
+  return w;
+}
+
+function retakeFounder(w, { npcId, familyId, savings = 0 } = {}) {
+  w.npcs.push({ id: npcId, status: 'active', createdTick: w.tick - Math.round(30 * 365) });
+  w.families.push({ id: familyId, surname: `Retake ${familyId}`, head_npc_id: npcId });
+  w.familyMemberships.push({ entity_id: npcId, family_id: familyId, role: 'head' });
+  economy.generateIndividualFinances(w, npcId, { savings, tick: w.tick });
+}
+
+function stubRetakeGenerateOrganization(w) {
+  let nextId = 7000;
+  return (options) => {
+    const organization = {
+      id: nextId++, type: options.type, name: options.name,
+      founder_id: options.founderId ?? null, leader_id: options.leaderId ?? null,
+      assets: 0, income: 0,
+    };
+    w.organizations.push(organization);
+    return organization;
+  };
+}
+
+test('offerRetakeMission: null for a founder whose own real corporation has not been displaced', () => {
+  const w = retakeWorld();
+  retakeFounder(w, { npcId: 1, familyId: 900, savings: 1000 });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'Riverfront Megacorp', ownerEntityId: 1,
+    generateOrganization: stubRetakeGenerateOrganization(w), tick: w.tick,
+  });
+  w.properties.push({
+    id: 2000, type: 'commercial', operating_organization_id: result.organization.id,
+    community_id: 10, condition: 100, land_size: 500, floors: 1, occupants: [], discoveries_taken: 0,
+  });
+
+  assert.equal(missionVariety.offerRetakeMission(w, 1), null);
+});
+
+test('offerRetakeMission: points at the real operated property of the family\'s own displaced corporation', () => {
+  const w = retakeWorld();
+  retakeFounder(w, { npcId: 1, familyId: 900, savings: 1000 });
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'Riverfront Megacorp', ownerEntityId: 1,
+    generateOrganization: stubRetakeGenerateOrganization(w), tick: w.tick,
+  });
+  const organization = result.organization;
+  w.properties.push({
+    id: 2000, type: 'commercial', operating_organization_id: organization.id,
+    community_id: 10, condition: 100, land_size: 500, floors: 1, occupants: [], discoveries_taken: 0,
+  });
+
+  organization.leader_id = null; // collapse -- the founder is gone, nobody holds it
+
+  const offer = missionVariety.offerRetakeMission(w, 1);
+  assert.ok(offer, 'no retake mission was offered');
+  assert.equal(offer.organizationId, organization.id);
+  assert.equal(offer.locationId, 2000);
+  assert.match(offer.mission.objective, /Riverfront Megacorp/);
+  assert.equal(offer.mission.location_property_id, 2000);
+});
+
+test('offerRetakeMission: returns null for a citizen with no real family of their own', () => {
+  const w = retakeWorld();
+  w.npcs.push({ id: 1, status: 'active' });
+  assert.equal(missionVariety.offerRetakeMission(w, 1), null);
+});
+
+test('offerRetakeMission: ignores a displaced corporation that was never this family\'s own', () => {
+  const w = retakeWorld();
+  retakeFounder(w, { npcId: 1, familyId: 900, savings: 1000 });
+  retakeFounder(w, { npcId: 2, familyId: 901, savings: 1000 }); // an unrelated family
+  const result = eliteCorporations.foundEliteCorporation(w, {
+    name: 'Somebody Else\'s Corp', ownerEntityId: 2,
+    generateOrganization: stubRetakeGenerateOrganization(w), tick: w.tick,
+  });
+  result.organization.leader_id = null;
+  w.properties.push({
+    id: 2001, type: 'commercial', operating_organization_id: result.organization.id,
+    community_id: 10, condition: 100, land_size: 500, floors: 1, occupants: [], discoveries_taken: 0,
+  });
+
+  assert.equal(missionVariety.offerRetakeMission(w, 1), null);
 });
 
 // ---------------------------------------------------------------------

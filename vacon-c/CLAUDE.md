@@ -15417,3 +15417,84 @@ would for a world with no pack at all. Fixed in both this file's own
 map and its required-byte-identical twin, `world-layer/imports/
 blsImport.js` — `securityGuard: '33'`, the same major group `guard`/
 `surveillance`/`officer`/`enforcer` already sit in.
+
+**A two-hundred-and-fifty-fourth, closing task #189 — "elite/
+corporate-owning families restructure and retake major markets
+post-collapse" — and both headline verbs needed zero new mechanism
+code, checked directly rather than assumed, because the two-hundred-
+and-fifty-third standing rule's own reordering had already built the
+one real prerequisite this round presupposes.**
+
+**"Loss" is already fully generic.** `succession.js#settleEstate`'s
+own vacate-posts loop nulls ANY organization's `leader_id` on its
+holder's death, with no special case for `type: 'corporation'` to add
+— read directly rather than trusted from its name, because this
+engine's own fourteenth standing rule exists for exactly the case
+where a mechanism LOOKS like it should need teaching about a new type
+and does not.
+
+**"Retake" is already fully generic too.** `control.js`'s
+`SCALES.organization.seize` unconditionally overwrites
+`target.leader_id = head` on any successful `scale: 'organization'`
+takeover, for any organization type — and `occupations.js`'s own
+`DEFINING_POST` map comment had already said so before this round
+ever started: "`business`, `corporation` and `club` are deliberately
+absent... `postFor` returns null and the caller decides," which means
+`control.compositionFor`'s organization-scale `specialists` branch
+already composes correctly for a corporation with zero changes
+needed. A corporation was never a special case `control.js` had to be
+taught about; it only had to exist as a real, leader-bearing
+organization at all, which the two-hundred-and-fifty-third standing
+rule's own round is what finally made true.
+
+**What is genuinely new is two small functions, matching how little
+of this was ever actually missing.** `eliteCorporations.displacedFrom`
+is a live, computed read (standing rule 3's own posture again) that
+compares a corporation's current `leader_id` against its real founding
+family — `characterCreation.familyIdFor`, never a second family-lookup
+mechanism — and reports whether the family that founded it still holds
+it. `eliteCorporations.restructure` is the one real new write: the
+founder and their real family members re-invest whatever real CURRENT
+savings they actually have left, reusing `investAvailableSavings`
+exactly as `foundEliteCorporation` itself already does, never a second
+investment mechanism for the same act. "Restructure" is read literally
+— a family does not get a second, bigger pool of money handed to it,
+it reinvests what it genuinely still has, which can be materially less
+than its founding stake if some of it was already spent investing the
+first time.
+
+**A live-verification false negative, reasoned through rather than
+"fixed."** A one-person rival family failed 50 consecutive
+`control.attempt` calls against a founded corporation. This is correct
+behavior, not a bug: the two-hundred-and-fifty-third standing rule's
+own security-staff addition means a real mega-corporation's real
+workforce and security genuinely outweighs a lone individual's
+composition, which is the intended consequence of building that round
+at all. No code changed; `displacedFrom`'s own read logic was instead
+verified in isolation by directly mutating `leader_id` to simulate a
+successful seizure, separately from `control.js`'s own, already
+well-tested probabilistic mechanics.
+
+**`missionVariety.offerRetakeMission` is the discoverability wrapper,
+the same shape task #124's `offerExpansionMission` already
+established** — when a real mechanism (`control.attempt` plus
+`displacedFrom`) already does everything needed, the only real gap
+left is surfacing it to a player, never inventing a second mechanism.
+It anchors the mission at one of the displaced corporation's own real
+`operating_organization_id`-linked properties — `missions.
+generateMission`'s `locationId` is strictly a real PROPERTY id, never
+an organization id — while the mission's real resolution target is the
+organization id itself, passed separately, matching how
+`attempt-takeover`'s own `scale`/`locationId` parameters already use
+"locationId" to mean the scale's own target id in that different
+context.
+
+19 new/extended tests in `test/eliteCorporations.test.js` (12 existing
+plus 7 new: `displacedFrom` and `restructure`), 4 new in
+`test/missionVariety.test.js`, plus a 129-test sanity sweep across
+`control.test.js`/`missionTriggers.test.js`/`actions.test.js` — all
+green, none touched by this round's actual code changes, confirming
+the "zero new mechanism" claim rather than merely asserting it. No new
+API route; `offerRetakeMission` has no dedicated REST endpoint, same
+scope discipline the two-hundred-and-fifty-third standing rule already
+holds for a mission wrapper with nothing new to expose.

@@ -63,6 +63,7 @@ const occupations = require('./occupations.js');
 const subGovernment = require('./subGovernment.js');
 const loanSharking = require('./loanSharking.js');
 const surveillance = require('./surveillance.js');
+const eliteCorporations = require('./eliteCorporations.js');
 
 const MISSION_RECRUIT_REWARD = 40;
 const MISSION_ALLIANCE_REWARD = 40;
@@ -88,6 +89,7 @@ const MISSION_DISABLE_CAMERA_REWARD = 40;
 const MISSION_EXPLOIT_CAMERA_REWARD = 40;
 const MISSION_ZOO_ESCAPE_REWARD = 40;
 const MISSION_TOURING_REWARD = 40;
+const MISSION_RETAKE_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -706,6 +708,56 @@ function offerExpansionMission(worldState, npcId, options = {}) {
     destinationCityId: bestCity.id,
     locationId: anchor.id,
     finalSuccessProbability: best.finalSuccessProbability,
+  };
+}
+
+// **Task #189, "elite/corporate-owning families restructure and
+// retake major markets post-collapse" — closes the discoverability
+// half, not the mechanism.** `eliteCorporations.displacedFrom` and
+// `control.attempt`'s own generic `scale: 'organization'` branch
+// already do everything retaking a corporation needs (see that file's
+// own header on why); this is the real "somebody tells the family
+// their mega-corporation is gone" moment, the same shape
+// `offerExpansionMission` already gives `control.viableTargetsFor`.
+//
+// Anchored at one of the corporation's own real operated properties —
+// `missions.generateMission`'s `locationId` is a real property id,
+// never an organization id — while the mission itself still names the
+// organization-scale target `attempt-takeover` actually needs.
+function offerRetakeMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerRetakeMission: no NPC ${npcId}`);
+
+  const tribeId = ownFamilyIdOf(worldState, npcId);
+  if (tribeId == null) return null;
+
+  const corporations = (worldState.organizations || [])
+    .filter((o) => o.type === 'corporation');
+
+  let target = null;
+  for (const corporation of corporations) {
+    const status = eliteCorporations.displacedFrom(worldState, corporation.id);
+    if (status && status.displaced && status.familyId === tribeId) {
+      target = corporation;
+      break;
+    }
+  }
+  if (!target) return null;
+
+  const anchor = (worldState.properties || [])
+    .find((p) => p.operating_organization_id === target.id);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Retake ${target.name} — your own family's real mega-corporation, `
+      + 'lost in the collapse, for your family to hold again',
+    reward: options.reward ?? MISSION_RETAKE_REWARD,
+  });
+  return {
+    mission,
+    organizationId: target.id,
+    locationId: anchor.id,
   };
 }
 
@@ -1345,6 +1397,7 @@ module.exports = {
   MISSION_EXPLOIT_CAMERA_REWARD,
   MISSION_ZOO_ESCAPE_REWARD,
   MISSION_TOURING_REWARD,
+  MISSION_RETAKE_REWARD,
   TOURING_TARGET_TYPES,
   offerRecruitMission,
   offerAllianceMission,
@@ -1373,4 +1426,5 @@ module.exports = {
   offerInstallCameraMission,
   offerDisableCameraMission,
   offerExploitCameraMission,
+  offerRetakeMission,
 };
