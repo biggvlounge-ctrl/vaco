@@ -144,6 +144,10 @@ const SOC_GROUP_BY_OCCUPATION = {
   // major group 51 (Production Occupations) — real BLS group,
   // previously mapped to by nothing.
   trucker: '53', dispatcher: '43', assembler: '51',
+  // `securityGuard` (SOC 33-9032 "Security Guards") is major group 33
+  // (Protective Service), the same group `officer`/`enforcer`/
+  // `guard`/`warden`/`firefighter`/`surveillance` already sit in.
+  securityGuard: '33',
 };
 
 //: The SOC major groups this engine's occupations actually land in,

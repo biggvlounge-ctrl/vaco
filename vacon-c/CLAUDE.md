@@ -15329,3 +15329,91 @@ no new player verb this round either, same reasoning the two-hundred-
 and-fifty-first standing rule already gives: this closes three real
 narrative mechanisms, not a new measurable rate or a new thing a
 citizen-mode player does by hand.
+
+**A two-hundred-and-fifty-third, closing task #193 — "generate real
+elite mega-corporations with owning families, stockholders, and
+security staff" — reordered ahead of task #189 ("elite/corporate-
+owning families restructure and retake major markets post-collapse")
+on purpose, because #189 presupposes exactly what this round builds.**
+
+**`organizations.type` has had a real, distinct `corporation` value
+since the schema's own comment was written, and `grep -rn "type: '
+corporation'" server/*.js` returned nothing at all before this file.**
+It is already a valid `employers` entry across dozens of
+`occupations.js` rows — read, never written. Every mega-employer
+landmark this engine has ever generated (`distribution-center`/
+`industrial-plant`, tasks #74/#75) is `type: 'business'` instead, with
+`leader_id` left deliberately null — `worldgen.js`'s own comment on
+that branch already named the reason: "giving every organization in
+this engine a real founding leader at generation... is real, separate,
+future work (already named in this file's own header for the forty-
+eighth standing rule's influence-economy round)." `server/
+eliteCorporations.js` is that work, scoped to exactly the one
+organization type the schema set aside for it — never reopened for
+every other business, which stays exactly as it was.
+
+**"Stockholders" needed no new ledger.** `investments.js` — real,
+built, and unused since the round that built it — is already a stake
+mechanism (`invest`/`stakeOf`/`totalInvestedIn`/`runDividends`). An
+owning family's controlling stake and an outside investor's minority
+one are the identical real call at different fractions of what the
+investor actually has (`OWNER_STAKE_FRACTION` 0.5, `FAMILY_MEMBER_
+STAKE_FRACTION` 0.2, `OUTSIDE_STOCKHOLDER_STAKE_FRACTION` 0.1, flagged
+interpretive the same way every other invented fraction in this
+engine is) — never a number materialised from nothing.
+`investAvailableSavings` invests a FRACTION of what
+`individual_finances.savings` actually holds; an investor with none
+yet (common for a freshly generated resident) is honestly skipped,
+never backfilled with a plausible figure. `ownershipOf` is the live,
+computed read — standing rule 3's own "computed, never stored" — that
+reports the real family-vs-outside split from `investments.stakeOf`
+directly.
+
+**"Security staff" needed one real occupation this taxonomy did not
+have, checked rather than assumed.** `guard` (SOC 33-3012) is
+correctional-officer-specific (`employers: ['government']`);
+`surveillance` (SOC 33-9031) is gambling-floor-specific. Neither is
+the real job a warehouse or plant actually employs. `occupations.
+securityGuard` (SOC 33-9032 "Security Guards") closes it, and
+`landmarks.js`'s own `distribution`/`plant` crews now ask for it —
+hired the ordinary way, through the existing `config.institutionStaffing`
+crew-hiring pass, with no new hiring mechanism built here. Measured
+live on a generated world: 4 real `securityGuard` hires at a
+population large enough for the pass to reach them.
+
+**Opt-in (`config.eliteCorporations`, default `false`), same posture
+every other generation-time pack in this file already holds.** Off,
+`distribution-center`/`industrial-plant` fall straight through to the
+exact unchanged generic `type: 'business'` path every existing test
+already asserts against — confirmed directly: 0 corporation-type
+organizations either way with the flag off, 16 real businesses exactly
+as before.
+
+**`generateOrganization` is injected, never `require('./engine.js')`
+directly** — the identical reason `orgArchetypes.found`'s own header
+gives for the same choice: this file does not have to close a cycle
+with the module that already requires it (`engine.js` requires
+`investments.js`/`companions.js` directly; `eliteCorporations.js`
+requires neither `engine.js` nor anything that requires it back).
+
+12 new tests (`test/eliteCorporations.test.js`), plus 1 extending
+`test/occupations.test.js` and 1 extending `test/landmarks.test.js`.
+No new API route and no player verb — this closes a structural fact
+about who owns a mega-employer, not a new measurable statistic or a
+citizen-mode action, the same scope discipline the two-hundred-and-
+fifty-first and two-hundred-and-fifty-second standing rules already
+hold.
+
+**Caught by the full suite before commit, exactly the guard it is
+there for**: `labourPacks.js`'s own cross-check test (`every engine
+occupation appears in the SOC map exactly once`) failed the moment
+`securityGuard` existed, because `labourPacks.SOC_GROUP_BY_OCCUPATION`
+had not been told about it. The real consequence, not merely a test
+failure: a world built with a real high-wage labour pack would still
+pay every `securityGuard` hire off the old pre-pack flat wage band,
+silently, because `medianWageFor` returns `null` for an occupation
+with no mapped SOC group and the hiring pass falls back exactly as it
+would for a world with no pack at all. Fixed in both this file's own
+map and its required-byte-identical twin, `world-layer/imports/
+blsImport.js` — `securityGuard: '33'`, the same major group `guard`/
+`surveillance`/`officer`/`enforcer` already sit in.

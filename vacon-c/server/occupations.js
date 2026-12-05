@@ -697,6 +697,27 @@ const OCCUPATIONS = {
     tier: 3, skill: 'Communication', source: 'BLS SOC 21 (Community and Social Service) -- 21-1092 Probation Officers and Correctional Treatment Specialists',
     employers: ['government'],
   },
+
+  // ---- task #193, "generate real elite mega-corporations... and
+  // security staff" -- checked directly rather than reused: `guard`
+  // above is SOC 33-3012, correctional officers specifically
+  // (`employers: ['government']`), and `surveillance` is SOC 33-9031,
+  // gambling-floor-specific. Neither is the real occupation a
+  // warehouse, plant or ordinary corporate office actually employs.
+  securityGuard: {
+    // Real SOC 33-9032 "Security Guards" -- major group 33
+    // (Protective Service), the same group `guard`/`officer`/
+    // `enforcer`/`warden`/`firefighter`/`surveillance` already sit
+    // in. Tiered WITH `guard`/`surveillance`: BLS's own entry
+    // requirement for this code is typically a high-school diploma
+    // plus short on-the-job training, the identical grain. Real
+    // private security work spans retail, corporate and industrial
+    // sites alike, so `business`/`corporation` are both real
+    // employers here, plus `government` for the real government-
+    // building sites that are not staffed by sworn officers.
+    tier: 2, skill: 'Combat', source: 'BLS SOC 33 (Protective Service) -- 33-9032 Security Guards',
+    employers: ['business', 'corporation', 'government'],
+  },
 };
 
 const OCCUPATION_NAMES = Object.keys(OCCUPATIONS);

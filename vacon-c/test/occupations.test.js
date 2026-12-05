@@ -117,6 +117,17 @@ test('politician is available to government but is not government\'s DEFINING_PO
   assert.equal(occupations.postFor('government'), 'diplomat');
 });
 
+// Task #193 — a real, generic private-security occupation, distinct
+// from `guard` (correctional-officer-specific) and `surveillance`
+// (gambling-floor-specific).
+test('securityGuard is a real occupation, tiered with guard/surveillance, employable by business/corporation/government', () => {
+  const securityGuard = occupations.OCCUPATIONS.securityGuard;
+  assert.ok(securityGuard, 'securityGuard is missing from OCCUPATIONS');
+  assert.equal(securityGuard.tier, occupations.OCCUPATIONS.guard.tier);
+  assert.equal(securityGuard.tier, occupations.OCCUPATIONS.surveillance.tier);
+  assert.deepEqual([...securityGuard.employers].sort(), ['business', 'corporation', 'government']);
+});
+
 // ---------------------------------------------------------------------
 // Unknown attainment is not zero attainment
 // ---------------------------------------------------------------------

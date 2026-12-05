@@ -568,6 +568,17 @@ test('job-corps-center is real, government-run, and staffed by real teachers', (
   ]);
 });
 
+// ---------------------------------------------------------------------
+// Task #193 — real site security joins the mega-employer crews
+// ---------------------------------------------------------------------
+
+test('distribution-center and industrial-plant crews each include real securityGuard posts', () => {
+  const distribution = landmarks.crewFor('distribution-center');
+  const plant = landmarks.crewFor('industrial-plant');
+  assert.ok(distribution.some((post) => post.occupation === 'securityGuard'));
+  assert.ok(plant.some((post) => post.occupation === 'securityGuard'));
+});
+
 test('neither foster-care-home nor job-corps-center is a repeatable, guaranteed-per-city category', () => {
   // Real but rare -- a SINGLETON category, drawn like any other hero
   // landmark, never a guaranteed one-per-city the way `school`/

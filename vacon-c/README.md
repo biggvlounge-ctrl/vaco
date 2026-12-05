@@ -4156,3 +4156,30 @@ cross-world placement, and moves them with `migration.relocate`
 re-emerging inside an ordinary community organization. 10 new tests
 (`test/politicalElites.test.js`). See CLAUDE.md's two-hundred-and-
 fifty-second standing rule.
+
+### Real elite mega-corporations -- owning families, stockholders, security staff (closes task #193)
+`organizations.type` has had a real, distinct `corporation` value
+since the schema's own comment was written, and nothing anywhere in
+`server/` had ever generated one --- every mega-employer landmark
+(`distribution-center`/`industrial-plant`) was `type: 'business'`
+instead, with no real founding leader, a gap `worldgen.js`'s own
+comment on that branch had already named and declared future work.
+`server/eliteCorporations.js` closes it: a real `type: 'corporation'`
+organization, owned by a real resident (`founder_id`/`leader_id`),
+whose own real family and any handed-in outside residents each invest
+a real fraction of their own real savings through `investments.js` ---
+the real, already-built stake mechanism, unused until now --- never a
+second, invented ledger. `ownershipOf` reports the live family-vs-
+outside stake split, computed, never stored.
+
+"Security staff" needed one real occupation this taxonomy did not
+have: `securityGuard` (BLS SOC 33-9032 "Security Guards"), distinct
+from `guard` (correctional-officer-specific) and `surveillance`
+(gambling-floor-specific), added to `landmarks.js`'s own
+`distribution`/`plant` crews and hired the ordinary way through the
+existing institution-staffing pass. Opt-in (`config.eliteCorporations`,
+default `false`): off, every mega-employer landmark falls straight
+through to the exact unchanged generic `type: 'business'` path. 12 new
+tests (`test/eliteCorporations.test.js`), plus 2 extending
+`test/occupations.test.js`/`test/landmarks.test.js`. See CLAUDE.md's
+two-hundred-and-fifty-third standing rule.

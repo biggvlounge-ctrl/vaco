@@ -897,24 +897,30 @@ const CREWS = {
   //: real fleet a mega-employer the size of a UPS/FedEx/Amazon-style
   //: facility runs, `dispatcher` coordinating loads, `logistician`
   //: (already real, SOC major group 11, tier 5) for the real
-  //: supply-chain specialist a facility this size employs, and
-  //: `manager` running the building.
+  //: supply-chain specialist a facility this size employs, `manager`
+  //: running the building, and `securityGuard` (task #193 -- a real
+  //: facility this size runs real site security, same BLS SOC 33-9032
+  //: grain `plant`'s own crew below adds too).
   distribution: [
     { occupation: 'dockworker', count: 20 },
     { occupation: 'trucker', count: 12 },
     { occupation: 'dispatcher', count: 3 },
     { occupation: 'logistician', count: 2 },
     { occupation: 'manager', count: 2 },
+    { occupation: 'securityGuard', count: 3 },
   ],
   //: A manufacturing plant's real occupational shape: `assembler`
   //: (the production-floor bulk, SOC 51-2092) with `mechanic` (real
   //: equipment upkeep) and `engineer` (real process/industrial
-  //: engineering a plant this size employs), `manager` running it.
+  //: engineering a plant this size employs), `manager` running it,
+  //: and `securityGuard` (task #193) for the real site security a
+  //: plant this size runs.
   plant: [
     { occupation: 'assembler', count: 25 },
     { occupation: 'mechanic', count: 4 },
     { occupation: 'engineer', count: 3 },
     { occupation: 'manager', count: 2 },
+    { occupation: 'securityGuard', count: 2 },
   ],
   //: A military installation's real occupational shape: `officer`
   //: (real SOC 55-xxxx/33, the actual garrisoned presence) as the

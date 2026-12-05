@@ -83,6 +83,7 @@ const property = require('./property.js');
 const technology = require('./technology.js');
 const politics = require('./politics.js');
 const orgArchetypes = require('./orgArchetypes.js');
+const eliteCorporations = require('./eliteCorporations.js');
 const influence = require('./influence.js');
 const culture = require('./culture.js');
 const missions = require('./missions.js');
@@ -442,6 +443,7 @@ const DEFAULTS = {
   // already asserts against — no department ever founded, same as
   // today.
   civicDepartments: false,
+  eliteCorporations: false,
 };
 
 // The ten infrastructure types a city gets, with capacity expressed
@@ -2896,6 +2898,45 @@ function generateWorld(options = {}) {
           summary.employed += 1;
         }
         return;
+      }
+
+      // **Task #193, opt-in (`config.eliteCorporations`).** The two
+      // real mega-employer categories (task #74/#75) get a real
+      // `type: 'corporation'` operator — owned by a real resident and
+      // that resident's own real family, with a real outside minority
+      // stockholder where this city has a second real resident with
+      // real savings to spare — rather than the generic, leaderless
+      // `type: 'business'` operator every other commercial landmark
+      // still gets below. Off, or no real resident here has any real
+      // savings at all to found it with, falls straight through to
+      // that unchanged generic branch.
+      if (config.eliteCorporations
+        && eliteCorporations.MEGA_EMPLOYER_CATEGORIES.includes(category)
+        && landmarkProperty.city_id != null) {
+        const cityCommunitiesForCorp = (w.communities || []).filter(
+          (cm) => cm.city_id === landmarkProperty.city_id,
+        );
+        const cityResidentsForCorp = (w.npcs || []).filter(
+          (n) => cityCommunitiesForCorp.some((cm) => cm.id === n.communityId),
+        );
+        const withSavings = cityResidentsForCorp.filter(
+          (n) => Number(economy.getLatestFinances(w, n.id)?.savings ?? 0) > 0,
+        );
+        const owner = withSavings[0] ?? null;
+        if (owner) {
+          const outsider = withSavings.find((n) => n.id !== owner.id) ?? null;
+          const result = eliteCorporations.foundEliteCorporation(w, {
+            name: `${landmarkProperty.name} Holdings`,
+            ownerEntityId: owner.id,
+            outsideStockholderIds: outsider ? [outsider.id] : [],
+            generateOrganization: engine.generateOrganization,
+            tick,
+          });
+          landmarkProperty.operating_organization_id = result.organization.id;
+          summary.organizations += 1;
+          summary.eliteCorporations = (summary.eliteCorporations ?? 0) + 1;
+          return;
+        }
       }
 
       // Everything else with a real staff slot (skyscraper, airport,
