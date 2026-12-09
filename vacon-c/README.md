@@ -4212,3 +4212,34 @@ new/extended tests (`test/eliteCorporations.test.js`,
 green and none touched by this round's code, confirming rather than
 merely asserting the "zero new mechanism" claim. No new API route.
 See CLAUDE.md's two-hundred-and-fifty-fourth standing rule.
+
+### Seedless/patented-seed agribusiness control + fishing restriction/taxation (closes task #190)
+Two real, separately-sourced restrictions, kept as two real holders
+rather than one invented abstraction. Seed patents are the real,
+cited shape *Bowman v. Monsanto Co.* (569 U.S. 278, 2013) already
+established: continued planting of a patented crop requires either
+real employment at the patent-holding corporation, or a real, paid
+licence. Fishing restriction/taxation is the real, documented shape
+every U.S. state's own licensing scheme already takes, scoped to the
+restricting government's own real jurisdiction.
+
+`server/agribusiness.js`'s `canHarvestCrop`/`canHarvestFish` compose
+`produce.js#canHarvest` directly rather than duplicating its real
+occupation/tier/skill gates, and both return its own unchanged result
+whenever nothing has ever patented that crop or restricted that
+government's fishing --- which is every world generated before this
+file existed. No new opt-in flag was needed: the gate is a no-op by
+absence of data. Both royalty/fee payments reuse the identical
+claim-before-pay, shortfall-becomes-debt ledger shape
+`fiscalPolicy.issueTicket` already established for an unpaid civil
+fine. `engine.js#canHarvest`/`.harvest` route the real crop/fish names
+through this file instead of `produce.js` directly, so the existing,
+already-player-facing `harvest` verb (task #133) becomes patent/
+restriction-aware with zero changes to its own interface --- confirmed
+a no-op for every pre-existing world by running the full suite
+unchanged before adding a line. Four new leader-gated player verbs
+(`patent-seed`, `purchase-seed-license`, `restrict-fishing`,
+`purchase-fishing-license`) reuse the identical authority gates this
+engine already holds for an organization-led act. 25 new tests
+(`test/agribusiness.test.js`). See CLAUDE.md's two-hundred-and-
+fifty-fifth standing rule.

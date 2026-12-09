@@ -117,6 +117,7 @@ const meetings = require('./meetings.js');
 const landmarks = require('./landmarks.js');
 const salvage = require('./salvage.js');
 const produce = require('./produce.js');
+const agribusiness = require('./agribusiness.js');
 const discovery = require('./discovery.js');
 const weapons = require('./weapons.js');
 const companions = require('./companions.js');
@@ -1754,6 +1755,10 @@ const ACTION_VERBS = {
   canMakeThing: (...args) => canMakeThing(...args),
   harvest: (...args) => harvest(...args),
   canHarvest: (...args) => canHarvest(...args),
+  patentSeed: (...args) => patentSeed(...args),
+  purchaseSeedLicense: (...args) => purchaseSeedLicense(...args),
+  restrictFishing: (...args) => restrictFishing(...args),
+  purchaseFishingLicense: (...args) => purchaseFishingLicense(...args),
   searchLocation: (...args) => searchLocation(...args),
   studySource: (...args) => studySource(...args),
   quoteTrade: (...args) => quoteTrade(...args),
@@ -2156,12 +2161,61 @@ function canMakeThing(entityId, options = {}) {
 // drug/extortion missions it deferred: a mission that pointed at a
 // generator nothing routes to. Same bound-wrapper shape as
 // makeThing/canMakeThing immediately above.
+//
+// Task #190 routes the real crop/fish names through
+// `agribusiness.js`'s own gate instead of `produce.js` directly —
+// `canHarvestCrop`/`canHarvestFish` both call `produce.canHarvest`
+// first and return its own unchanged result whenever no patent or
+// fishing restriction exists, so this is a no-op for every existing
+// world and test unless something has actually called
+// `patentSeed`/`restrictFishing`. Every other primary-produce name
+// (raw_meat, raw_fiber, salt, clean_water) is untouched, still
+// `produce.canHarvest` directly.
 function harvest(entityId, options = {}) {
+  const check = canHarvest(entityId, options);
+  if (!check.ok) throw new Error(`cannot harvest ${options.name}: ${check.reason}`);
   return produce.harvest(WorldState, entityId, options.name, { tick: WorldState.tick });
 }
 
 function canHarvest(entityId, options = {}) {
+  if (options.name === 'raw_fish') return agribusiness.canHarvestFish(WorldState, entityId);
+  if (produce.PRIMARY_PRODUCE[options.name]?.category === 'crops') {
+    return agribusiness.canHarvestCrop(WorldState, entityId, options.name);
+  }
   return produce.canHarvest(WorldState, entityId, options.name);
+}
+
+// Task #190: a real seed patent, leader-only — the identical
+// `organization.leader_id === actorId` authority gate `demandTribute`
+// already holds for a different organization-led act, checked here
+// rather than inside `agribusiness.js` itself (that module takes a
+// pre-validated `corporationId`, the same division of labour
+// `realGovernmentLedBy` already draws for every government act below).
+function patentSeed(actorId, options = {}) {
+  const organization = (WorldState.organizations || [])
+    .find((o) => o.id === Number(options.corporationId));
+  if (!organization) {
+    throw new Error(`patentSeed: no real organization ${options.corporationId}.`);
+  }
+  if (organization.leader_id == null || organization.leader_id !== actorId) {
+    throw new Error(`patentSeed: entity ${actorId} does not lead organization ${organization.id}.`);
+  }
+  return agribusiness.patentSeed(WorldState, { ...options, corporationId: organization.id });
+}
+
+function purchaseSeedLicense(actorId, options = {}) {
+  return agribusiness.purchaseSeedLicense(WorldState, { ...options, entityId: actorId });
+}
+
+// Task #190: a real fishing restriction, leader-only — the identical
+// `realGovernmentLedBy` gate `collectTax`/`enactLocalLaw` already use.
+function restrictFishing(actorId, options = {}) {
+  const government = realGovernmentLedBy(actorId, options.governmentOrganizationId);
+  return agribusiness.restrictFishing(WorldState, { governmentOrganizationId: government.organization_id });
+}
+
+function purchaseFishingLicense(actorId, options = {}) {
+  return agribusiness.purchaseFishingLicense(WorldState, { ...options, entityId: actorId });
 }
 
 // A real location always has a real propertyId, so — unlike

@@ -15498,3 +15498,86 @@ the "zero new mechanism" claim rather than merely asserting it. No new
 API route; `offerRetakeMission` has no dedicated REST endpoint, same
 scope discipline the two-hundred-and-fifty-third standing rule already
 holds for a mission wrapper with nothing new to expose.
+
+**A two-hundred-and-fifty-fifth, closing task #190 — "seedless/
+patented-seed agribusiness control restricting real farming + fishing
+restriction/taxation" — two real, separately-sourced restrictions,
+kept as two real holders rather than one invented abstraction.**
+
+**Seed patents are a real, cited mechanism, not a game-design
+invention.** *Bowman v. Monsanto Co.* (569 U.S. 278, 2013) reached the
+U.S. Supreme Court over exactly this: a patented, genetically-modified
+soybean's own licence terms forbid a farmer from saving and replanting
+its seed, so continued planting requires buying fresh, licensed seed
+every season rather than the ordinary practice of saving part of a
+harvest to plant the next one. `server/agribusiness.js`'s
+`patentSeed`/`canHarvestCrop`/`purchaseSeedLicense` model the SHAPE
+that real case established — continued access to a crop requires
+either real employment at the patent-holding corporation, or a real,
+paid licence — never the literal genetics.
+
+**Fishing restriction/taxation is the real, documented shape every
+U.S. state's own licensing scheme already takes**, and the federal
+Dingell-Johnson Act has tied licence-fee revenue to state wildlife-
+management funding since 1950 — a government restricting who may fish
+within its own real jurisdiction and taxing that access is the
+ordinary real-world mechanism, not an invented post-collapse novelty.
+`restrictFishing`/`fishingRestrictionFor`/`canHarvestFish`/
+`purchaseFishingLicense` are the identical composition one level over
+(government, not corporation), scoped to the restricting government's
+own real jurisdiction via `politics.scopePopulationOf` rather than a
+world-wide assumption.
+
+**Both gates compose `produce.js#canHarvest` directly, never
+duplicate its real occupation/tier/skill checks** — `canHarvestCrop`/
+`canHarvestFish` both call it first and return its own unchanged
+result whenever nothing has ever patented that crop or restricted
+that government's fishing, which is every world generated before this
+file existed and every world that never calls `patentSeed`/
+`restrictFishing`. **No new opt-in flag was needed, unlike
+`eliteCorporations.js`'s own `config.eliteCorporations`** — the gate
+is a no-op by absence of data, not by a flag somebody has to remember
+to leave off.
+
+**Both royalty/fee payments reuse the identical claim-before-pay,
+shortfall-becomes-debt ledger shape `fiscalPolicy.issueTicket` already
+established for an unpaid civil fine** — paid to the real holder's own
+`assets`/`income` (a corporation for a seed licence, a government's
+own treasury for a fishing licence, "taxation" being exactly that
+payment), never a third invented scheme for the identical real
+question of "what happens when a real fee cannot be fully paid."
+
+**`engine.js#canHarvest`/`.harvest` route `raw_fish` and every real
+`category: 'crops'` name through `agribusiness.js` instead of
+`produce.js` directly** — the one change that makes the already-real,
+already-player-facing `harvest` dispatcher verb (task #133) patent/
+restriction-aware with zero changes to its own `requires`/`modes`,
+confirmed a no-op for every pre-existing world and test by running the
+full suite unchanged before adding a line (3558 tests green both
+times). Every other primary-produce name (raw_meat, raw_fiber, salt,
+clean_water) is untouched, still routed to `produce.canHarvest`
+directly.
+
+**Four new leader-gated player verbs** (`patent-seed`, `purchase-
+seed-license`, `restrict-fishing`, `purchase-fishing-license`) reuse
+the identical authority gates this engine already holds for an
+organization-led act — `organization.leader_id === actorId`
+(`demandTribute`'s own shape, for patenting a seed) and
+`realGovernmentLedBy` (`collectTax`'s own shape, for restricting
+fishing) — never a third authority-checking mechanism for the
+identical real question of "does this actor actually hold the seat
+they are acting through."
+
+25 new tests (`test/agribusiness.test.js`), none of which needed a new
+opt-in world flag to exercise, since the gate activates the moment a
+test calls `patentSeed`/`restrictFishing` and stays inert otherwise.
+A real test-design lesson from building these: a shared `engine.
+WorldState` fixture (the same posture `conscription.test.js`/
+`fiscalPolicy.test.js` already use) means a CIVILIZATION-scoped
+government's own restriction, once enacted in one test, covers every
+resident any LATER test creates too — the real jurisdiction semantics
+working exactly as intended, and exactly why this file's own fishing
+tests use a city-scoped government with its own real community per
+test rather than a shared civilization-wide one, the identical
+jurisdiction-boundary discipline `conscription.test.js`'s own
+"outsider" test already established.

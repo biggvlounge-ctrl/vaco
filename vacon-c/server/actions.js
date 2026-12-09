@@ -471,6 +471,34 @@ const ACTIONS = {
     ),
   },
 
+  // Task #190. A corporation act, leader-only -- "patented-seed
+  // agribusiness control restricting real farming." See
+  // agribusiness.js's own header for why this reuses `harvest`'s own
+  // real occupation/tier/skill gates rather than duplicating them.
+  'patent-seed': {
+    summary: 'Patent a real crop\'s seed for your own corporation -- requires leading it.',
+    modes: ['leader'],
+    requires: ['corporationId', 'cropName'],
+    verbs: ['patentSeed'],
+    run: (verbs, actorId, body) => verbs.patentSeed(actorId, {
+      corporationId: Number(body.corporationId),
+      cropName: body.cropName,
+    }),
+  },
+
+  // Task #190. Pays the real seed-patent royalty out of your own real
+  // savings (shortfall becomes real debt, never refused outright) --
+  // the real alternative to employment at the patent holder.
+  'purchase-seed-license': {
+    summary: 'Pay a real royalty for a real, patented crop\'s seed, out of your own real savings.',
+    modes: ['citizen', 'leader'],
+    requires: ['cropName'],
+    verbs: ['purchaseSeedLicense'],
+    run: (verbs, actorId, body) => verbs.purchaseSeedLicense(actorId, {
+      cropName: body.cropName,
+    }),
+  },
+
   // **§24, the player-facing half.** `knowledge.study()` has moved real
   // traits — the field's skill, Literacy, Self-Taught Aptitude — since
   // the file that built it, and nothing ever let a player trigger it.
@@ -699,6 +727,33 @@ const ACTIONS = {
       employerOrganizationId: Number(body.employerOrganizationId),
       wage: body.wage != null ? Number(body.wage) : 0,
       position: body.position ?? null,
+    }),
+  },
+
+  // Task #190. A government act, leader-only -- "fishing restriction/
+  // taxation," the real, documented shape every U.S. state's own
+  // fishing-licence requirement already takes. See agribusiness.js's
+  // own header.
+  'restrict-fishing': {
+    summary: 'Require a real fishing licence within your own government\'s real jurisdiction.',
+    modes: ['leader'],
+    requires: ['governmentOrganizationId'],
+    verbs: ['restrictFishing'],
+    run: (verbs, actorId, body) => verbs.restrictFishing(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
+    }),
+  },
+
+  // Task #190. Pays the real fishing-licence fee out of your own real
+  // savings (shortfall becomes real debt) to the restricting
+  // government's own real treasury -- the taxation half.
+  'purchase-fishing-license': {
+    summary: 'Pay a real fishing-licence fee to a government\'s own real treasury, out of your own real savings.',
+    modes: ['citizen', 'leader'],
+    requires: ['governmentOrganizationId'],
+    verbs: ['purchaseFishingLicense'],
+    run: (verbs, actorId, body) => verbs.purchaseFishingLicense(actorId, {
+      governmentOrganizationId: Number(body.governmentOrganizationId),
     }),
   },
 
