@@ -16216,3 +16216,94 @@ own dedup and outsider-exclusion), 3 in `test/statistics.test.js`
 reads as unknown rather than zero, a real bystander with no elite
 organization never counts), and the existing `test/ethnicity.test.js`
 firewall confirmed unchanged with zero new readers.
+
+**A two-hundred-and-sixty-seventh: task #209, "non-combat mission
+resolution paths (stealth/diplomacy/intel/business leverage)" — and
+the real gap was that EVERY mission, of every kind, resolves by
+self-declaration alone.** Checked directly first:
+`missions.resolveMission` validates only that the caller holds the
+mission and that `outcome` names a real terminal status
+(`TERMINAL_STATUSES`) — it has no tie at all to HOW a mission was
+carried out, and `leadership.directMission`'s own real compliance draw
+only gates whether a directed mission is *accepted*, never whether it
+is later marked complete. Business leverage is explicitly deferred to
+task #212 — a sibling backlog task already names it as its own scope,
+the same way task #203 deferred `solar` to task #221 — so this closes
+the other three named approaches.
+
+New `server/missionResolution.js` composes one pre-existing real
+mechanism per approach, then calls `missions.resolveMission` with
+EXACTLY that mechanism's own real success/failure signal, never a
+self-declared one. **Stealth and intel are the mission holder's OWN
+covert attempt, not a sponsor directing a subordinate** —
+`espionage.sendSpy` answers a different real question (a leader or
+family head directing one of their own real subordinates, and it
+explicitly refuses a sponsor sending themselves: "that is just going
+to look"), so this reuses `espionage.espionageAptitudeOf`/
+`detectionChanceFor` directly on the actor, rather than going through
+`sendSpy`'s sponsor/subordinate validation or inventing a second
+detection formula. Stealth defaults to the `deep_infiltration` stance;
+intel defaults to the lighter `close_watch` stance and adds the
+identical real community report (`authority.writOf(...).regime`,
+`dominance.dominantOrganizationOf`) `sendSpy` itself already
+assembles, reused rather than recomputed. **Diplomacy is built on the
+one real `PURPOSES` entry with a genuine failure branch** —
+`meetings.js`'s own header is explicit that `'negotiate'` is the only
+purpose whose outcome depends on what the parties already think of
+each other (`trustDelta` scales it by `keys.feelingToward`); every
+other purpose, `'form alliance'` among them, always succeeds, which
+would make "diplomacy resolution" trivially always successful if built
+on it instead. A detected covert attempt or a negotiation that reads
+`feelingToward <= 0` afterward resolves the mission `'failed'`, never
+left `'accepted'` — the real one-shot cost of trying an approach and
+losing.
+
+**One real finding worth naming precisely**: `meetings.hold` writes
+every attendee a memory of the meeting itself with `emotionLevel:
+definition.trust` — a flat, always-positive constant for `'negotiate'`
+(2), regardless of which way `trustDelta` actually moved that
+specific meeting. This is not a defect in this round's own scope to
+fix (it was not asked for, and the rounded, always-positive memory
+does not wash out a real prior hostile memory of any meaningful
+magnitude — checked directly: a single `-80` prior memory plus the
+meeting's own `+2` still averages negative) — but it is why
+`resolveViaDiplomacy`'s own tests build the hostile-history fixture
+exactly the way `test/meetings.test.js`'s own "a negotiation between
+people who have wronged each other goes badly" test already does,
+rather than trusting the post-meeting memory alone to carry the
+signal.
+
+**The engine wrapper's issuer-influence bump is now a shared helper,
+not a fourth copy.** `engine.js#resolveMission`'s own real
+issuer/executor influence bump (raising real influence between
+whoever issued a directed mission and whoever carried it out, only on
+real completion) is exactly the same real event these three new
+approaches also complete missions through. Extracted into
+`bumpIssuerInfluence`, called by `resolveMission` and by the three new
+`resolveMissionViaStealth`/`ViaIntel`/`ViaDiplomacy` wrappers — the
+twenty-sixth standing rule's own threshold ("when the same defect
+lands in a THIRD place, stop fixing instances and change the
+contract") applied before the duplication, not after, since a fourth
+real caller needing the identical logic was already in hand while
+writing it.
+
+Three new player verbs, `'citizen'` and `'leader'` both, the same mode
+list `send-spy`/`call-meeting`/`discover-secret-activity` already
+hold: `resolve-mission-via-stealth`, `resolve-mission-via-intel`
+(both take `targetCommunityId`, the same field `send-spy` already
+takes), `resolve-mission-via-diplomacy` (takes `targetEntityId`).
+Diplomacy's real meeting events reach the real event log through
+`tick.recordEvents`, the same convention `holdMeeting`'s own wrapper
+already holds for the identical reason.
+
+12 new tests: 8 in `test/missionResolution.test.js` (the real
+aptitude/detection composition against `espionage.js`'s own exported
+formulas; the worst real aptitude at the riskiest real combination
+caught at least once across 40 tries, paying nothing when caught;
+strangers reaching a positive feeling and hostile prior history
+souring it, mirroring `test/meetings.test.js`'s own fixture; a
+diplomacy approach refusing yourself as the counterpart; all three
+approaches refusing a mission held by somebody else; the engine
+wrapper's real payment, real issuer-influence bump, and real event
+recording together), 4 more through the real dispatcher in
+`test/actions.test.js`.

@@ -103,6 +103,47 @@ const ACTIONS = {
     }),
   },
 
+  // Task #209. The mission still only ever resolves `'completed'` or
+  // `'failed'` — the real outcome `missionResolution.js`'s own covert
+  // or negotiated attempt produced, never a value the caller supplies.
+  // `targetCommunityId` is the real place the attempt happens in, the
+  // same field `send-spy` already takes.
+  'resolve-mission-via-stealth': {
+    summary: 'Finish a mission you are holding by sneaking it through covertly, at real risk of being caught.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId', 'targetCommunityId'],
+    verbs: ['resolveMissionViaStealth'],
+    run: (verbs, actorId, body) => verbs.resolveMissionViaStealth(body.missionId, actorId, {
+      targetCommunityId: Number(body.targetCommunityId),
+      range: body.range ?? 'mid',
+      note: body.note ?? null,
+    }),
+  },
+
+  'resolve-mission-via-intel': {
+    summary: 'Finish a mission you are holding by gathering real information on a community rather than confronting anyone.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId', 'targetCommunityId'],
+    verbs: ['resolveMissionViaIntel'],
+    run: (verbs, actorId, body) => verbs.resolveMissionViaIntel(body.missionId, actorId, {
+      targetCommunityId: Number(body.targetCommunityId),
+      range: body.range ?? 'mid',
+      note: body.note ?? null,
+    }),
+  },
+
+  'resolve-mission-via-diplomacy': {
+    summary: 'Finish a mission you are holding by sitting down and negotiating with the one person it actually depends on.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId', 'targetEntityId'],
+    verbs: ['resolveMissionViaDiplomacy'],
+    run: (verbs, actorId, body) => verbs.resolveMissionViaDiplomacy(body.missionId, actorId, {
+      targetEntityId: Number(body.targetEntityId),
+      topic: body.topic ?? null,
+      note: body.note ?? null,
+    }),
+  },
+
   'adopt-routine': {
     summary: 'Add a recurring event to your own schedule.',
     modes: ['citizen', 'leader'],

@@ -4484,3 +4484,32 @@ did) recruit the same person into two rival gangs at once, which
 fight for. Now excludes any real member of any OTHER real gang,
 leaving every other real multi-membership case (a job alongside a
 gang) untouched. 3 new tests in `test/recruitment.test.js`.
+
+### Non-combat mission resolution paths -- stealth, diplomacy, intel (closes task #209)
+Every mission resolved by self-declaration alone: `missions
+.resolveMission` checked only that the caller held the mission and
+named a real terminal status, with no tie at all to HOW it was
+actually carried out. New `server/missionResolution.js` closes that
+for three real approaches, each composing one pre-existing real
+mechanism into a real success/failure signal rather than inventing a
+second one: **stealth** and **intel** reuse
+`espionage.espionageAptitudeOf`/`detectionChanceFor` directly on the
+mission holder themselves (not through `espionage.sendSpy`, which
+models a different question -- a leader directing a subordinate, and
+explicitly refuses a sponsor sending themselves); **diplomacy** reuses
+`meetings.hold` with `purpose: 'negotiate'`, the one real `PURPOSES`
+entry with a genuine failure branch, resolving on whether
+`keys.feelingToward` reads positive afterward. A detected covert
+attempt or a negotiation gone cold resolves the mission `'failed'`,
+never left `'accepted'`. Three new player verbs:
+`resolve-mission-via-stealth`, `resolve-mission-via-intel`,
+`resolve-mission-via-diplomacy`. Business leverage (debts, contracts,
+blackmail) is explicitly deferred to task #212, the same way task
+#203 deferred solar to task #221. `engine.js`'s own issuer-influence
+bump, previously inline in its `resolveMission` wrapper alone, is now
+a shared `bumpIssuerInfluence` helper used by all four resolution
+paths -- the twenty-sixth standing rule's own contract-change
+threshold, reached the moment a second real caller needed it. 8 new
+tests in `test/missionResolution.test.js`, 4 more through the real
+dispatcher in `test/actions.test.js`. See CLAUDE.md's two-hundred-and-
+sixty-seventh standing rule.

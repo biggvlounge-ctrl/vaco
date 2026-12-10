@@ -83,7 +83,7 @@ test('every verb an action names is one the engine actually supplies', () => {
       'beginJourney', 'breakCamp', 'breakDownItem', 'broadcastMessage', 'buildBarricade', 'buildHome', 'callBluff', 'canHarvest', 'canMakeThing', 'captureEntity', 'consultBeforeHeist', 'convertCrack', 'dealDrugs', 'demandTribute', 'designateStashHouse', 'directMission', 'directSabotage', 'disableCamera', 'disposeOfCapture', 'drawPlay', 'enactGunBan', 'enactLocalLaw', 'enforceGunBan', 'establishCamp', 'exploitCamera', 'findOrCreateContact', 'foundBusiness', 'guessFugitiveLocation', 'guessFugitiveLocationWithParty', 'guessMissingRelationLocation', 'guessMissingRelationLocationWithParty', 'harvest', 'holdMeeting',
       'attemptInsideJob', 'collectDebt', 'collectTax', 'conscriptLabor', 'enforceCollection', 'importSubstance', 'installCamera', 'installTelephone', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'issueTicket', 'joinCamp', 'joinOrganization', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
       'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
-      'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
+      'stealVehicle', 'stripBuilding', 'resolveMission', 'resolveMissionViaDiplomacy', 'resolveMissionViaIntel', 'resolveMissionViaStealth', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
       'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
       'installWiretap', 'removeWiretap',
       'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity', 'performHookup'].sort(),
@@ -672,6 +672,68 @@ test('a failed mission through the dispatcher pays nothing', () => {
   });
   assert.equal(out.result.paid, null);
   assert.equal(engine.getNetWorth(npc.id), 100);
+});
+
+// ---------------------------------------------------------------------------
+// Task #209 — the three non-combat resolution verbs, through the real
+// dispatcher
+// ---------------------------------------------------------------------------
+
+test('resolve-mission-via-diplomacy through the dispatcher pays on a real positive outcome', () => {
+  const { npc, player } = citizen({ savings: 100 });
+  const counterpart = engine.generateNPC();
+  const mission = missionWorth(250);
+  engine.dispatchAction(player.id, { action: 'accept-mission', missionId: mission.id });
+
+  const out = engine.dispatchAction(player.id, {
+    action: 'resolve-mission-via-diplomacy', missionId: mission.id, targetEntityId: counterpart.id,
+  });
+
+  assert.equal(out.result.approach, 'diplomacy');
+  assert.ok(['completed', 'failed'].includes(out.result.mission.status));
+  if (out.result.mission.status === 'completed') {
+    assert.ok(out.result.paid);
+    assert.equal(engine.getNetWorth(npc.id), 350);
+  } else {
+    assert.equal(out.result.paid, null);
+    assert.equal(engine.getNetWorth(npc.id), 100);
+  }
+});
+
+test('resolve-mission-via-stealth and resolve-mission-via-intel are real dispatcher verbs, scoped to a real community', () => {
+  const { player } = citizen({ savings: 100 });
+  const community = engine.generateCommunity({ cityId: null, name: 'Resolution Target' });
+
+  const stealthMission = missionWorth(100);
+  engine.dispatchAction(player.id, { action: 'accept-mission', missionId: stealthMission.id });
+  const stealthOut = engine.dispatchAction(player.id, {
+    action: 'resolve-mission-via-stealth', missionId: stealthMission.id, targetCommunityId: community.id,
+  });
+  assert.equal(stealthOut.result.approach, 'stealth');
+  assert.ok(['completed', 'failed'].includes(stealthOut.result.mission.status));
+
+  const intelMission = missionWorth(100);
+  engine.dispatchAction(player.id, { action: 'accept-mission', missionId: intelMission.id });
+  const intelOut = engine.dispatchAction(player.id, {
+    action: 'resolve-mission-via-intel', missionId: intelMission.id, targetCommunityId: community.id,
+  });
+  assert.equal(intelOut.result.approach, 'intel');
+  assert.ok(['completed', 'failed'].includes(intelOut.result.mission.status));
+});
+
+test('resolve-mission-via-stealth refuses a mission held by somebody else, the same as resolve-mission', () => {
+  const mine = citizen();
+  const theirs = citizen();
+  const community = engine.generateCommunity({ cityId: null, name: 'Resolution Target Two' });
+  const mission = missionWorth(250);
+  engine.dispatchAction(mine.player.id, { action: 'accept-mission', missionId: mission.id });
+
+  assert.throws(
+    () => engine.dispatchAction(theirs.player.id, {
+      action: 'resolve-mission-via-stealth', missionId: mission.id, targetCommunityId: community.id,
+    }),
+    /is held by/,
+  );
 });
 
 test('a routine adopted through the dispatcher is a real routine', () => {

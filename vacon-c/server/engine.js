@@ -105,6 +105,7 @@ const gossip = require('./gossip.js');
 const students = require('./students.js');
 const territory = require('./territory.js');
 const missions = require('./missions.js');
+const missionResolution = require('./missionResolution.js');
 const property = require('./property.js');
 const culture = require('./culture.js');
 const flows = require('./flows.js');
@@ -1736,6 +1737,9 @@ function describeBehavior(entityId) {
 const ACTION_VERBS = {
   acceptMission: (...args) => acceptMission(...args),
   resolveMission: (...args) => resolveMission(...args),
+  resolveMissionViaStealth: (...args) => resolveMissionViaStealth(...args),
+  resolveMissionViaIntel: (...args) => resolveMissionViaIntel(...args),
+  resolveMissionViaDiplomacy: (...args) => resolveMissionViaDiplomacy(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
   drawPlay: (...args) => drawPlay(...args),
@@ -2603,17 +2607,16 @@ function attemptTakeover(entityId, options = {}) {
   return { ...result, events: recorded };
 }
 
-function resolveMission(missionId, options = {}) {
-  const result = missions.resolveMission(WorldState, missionId, {
-    ...options,
-    payReward: payMissionReward,
-  });
-  // A directed mission's own real completion raises real influence
-  // between whoever issued it and whoever carried it out — see
-  // leadership.js/influence.js. Only completion, not failure or
-  // abandonment: that was the real event asked for, and this file does
-  // not invent a matching decrease nobody asked for.
-  const { mission } = result;
+// A directed mission's own real completion raises real influence
+// between whoever issued it and whoever carried it out — see
+// leadership.js/influence.js. Only completion, not failure or
+// abandonment: that was the real event asked for, and this file does
+// not invent a matching decrease nobody asked for. Shared by every
+// real path that can resolve a mission (plain self-declaration here,
+// plus the three task #209 approaches below) rather than copied into
+// each — the twenty-sixth standing rule's own contract-change
+// threshold, reached the moment a second real caller needed it.
+function bumpIssuerInfluence(mission) {
   if (
     mission.status === 'completed'
     && mission.issued_by_entity_id != null
@@ -2622,7 +2625,54 @@ function resolveMission(missionId, options = {}) {
   ) {
     influence.raiseInfluence(WorldState, mission.issued_by_entity_id, mission.assigned_entity_id);
   }
+}
+
+function resolveMission(missionId, options = {}) {
+  const result = missions.resolveMission(WorldState, missionId, {
+    ...options,
+    payReward: payMissionReward,
+  });
+  bumpIssuerInfluence(result.mission);
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// Task #209 — non-combat mission resolution paths
+// ---------------------------------------------------------------------------
+// `missionResolution.js` carries the real mechanism each of these
+// composes (stealth/intel: `espionage`'s own aptitude/detection
+// formulas, applied to the mission holder themselves; diplomacy:
+// `meetings.hold` with the one real contested purpose). This file's
+// only job, same as `resolveMission` above, is injecting the real
+// `payReward` seam and the real issuer/executor influence bump — the
+// identical division of labour every other wrapper in this section
+// already holds between a module that takes `worldState` explicitly
+// and the engine that binds it to the live world.
+function resolveMissionViaStealth(missionId, entityId, options = {}) {
+  const result = missionResolution.resolveViaStealth(WorldState, missionId, entityId, {
+    ...options,
+    payReward: payMissionReward,
+  });
+  bumpIssuerInfluence(result.mission);
+  return result;
+}
+
+function resolveMissionViaIntel(missionId, entityId, options = {}) {
+  const result = missionResolution.resolveViaIntel(WorldState, missionId, entityId, {
+    ...options,
+    payReward: payMissionReward,
+  });
+  bumpIssuerInfluence(result.mission);
+  return result;
+}
+
+function resolveMissionViaDiplomacy(missionId, entityId, options = {}) {
+  const result = missionResolution.resolveViaDiplomacy(WorldState, missionId, entityId, {
+    ...options,
+    payReward: payMissionReward,
+  });
+  bumpIssuerInfluence(result.mission);
+  return { ...result, events: tick.recordEvents(WorldState, result.meeting.events) };
 }
 
 // ---------------------------------------------------------------------------
@@ -2940,6 +2990,9 @@ module.exports = {
   attemptTakeover,
   acceptMission,
   resolveMission,
+  resolveMissionViaStealth,
+  resolveMissionViaIntel,
+  resolveMissionViaDiplomacy,
   PROPERTY_TYPES: property.PROPERTY_TYPES,
   PROPERTY_LIFECYCLE: property.LIFECYCLE,
   OWNER_TYPES: property.OWNER_TYPES,
