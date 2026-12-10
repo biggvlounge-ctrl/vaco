@@ -650,6 +650,62 @@ test('a world with no weather yet reports climate statistics as unknown, not zer
   assert.equal(profile.statistics.dominant_climate_share.known, false);
 });
 
+// -------------------------------------------------------------------------
+// Task #207 — "every nationality/religion/ethnicity represented among the
+// real elite class." World-scoped, same shape as climate_diversity: the
+// real population is eliteOperations.eliteMembersOf, never a second reader
+// of ethnicity/religion (demographics.js stays the only one).
+// -------------------------------------------------------------------------
+
+test('elite_ethnic_diversity and elite_dominant_ethnicity_share read a real, mixed elite population', () => {
+  const w = world();
+  const community = territory.generateCommunity(w, {});
+  person(w, { communityId: community.id });
+
+  const leaderA = person(w, { communityId: community.id });
+  leaderA.ethnicity = 'GroupA';
+  const memberA = person(w, { communityId: community.id });
+  memberA.ethnicity = 'GroupA';
+  const leaderB = person(w, { communityId: community.id });
+  leaderB.ethnicity = 'GroupB';
+
+  const gov = { id: 9001, name: 'Test Assembly', type: 'government', leader_id: leaderA.id };
+  const corp = { id: 9002, name: 'Test Holdings', type: 'corporation', leader_id: leaderB.id };
+  w.organizations.push(gov, corp);
+  w.entityOrganizationMemberships.push({ entity_id: memberA.id, organization_id: gov.id, role_in_org: null });
+
+  const profile = statistics.profileFor(w, community.id);
+  assert.equal(profile.statistics.elite_ethnic_diversity.known, true);
+  assert.ok(profile.statistics.elite_ethnic_diversity.value > 0,
+    'a real elite population spanning two groups measured as zero diversity');
+  assert.equal(profile.statistics.elite_dominant_ethnicity_share.value, 0.6667,
+    'two of the three real elite members (leader + member) share GroupA');
+});
+
+test('elite_religious_diversity and elite_dominant_religion_share are unknown with no real elite population yet', () => {
+  const w = world();
+  const community = territory.generateCommunity(w, {});
+  person(w, { communityId: community.id });
+  // No government, no corporation -- eliteMembersOf is real but empty.
+  const profile = statistics.profileFor(w, community.id);
+  assert.equal(profile.statistics.elite_religious_diversity.known, false);
+  assert.equal(profile.statistics.elite_dominant_religion_share.known, false);
+});
+
+test('a resident with no real elite organization is never counted into the elite composition', () => {
+  const w = world();
+  const community = territory.generateCommunity(w, {});
+  const bystander = person(w, { communityId: community.id });
+  bystander.ethnicity = 'Bystander';
+  const leader = person(w, { communityId: community.id });
+  leader.ethnicity = 'Leader';
+  w.organizations.push({ id: 9101, name: 'Test Assembly', type: 'government', leader_id: leader.id });
+
+  const profile = statistics.profileFor(w, community.id);
+  assert.equal(profile.statistics.elite_dominant_ethnicity_share.value, 1,
+    'the one real elite member is the whole of the elite composition -- the bystander must not count');
+});
+
 // -- the whole world at once --------------------------------------------
 
 test('profileAll covers every community and does the world work once', () => {

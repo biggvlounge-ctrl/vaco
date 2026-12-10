@@ -70,6 +70,37 @@ test('isEliteMember: true for the real leader and a real member, false for an ou
   assert.equal(eliteOperations.isEliteMember(w, outsider.id), false);
 });
 
+// ---------------------------------------------------------------------------
+// Task #207 — "every nationality/religion/ethnicity represented among the
+// real elite class." eliteMembersOf is the real population that reporting
+// is measured over.
+// ---------------------------------------------------------------------------
+
+test('eliteMembersOf includes the real leader and a real member of every real elite organization, never an outsider', () => {
+  const leader = resident();
+  const member = resident();
+  const outsider = resident();
+  const corp = eliteOrg('corporation', leader.id);
+  joinOrg(member.id, corp.id);
+
+  const ids = eliteOperations.eliteMembersOf(w).map((n) => n.id);
+  assert.ok(ids.includes(leader.id));
+  assert.ok(ids.includes(member.id));
+  assert.ok(!ids.includes(outsider.id));
+});
+
+test('eliteMembersOf never lists the same real person twice when they lead one org and belong to another', () => {
+  const both = resident();
+  const corpA = eliteOrg('corporation', both.id);
+  const corpB = eliteOrg('government', resident().id);
+  joinOrg(both.id, corpB.id);
+
+  const ids = eliteOperations.eliteMembersOf(w).map((n) => n.id);
+  assert.equal(ids.filter((id) => id === both.id).length, 1,
+    'leading one real elite org and belonging to another counted the same person twice');
+  void corpA;
+});
+
 test('secretBunkerOf: null with no property, null when unlocked, null when locked but unstocked, real once both hold', () => {
   const leader = resident();
   const occupant = resident();

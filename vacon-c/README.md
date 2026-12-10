@@ -4458,6 +4458,23 @@ age into `seedRoutine`. 12 new tests (plus a new `traitDrift
 .EXERCISES.play` entry a pre-existing guard required). See CLAUDE.md's
 two-hundred-and-sixty-fifth standing rule.
 
+### Every nationality/religion/ethnicity represented among the real elite class (closes task #207)
+The real gap was a missing REPORT, not a missing mechanism: checked
+directly, nothing that decides who becomes elite (a real election's
+own vote tally, `eliteCorporations.js`'s own real savings-based owner
+pick) reads ethnicity, religion or ancestry at all. New
+`eliteOperations.eliteMembersOf` is the real, deduplicated population
+--- every real leader or member of every real government or
+corporation --- fed into `demographics.compositionOf`, the same real
+machinery every community's own composition figures already use. Four
+new world-scoped statistics: `elite_ethnic_diversity`,
+`elite_dominant_ethnicity_share`, `elite_religious_diversity`,
+`elite_dominant_religion_share`. Deliberately a report, never a quota
+--- making a demographic category decide who becomes elite would be
+the literal thing §9 forbids. Null, not zero, with no real elite
+population yet. 6 new tests. See CLAUDE.md's two-hundred-and-sixty-
+sixth standing rule.
+
 **Also found and fixed in this round, not caused by it:**
 `recruitment.js#eligibleCandidates` never excluded a real member of a
 DIFFERENT, rival gang --- so a long-running world could (and, once

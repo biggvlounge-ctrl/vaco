@@ -115,6 +115,7 @@ const tierTraits = require('./tierTraits.js');
 const media = require('./media.js');
 const trade = require('./trade.js');
 const politics = require('./politics.js');
+const eliteOperations = require('./eliteOperations.js');
 const occupations = require('./occupations.js');
 const familyTraits = require('./familyTraits.js');
 const control = require('./control.js');
@@ -622,6 +623,41 @@ const CATALOGUE = [
     key: 'dominant_ethnicity_share', category: 'demographic', unit: 'share', scope: 'community',
     compute: (ctx) => demographics.compositionOf(ctx.worldState, ctx.residents)
       .ethnicity.dominantShare,
+  },
+  // **Task #207: "every nationality/religion/ethnicity represented
+  // among the real elite class."** `eliteOperations.eliteMembersOf`
+  // is the real population — every real leader or member of a real
+  // government or corporation — and `demographics.compositionOf` is
+  // the same real composition machinery every community already gets,
+  // never a second reader of `ethnicity`/`religion` (both stay read
+  // only by `demographics.js`, same as every community's own figures
+  // above; `eliteOperations.js` only selects WHO is elite, which needs
+  // no demographic field at all). World-scoped because elite status
+  // spans whole cities and the whole civilization, never one
+  // community's own resident list.
+  {
+    key: 'elite_ethnic_diversity', category: 'demographic', unit: 'share', scope: 'world',
+    compute: (ctx) => demographics
+      .compositionOf(ctx.worldState, eliteOperations.eliteMembersOf(ctx.worldState))
+      .ethnicity.diversity,
+  },
+  {
+    key: 'elite_dominant_ethnicity_share', category: 'demographic', unit: 'share', scope: 'world',
+    compute: (ctx) => demographics
+      .compositionOf(ctx.worldState, eliteOperations.eliteMembersOf(ctx.worldState))
+      .ethnicity.dominantShare,
+  },
+  {
+    key: 'elite_religious_diversity', category: 'demographic', unit: 'share', scope: 'world',
+    compute: (ctx) => demographics
+      .compositionOf(ctx.worldState, eliteOperations.eliteMembersOf(ctx.worldState))
+      .religion.diversity,
+  },
+  {
+    key: 'elite_dominant_religion_share', category: 'demographic', unit: 'share', scope: 'world',
+    compute: (ctx) => demographics
+      .compositionOf(ctx.worldState, eliteOperations.eliteMembersOf(ctx.worldState))
+      .religion.dominantShare,
   },
   // **Task #179: "enclave-area reporting."** Not how concentrated this
   // community is on its own (`dominant_ethnicity_share` already

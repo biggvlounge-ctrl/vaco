@@ -115,6 +115,28 @@ function isEliteMember(worldState, entityId) {
   );
 }
 
+// Task #207: "every nationality/religion/ethnicity represented among
+// the real elite class." The real, living residents who hold `elite`
+// status by this file's own definition — the exact population a real
+// demographic composition (`demographics.compositionOf`) is measured
+// over. Every real distinct leader AND member of every real government
+// or corporation, deduplicated (a leader who is also a listed member
+// counts once), and filtered to the living — the identical "the dead
+// hold no membership" posture `membership.releaseDeceased` already
+// enforces elsewhere, applied here because this file reads
+// `entityOrganizationMemberships` directly rather than through that
+// module's own already-filtered helpers.
+function eliteMembersOf(worldState) {
+  const ids = new Set();
+  for (const organization of eliteOrganizationsOf(worldState)) {
+    if (organization.leader_id != null) ids.add(organization.leader_id);
+    for (const m of worldState.entityOrganizationMemberships || []) {
+      if (m.organization_id === organization.id) ids.add(m.entity_id);
+    }
+  }
+  return (worldState.npcs || []).filter((n) => ids.has(n.id));
+}
+
 function requireEliteOrganization(worldState, organizationId) {
   const org = (worldState.organizations || []).find((o) => o.id === Number(organizationId));
   if (!org || !ELITE_ORG_TYPES.includes(org.type)) {
@@ -288,6 +310,7 @@ module.exports = {
   isEliteOrganization,
   eliteOrganizationsOf,
   isEliteMember,
+  eliteMembersOf,
   secretBunkerOf,
   holdSecretMeeting,
   assignInternalMission,

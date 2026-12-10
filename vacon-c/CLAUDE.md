@@ -16164,3 +16164,55 @@ untouched. 3 new tests in `test/recruitment.test.js`, including one
 that runs the real pipeline 600 ticks and asserts no entity ever ends
 up in two rival gangs at once — the exact shape of the regression this
 closes.
+
+**A two-hundred-and-sixty-sixth: task #207, "every nationality/
+religion/ethnicity represented among the real elite class" — and the
+real gap was a missing REPORT, not a missing mechanism.** Checked
+directly first: "elite" is already the identical real classification
+task #191/#192's own files established (`organizations.type IN
+('government', 'corporation')`), and nothing that decides WHO becomes
+elite — `politics.closeElection`'s own real vote tally,
+`eliteCorporations.js`'s own real savings-based owner pick — reads
+`ethnicity`, `religion`, or ancestry at all, confirmed by reading both
+paths rather than assumed. §9's firewall was never actually at risk
+here; there was simply no real, reported FACT about who the elite
+class turns out to be, the same shape task #150's own local-prominence
+work closed for influence rather than inventing a new gate.
+
+`eliteOperations.eliteMembersOf(worldState)` is the one new function —
+every real, living leader or member of every real government or
+corporation, deduplicated — and it reads no demographic field at all,
+only `organizations`/`entityOrganizationMemberships`. Four new
+world-scoped `statistics.js` entries
+(`elite_ethnic_diversity`/`elite_dominant_ethnicity_share`/
+`elite_religious_diversity`/`elite_dominant_religion_share`) feed it
+straight into `demographics.compositionOf`, the SAME real composition
+machinery every community's own `ethnic_diversity`/`religious_
+diversity` figures already use — `demographics.js` stays the only
+module that reads `ethnicity`/`religion` to decide anything, confirmed
+unchanged by `test/ethnicity.test.js`'s own reader allowlist passing
+with no edit. "Nationality" is honestly reported through the same
+`ethnicity` field this registry already uses for ancestry/national-
+origin groups (Somali, Bosnian, Nigerian, and so on) — there is no
+separate per-NPC nationality field, and inventing one would repeat the
+thirty-fourth standing rule's own declined individual-immigration-
+status request.
+
+**Deliberately a report, never a quota.** Making a demographic
+category an INPUT that shifts who becomes elite would be the literal
+thing §9 forbids, the fortieth standing rule's own distinction applied
+here again: reporting a real fact about a population is always fair
+game; using it to decide an outcome for an individual is not, and
+"ensure every group gets elite representation" is a decision about
+individuals dressed as a diversity statistic. Null, not zero, when no
+real elite population exists yet (no government founded, no real
+corporation owner yet) — the same "unknown is not a zero" discipline
+this file's own eighth rule names, inherited for free from
+`demographics.compositionOf` itself.
+
+6 new tests: 2 in `test/eliteOperations.test.js` (`eliteMembersOf`'s
+own dedup and outsider-exclusion), 3 in `test/statistics.test.js`
+(mixed real elite population reports real diversity, an empty one
+reads as unknown rather than zero, a real bystander with no elite
+organization never counts), and the existing `test/ethnicity.test.js`
+firewall confirmed unchanged with zero new readers.
