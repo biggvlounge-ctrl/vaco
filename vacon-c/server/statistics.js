@@ -108,6 +108,7 @@ const membership = require('./membership.js');
 const infrastructure = require('./infrastructure.js');
 const mortality = require('./mortality.js');
 const policing = require('./policing.js');
+const capacityRatings = require('./capacityRatings.js');
 const property = require('./property.js');
 const workforceNativityPacks = require('./workforceNativityPacks.js');
 const statecraft = require('./statecraft.js');
@@ -1416,6 +1417,44 @@ const CATALOGUE = [
       const capacity = infrastructure.capacityOf(ctx.worldState, ctx.cityId, 'public_safety');
       return capacity === null ? null : per1k(capacity, ctx.population);
     },
+  },
+  // Task #214 -- a real capacity RATING, distinct from the three raw
+  // per-1k counts immediately above. "Does the infrastructure exist"
+  // (what `_capacity_per_1k` already reports) is a different claim
+  // from "is there enough of it, in real condition, for who actually
+  // lives here" -- the condition-weighted, 0..1 reading
+  // `policing.js#policingCapacity` already computes for clearance, now
+  // reported as its own statistic for the first time, plus the
+  // identical formula read for `hospitals`
+  // (`capacityRatings.medicalCapacityOf`). Null -- never zero -- with
+  // no real infrastructure of that type at all, the same distinction
+  // `_capacity_per_1k` already holds.
+  {
+    key: 'law_enforcement_capacity_rating', category: 'community', unit: 'share', scope: 'city',
+    compute: (ctx) => (ctx.cityId === null
+      ? null
+      : policing.policingCapacity(ctx.worldState, ctx.cityId, ctx.population)),
+  },
+  {
+    key: 'medical_capacity_rating', category: 'community', unit: 'share', scope: 'city',
+    compute: (ctx) => (ctx.cityId === null
+      ? null
+      : capacityRatings.medicalCapacityOf(ctx.worldState, ctx.cityId)),
+  },
+  // Task #214's own coroner half -- no real occupation or
+  // infrastructure type for death investigation exists anywhere in
+  // this schema, so `coronerCapacityOf` generalizes across the two
+  // real U.S. models (an elected coroner under law enforcement, or an
+  // appointed medical examiner under health) rather than inventing a
+  // third. See `capacityRatings.js`'s own header for the full
+  // reasoning. Report-only, same posture `political_lean` already
+  // holds -- no consumer in this engine reads death-investigation
+  // reliability yet.
+  {
+    key: 'coroner_capacity_rating', category: 'community', unit: 'share', scope: 'city',
+    compute: (ctx) => (ctx.cityId === null
+      ? null
+      : capacityRatings.coronerCapacityOf(ctx.worldState, ctx.cityId)),
   },
   {
     key: 'infrastructure_condition', category: 'community', unit: 'index', scope: 'city',

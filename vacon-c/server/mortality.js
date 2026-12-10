@@ -178,6 +178,22 @@ const SURVIVAL_RESOURCES = ['food', 'water', 'medicine'];
 const MEDICAL_TECHNOLOGY_ERA = 'industrialization';
 const MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER = 0.8;
 
+// Task #214 -- a fourth, independent real signal, compounding rather
+// than replacing, the identical posture the technology-era term right
+// above it already takes. `healthBaseline` is a real fact about how
+// sick this city's population already is; `capacityRatings
+// .medicalCapacityOf` is a different real fact about how much of this
+// city's real hospital infrastructure actually exists to treat it --
+// a hospital building existing is not the same claim as it having
+// real capacity for who lives here, and only the gap between them
+// moves this term. Flagged interpretive, same reasoning
+// `MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER` just gave for its own
+// un-sourced figure, and bounded the same deliberately modest way:
+// at full real capacity (1) this multiplies by exactly 1 -- no
+// change -- and only degrades toward `1 + WEIGHT` as real capacity
+// falls toward 0.
+const MEDICAL_CAPACITY_PRESSURE_WEIGHT = 0.5;
+
 // The recorded causes. `violence` and `disease` are the two the player
 // will actually see; `age` is the background rate.
 const DEATH_CAUSES = ['age', 'disease', 'deprivation', 'violence'];
@@ -354,6 +370,24 @@ function diseasePressure(worldState, cityId = null) {
   const media = require('./media.js');
   if (media.eraReached(worldState, MEDICAL_TECHNOLOGY_ERA, cityId)) {
     pressure *= MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER;
+  }
+  // **A fourth, independent real signal — real hospital capacity,
+  // distinct from presence.** `cityId === null` reads every city's
+  // outbreaks at once (the world-wide reading this function's own
+  // header already documents), which has no one real city's capacity
+  // to read — skipped the same way the baseline terms above already
+  // default to "unmeasured" rather than inventing one. Lazily
+  // required: `capacityRatings.js#coronerCapacityOf` reads
+  // `policing.js`, which requires `crime.js`, which requires this file
+  // at its own top level — the identical cycle `media.js` above this
+  // already breaks the same way.
+  if (cityId !== null) {
+    // eslint-disable-next-line global-require
+    const capacityRatings = require('./capacityRatings.js');
+    const medicalCapacity = capacityRatings.medicalCapacityOf(worldState, cityId);
+    if (Number.isFinite(medicalCapacity)) {
+      pressure *= 1 + (1 - medicalCapacity) * MEDICAL_CAPACITY_PRESSURE_WEIGHT;
+    }
   }
   for (const condition of worldState.activeConditions || []) {
     if (cityId !== null && condition.cityId !== cityId) continue;
@@ -722,6 +756,7 @@ module.exports = {
   DEATH_CAUSES,
   MEDICAL_TECHNOLOGY_ERA,
   MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER,
+  MEDICAL_CAPACITY_PRESSURE_WEIGHT,
   causeFor,
   survivalScarcity,
   ageInYears,

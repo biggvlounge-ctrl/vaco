@@ -182,6 +182,65 @@ function capacityOf(worldState, cityId, type) {
   return stated.reduce((a, b) => a + b, 0);
 }
 
+// Task #214 -- a real capacity RATING, distinct from mere presence.
+// "Does a hospital exist here" and "does that hospital have enough
+// real beds, in real condition, for how many people actually live
+// here" are two different claims, and only the second is what
+// `policing.js#policingCapacity` already rated for `public_safety` --
+// condition-weighted, per real resident, null (not zero) when there
+// is no real infrastructure of this type at all.
+//
+// `CAPACITY_PER_RESIDENT_AT_FULL` is the real-world anchor each type
+// is read against. `public_safety`'s own 0.02 (one unit of capacity
+// per 50 residents) is `policing.js`'s own pre-existing, already-real
+// constant, moved here once hospitals needed the identical formula
+// rather than a second, hand-copied one -- the twenty-sixth standing
+// rule's own threshold. `hospitals`' own 0.0025 (2.5 beds per 1,000
+// residents) is flagged interpretive, modeled on the OECD's own
+// widely published US hospital-bed-per-capita figure rather than
+// pulled from a specific dataset this round -- the same posture
+// `crime.BASE_DEPRIVATION_RISK` already holds for its own flagged
+// constant.
+const CAPACITY_PER_RESIDENT_AT_FULL = {
+  public_safety: 0.02,
+  hospitals: 0.0025,
+};
+
+// A city's real per-resident capacity for one infrastructure type,
+// 0..1, condition-weighted -- generalizes `policing.js`'s own
+// pre-existing `policingCapacity` formula so a second real type can
+// share it rather than disagree with it.
+//
+// Null -- never zero -- when there is no real infrastructure of this
+// type at all, when none of it has a stated capacity, or when there
+// are no real residents to divide by. A world that has never built
+// one is not a world with an overwhelmed one.
+function capacityRatingFor(worldState, cityId, residents, type) {
+  const atFull = CAPACITY_PER_RESIDENT_AT_FULL[type];
+  if (!Number.isFinite(atFull)) {
+    throw new Error(`capacityRatingFor: "${type}" has no real per-resident calibration.`);
+  }
+  if (cityId === null || cityId === undefined) return null;
+  const rows = infrastructureIn(worldState, cityId, type);
+  if (rows.length === 0) return null;
+
+  const capacity = capacityOf(worldState, cityId, type);
+  if (capacity === null) return null;
+  if (!residents) return null;
+
+  // Condition-weighted: a station or a hospital at 40 condition
+  // provides 40% of what it would at 100. Reads the same rows the
+  // capacity came from, so a decaying city loses capacity without a
+  // second mechanism.
+  const meanCondition = rows
+    .map((r) => Number(r.condition))
+    .filter((c) => Number.isFinite(c))
+    .reduce((a, b, _, arr) => a + b / arr.length, 0);
+
+  const perResident = (capacity / residents) * (meanCondition / 100);
+  return Math.max(0, Math.min(1, perResident / atFull));
+}
+
 // Every living resident of a city, by the same `communityId` join
 // `engine.cityOfEntity` does for one entity at a time — a city has no
 // `npcs` of its own, only communities, which have the npcs. Used below
@@ -763,6 +822,8 @@ module.exports = {
   generateInfrastructure,
   infrastructureIn,
   capacityOf,
+  CAPACITY_PER_RESIDENT_AT_FULL,
+  capacityRatingFor,
   failureRisk,
   cityCondition,
   describeCityDrift,

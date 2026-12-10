@@ -228,6 +228,31 @@ test('the result does not depend on the order the fighters were listed', () => {
   assert.equal(forward.seed, reversed.seed);
 });
 
+test('an exact rating tie still resolves identically regardless of listing order -- pickWinner\'s own real bug', () => {
+  // `reduce` with no initial value starts from the array's own first
+  // entry, so an EXACT tie used to leave `favourite` and `underdog`
+  // both pointing at whichever entrant the caller happened to list
+  // first -- the one real input a contest's own result must never
+  // depend on. Found by a real, unlucky random draw elsewhere in this
+  // suite, not invented for this test.
+  const traits = {
+    physical: { Strength: 50, Endurance: 50, Agility: 50, Reflexes: 50, 'Pain Tolerance': 50 },
+    combat: { 'Melee Skill': 50, 'Weapon Mastery': 50, 'Tactical Awareness': 50, 'Composure Under Fire': 50 },
+    mental: { Focus: 50 },
+  };
+  const a = fighter(traits);
+  const b = fighter(traits);
+  assert.equal(
+    contest.rateEntity(engine.WorldState, a.id, 'combat').rating,
+    contest.rateEntity(engine.WorldState, b.id, 'combat').rating,
+    'the fixture is supposed to produce an exact tie',
+  );
+  const forward = contest.resolveContest(engine.WorldState, { participantIds: [a.id, b.id], contestId: 'tie' });
+  const reversed = contest.resolveContest(engine.WorldState, { participantIds: [b.id, a.id], contestId: 'tie' });
+  assert.equal(forward.winnerId, reversed.winnerId);
+  assert.equal(forward.favouriteId, reversed.favouriteId);
+});
+
 test('the same fighters in a different bout can get a different result', () => {
   // The contestId is part of the seed, so a rematch is a real rematch
   // rather than a replay.

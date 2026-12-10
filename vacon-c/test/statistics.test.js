@@ -234,6 +234,62 @@ test('infrastructure capacity is null when nothing exists, not zero', () => {
   assert.equal(s.infrastructure_condition.value, 70);
 });
 
+// Task #214 -- a real capacity RATING, distinct from the raw per-1k
+// counts above. "Does the infrastructure exist" is a different claim
+// from "is there enough of it, in real condition, for who lives here."
+test('law_enforcement/medical/coroner capacity ratings are unknown with no real infrastructure, not zero', () => {
+  const w = world();
+  const city = territory.generateCity(w, { name: 'No Stations' });
+  const c = territory.generateCommunity(w, { cityId: city.id });
+  for (let i = 0; i < 10; i += 1) person(w, { communityId: c.id });
+
+  const s = statistics.profileFor(w, c.id).statistics;
+  assert.equal(s.law_enforcement_capacity_rating.value, null);
+  assert.equal(s.medical_capacity_rating.value, null);
+  assert.equal(s.coroner_capacity_rating.value, null);
+});
+
+test('law_enforcement/medical capacity ratings are real, bounded 0..1 readings once the real infrastructure exists', () => {
+  const w = world();
+  const city = territory.generateCity(w, { name: 'Fully Staffed' });
+  const c = territory.generateCommunity(w, { cityId: city.id });
+  for (let i = 0; i < 100; i += 1) person(w, { communityId: c.id });
+  // The identical real capacity/resident ratio (0.002) for both types,
+  // so what differs is only the real calibration each is read against.
+  infrastructure.generateInfrastructure(w, {
+    cityId: city.id, type: 'public_safety', capacity: 0.2, condition: 100,
+  });
+  infrastructure.generateInfrastructure(w, {
+    cityId: city.id, type: 'hospitals', capacity: 0.2, condition: 100,
+  });
+
+  const s = statistics.profileFor(w, c.id).statistics;
+  assert.ok(s.law_enforcement_capacity_rating.value > 0 && s.law_enforcement_capacity_rating.value < 1);
+  assert.ok(s.medical_capacity_rating.value > 0 && s.medical_capacity_rating.value < 1);
+  // Reads the SAME formula, not a second one -- `hospitals`' own real
+  // calibration (0.0025 per resident, "2.5 beds per 1,000") needs far
+  // less capacity to read as full than `public_safety`'s own real
+  // 0.02 (1 per 50 residents), so the identical raw ratio reads
+  // higher for medical.
+  assert.equal(s.law_enforcement_capacity_rating.value, 0.1);
+  assert.equal(s.medical_capacity_rating.value, 0.8);
+});
+
+test('coroner_capacity_rating generalizes across the two real death-investigation models -- whichever this city has the stronger one of', () => {
+  const w = world();
+  const city = territory.generateCity(w, { name: 'Sheriff Coroner' });
+  const c = territory.generateCommunity(w, { cityId: city.id });
+  for (let i = 0; i < 10; i += 1) person(w, { communityId: c.id });
+  // Only the law-enforcement (elected-coroner) model is real here.
+  infrastructure.generateInfrastructure(w, {
+    cityId: city.id, type: 'public_safety', capacity: 2, condition: 100,
+  });
+
+  const s = statistics.profileFor(w, c.id).statistics;
+  assert.equal(s.coroner_capacity_rating.value, s.law_enforcement_capacity_rating.value);
+  assert.equal(s.medical_capacity_rating.value, null, 'no real hospital infrastructure exists here');
+});
+
 test('a crime category nothing generates carries a caveat on its zero', () => {
   // The zero is real — no incidents of that category were recorded —
   // and it cannot be read as a measurement, because nothing in the

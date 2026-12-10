@@ -16600,3 +16600,103 @@ drawing and running resolving nothing rather than throwing; an ordinary position
 opponent unaffected (every existing play stays byte-identical); one end-to-end test through the
 real player dispatcher confirming `draw-play` carries the field and `run-play` actually resolves
 it.
+
+**A two-hundred-and-seventy-second: task #214, "real medical/coroner/law-enforcement capacity
+rating, distinct from presence" — one real gap already half-closed, one genuinely new, and one
+with no real substrate to rate at all.**
+
+**Law enforcement was already real.** `policing.policingCapacity` already answered "does this
+city have a real police station, condition-weighted, per real resident" and already had a real
+mechanical consequence — one of the two real sources `policing.investigate` reads for a case's
+clearance chance. That IS "distinct from presence," built before this task under a different
+name, never generalized or reported as its own statistic. Its own formula moved to
+`infrastructure.capacityRatingFor(worldState, cityId, residents, type)`, parameterized over
+infrastructure type, the twenty-sixth standing rule's own threshold reached the moment `hospitals`
+needed the identical real shape. `policingCapacity`'s own signature and every existing caller's
+behavior are unchanged — confirmed by running `test/policing.test.js` unchanged first.
+
+**Medical is the identical real gap, closed the identical real way.** `'hospitals'` is a real
+`infrastructure.INFRASTRUCTURE_TYPES` entry on every city; `statistics.js` already reported its
+raw per-1,000 capacity, but nothing read a condition-weighted per-resident RATING the way
+`public_safety` already had one. New `capacityRatings.medicalCapacityOf`, the same formula read
+against `hospitals`' own real calibration (`0.0025`, "2.5 beds per 1,000 residents" — flagged
+interpretive, modeled on the OECD's own widely published US figure, not pulled from a specific
+dataset this round) instead of `public_safety`'s own `0.02`. It gets a real mechanical
+consequence too: `mortality.diseasePressure` gained a fourth real compounding signal — a low real
+medical capacity (distinct from mere presence) now raises disease pressure, bounded and flagged
+interpretive (`MEDICAL_CAPACITY_PRESSURE_WEIGHT`, 0.5), a real no-op (multiplier exactly 1) at
+full real capacity or with no real hospital infrastructure at all — the identical "compounds
+rather than replaces" posture the real CDC/overdose/technology-era terms already hold, lazily
+required for the identical real cycle reason `media.js` already is one line above it.
+
+**Coroner has no real substrate anywhere in this schema, so this generalizes across the two real
+US models instead of inventing a third.** `grep -rln "coroner\|medical examiner" server/*.js`
+returned nothing anywhere in this engine before this task — no landmark category, infrastructure
+type, or occupation for death investigation exists, which is the real precondition every other
+entry in this file's own registry requires before rating anything. The real, documented fact this
+engine CAN model without inventing a third occupation: every U.S. jurisdiction's death
+investigation is housed in one of exactly two real systems — an elected CORONER (commonly attached
+to the sheriff's office, the same `public_safety` infrastructure `policingCapacity` already rates)
+or an appointed MEDICAL EXAMINER (a physician, housed under public health, the same `hospitals`
+infrastructure `medicalCapacityOf` already rates). `capacityRatings.coronerCapacityOf` reads
+whichever of the two real capacities this city has the STRONGER real reading of — never an
+average, which would understate a jurisdiction that routes death investigation entirely through
+whichever real institution actually provides it — and never a claim about which model any
+specific real city uses. Report-only, the same posture `political_lean` already holds: no
+consumer in this engine reads cause-of-death reliability, body identification, or delayed
+discovery yet — that is task #218's ("real attribution tiers") and task #219's ("undiscovered
+deaths") own separate, future scope, named rather than fabricated early.
+
+New `statistics.js` entries, all city-scoped: `law_enforcement_capacity_rating` (`policingCapacity`'s
+first reported statistic), `medical_capacity_rating`, `coroner_capacity_rating` — each a real,
+condition-weighted 0..1 rating distinct from the three raw `_capacity_per_1k` counts already
+above them. New file `server/capacityRatings.js`. 7 new tests in `test/capacityRatings.test.js`
+(the shared formula; `medicalCapacityOf`'s own condition/resident scaling; `coronerCapacityOf`'s
+null case, single-model case, and stronger-of-two case, confirmed never an average), five new
+`test/mortality.test.js` tests (the medical-capacity term's own no-op at full capacity, its real
+rise at low capacity bounded by its own stated ceiling, its compounding with the real CDC
+baseline, and its silence on a world-wide `cityId === null` reading), and three new
+`test/statistics.test.js` tests (all three new ratings unknown with no real infrastructure, the
+identical real capacity/resident ratio reading differently for law enforcement vs. medical
+because of their different real calibrations, and `coroner_capacity_rating` reading whichever
+single real model a city actually has).
+
+**One real regression, found only by the full suite, exactly the shape the eighth and
+eleventh standing rules already warn about — a fixture's own tiny population, not this task's
+own formula, was wrong.** `test/population-packs.test.js`'s own health/overdose-baseline tests
+generate a real world via `worldgen.generateWorld` at `populationPerCommunity: 5`, and
+`CITY_INFRASTRUCTURE`'s own real `capacity: Math.round((spec.capacityPer1k * cityPopulation) /
+1000)` rounds hospital capacity for a 5-person city down to a real, explicit, STATED zero — not
+null, so `medicalCapacityOf` correctly read it as a real (if maximally bad) capacity, not an
+unmeasured absence, and the new disease-pressure term fired for the first time anywhere nothing
+had ever read that zero before. Three tests that were about the health-baseline signal in
+isolation failed because a tiny test population's own capacity-rounding artifact, invisible for
+the entire life of this project until this task gave it a reader, was never isolated out. The
+fix is in the fixtures, not the formula: `populationPerCommunity: 20` (small enough to still be
+a tiny town, large enough that `round(30*20/1000) = 1` rather than `round(30*5/1000) = 0`) lets
+real hospital capacity saturate to a real rating of 1 regardless of condition, restoring the
+tests' own original purpose — isolating the health-baseline signal — without touching the real
+mechanism these three tests never meant to exercise. The lesson is the eleventh standing rule's
+own shape one step further in: a formula can be fully real and still have never been checked
+against a world small enough to trip a pre-existing rounding artifact nobody had a reason to
+look at before.
+
+**A second, unrelated real bug, found only because this task's own new test files happened to
+shift the shared engine singleton's random draws into a genuine, exact rating tie —
+`contest.js#pickWinner` broke its own stated contract on one.** `test/contest.test.js`'s own
+long-standing "the result does not depend on the order the fighters were listed" test failed in
+the full suite, passed in isolation, and the failure was a real two-entity rating tie, not a
+flaky draw: `reduce` with no initial value starts from `rated[0]`, and for an EXACT tie neither
+`r.rating > best.rating` nor `r.rating < worst.rating` is ever true for the second entrant, so
+`favourite` and `underdog` both silently stayed `rated[0]` — whichever entrant the CALLER happened
+to list first. `probability` came out at the honest 0.5 a real tie deserves, but the ternary
+below it was choosing between two references to the IDENTICAL object, so listing order decided
+the winner outright on the one input this function's own header already promises never matters.
+Fixed by sorting a local copy by `entityId` (never by listing position) before either reduce, for
+both the two-entrant and the softmax `n`-entrant paths — the real entities being compared, never
+how a caller happened to type the card, now decide a tie. `rated`/`ratings`/`contributions`
+untouched, so `resolveContest`'s own public ordering is unaffected. One new, deliberate
+exact-tie test added to `test/contest.test.js`, confirmed to fail against the old code and pass
+against the fix. Found in the same spirit as this file's own sixteenth standing rule — a
+mechanism can be correct for the entire measured life of this project and still have a real edge
+nobody's random draws had hit yet.

@@ -4612,3 +4612,39 @@ matchup -- `directFight`/`capture` remain the real, separate,
 winner-declared next step. 9 new tests (`test/plays.test.js`), one
 through the real player dispatcher. See CLAUDE.md's
 two-hundred-and-seventy-first standing rule.
+
+### Real medical/coroner/law-enforcement capacity ratings (closes task #214)
+Law enforcement was already real: `policing.policingCapacity` already
+answered "does this city have a real police station, condition-
+weighted, per real resident" with a real consequence (case-clearance
+chance) -- generalized into `infrastructure.capacityRatingFor`,
+parameterized over infrastructure type, once medical needed the
+identical formula. New `capacityRatings.medicalCapacityOf` reads the
+same formula against `hospitals`' own real calibration (2.5 beds per
+1,000 residents) and compounds into `mortality.diseasePressure` as a
+fourth real signal -- low real capacity raises pressure, bounded, a
+no-op at full capacity or with no real hospital infrastructure at
+all. Coroner has no real occupation or infrastructure type anywhere
+in this schema, so `coronerCapacityOf` generalizes across the two
+real U.S. death-investigation models -- an elected coroner (under law
+enforcement) or an appointed medical examiner (under health) --
+reading whichever real capacity this city has the stronger reading
+of, never an average. Report-only for coroner (no consumer reads
+death-investigation reliability yet; that's tasks #218/#219's own
+future scope). Three new `statistics.js` entries:
+`law_enforcement_capacity_rating`, `medical_capacity_rating`,
+`coroner_capacity_rating`. New file `server/capacityRatings.js`. 15
+new tests across `test/capacityRatings.test.js`,
+`test/mortality.test.js`, and `test/statistics.test.js`. A real
+regression found only by the full suite: three pre-existing
+`test/population-packs.test.js` tests generated tiny (5-resident)
+worlds where real hospital capacity rounded down to a real, explicit
+zero -- fixed by growing those fixtures to 20 residents so capacity
+saturates, not by touching the new formula. A second, unrelated real
+bug surfaced the same way: `contest.js#pickWinner` broke its own
+"order never matters" contract on an exact rating tie, because
+`reduce` with no initial value silently defaulted both `favourite`
+and `underdog` to whichever entrant was listed first. Fixed by
+sorting a local copy by `entityId` before either reduce; one new
+exact-tie test added to `test/contest.test.js`. See CLAUDE.md's
+two-hundred-and-seventy-second standing rule.

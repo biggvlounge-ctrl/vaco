@@ -80,7 +80,12 @@ const TRUST_BELIEF_TYPE = 'political';
 //: real clearance rates and mechanically the right shape here, since a
 //: victim is a witness this engine actually has.
 const BASE_CLEARANCE = 0.35;
-const CAPACITY_PER_RESIDENT_AT_FULL = 0.02;   // 1 unit of capacity per 50 residents
+// Task #214 -- sourced from the shared `infrastructure.js` map now
+// that a second real type (`hospitals`) reads the identical formula,
+// rather than a second, hand-copied `0.02` here. Same real value
+// (1 unit of capacity per 50 residents), still exported under this
+// name for every existing caller.
+const CAPACITY_PER_RESIDENT_AT_FULL = infrastructure.CAPACITY_PER_RESIDENT_AT_FULL.public_safety;
 const VICTIM_BONUS = 0.2;
 
 //: Flagged interpretive, same honesty as `VICTIM_BONUS` right above it
@@ -196,25 +201,15 @@ function factionCapacityOf(worldState, communityId) {
 // statistic in this project has had to make at least once. A world
 // that has never built a police station is not a world with an
 // overwhelmed one.
+//
+// **Task #214 moved this formula's own body to
+// `infrastructure.capacityRatingFor`**, generalized over infrastructure
+// type, once `medicalCapacityOf` needed the identical real shape for
+// `hospitals` — the twenty-sixth standing rule's own threshold. This
+// function's own signature and behaviour are unchanged; every existing
+// caller and test reads the exact same number as before.
 function policingCapacity(worldState, cityId, residents) {
-  if (cityId === null || cityId === undefined) return null;
-  const rows = infrastructure.infrastructureIn(worldState, cityId, 'public_safety');
-  if (rows.length === 0) return null;
-
-  const capacity = infrastructure.capacityOf(worldState, cityId, 'public_safety');
-  if (capacity === null) return null;
-  if (residents === 0) return null;
-
-  // Condition-weighted: a station at 40 condition provides 40% of what
-  // it would at 100. Reads the same rows the capacity came from, so a
-  // decaying city loses clearance without a second mechanism.
-  const meanCondition = rows
-    .map((r) => Number(r.condition))
-    .filter((c) => Number.isFinite(c))
-    .reduce((a, b, _, arr) => a + b / arr.length, 0);
-
-  const perResident = (capacity / residents) * (meanCondition / 100);
-  return Math.max(0, Math.min(1, perResident / CAPACITY_PER_RESIDENT_AT_FULL));
+  return infrastructure.capacityRatingFor(worldState, cityId, residents, 'public_safety');
 }
 
 //: How much an offender's own skill at not being caught moves the

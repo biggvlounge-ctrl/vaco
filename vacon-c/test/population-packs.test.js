@@ -356,7 +356,13 @@ test('a world built with a real health baseline averages it onto the city, and m
       seed: 'pop-pack-health',
       populationPack: pack({ tracts: [{ tractId: 'T1', healthBaseline: 1.35 }] }),
       communitiesPerCity: 1,
-      populationPerCommunity: 5,
+      // Large enough that `CITY_INFRASTRUCTURE`'s own real
+      // capacityPer1k rounding (task #214's own real hospital-
+      // capacity term reads this) does not round hospital capacity
+      // down to a real, explicit zero -- this test is about the
+      // health baseline signal in isolation, not about a tiny test
+      // population's own capacity-rounding artifact.
+      populationPerCommunity: 20,
     });
     const newCity = w.cities[citiesBefore];
     assert.equal(newCity.healthBaseline, 1.35);
@@ -377,7 +383,10 @@ test('a world built with both a real health and overdose baseline compounds them
       seed: 'pop-pack-overdose',
       populationPack: pack({ tracts: [{ tractId: 'T1', healthBaseline: 1.1, overdoseBaseline: 1.4 }] }),
       communitiesPerCity: 1,
-      populationPerCommunity: 5,
+      // See the health-baseline test above -- large enough that real
+      // hospital capacity does not round down to a real, explicit
+      // zero.
+      populationPerCommunity: 20,
     });
     const newCity = w.cities[citiesBefore];
     assert.equal(newCity.healthBaseline, 1.1);
@@ -395,7 +404,8 @@ test('a world with no health baseline leaves diseasePressure at its unmeasured d
   cleanup();
   const w = engine.WorldState;
   const citiesBefore = w.cities.length;
-  worldgen.generateWorld({ seed: 'pop-pack-no-health', communitiesPerCity: 1, populationPerCommunity: 5 });
+  // 20, not 5 -- see the health-baseline test above.
+  worldgen.generateWorld({ seed: 'pop-pack-no-health', communitiesPerCity: 1, populationPerCommunity: 20 });
   const newCity = w.cities[citiesBefore];
   assert.equal(newCity.healthBaseline, undefined);
   assert.equal(mortality.diseasePressure(w, newCity.id), 1);

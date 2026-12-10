@@ -18,6 +18,7 @@ const mortality = require('../server/mortality.js');
 const economy = require('../server/economy.js');
 const politics = require('../server/politics.js');
 const technology = require('../server/technology.js');
+const infrastructure = require('../server/infrastructure.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
 
 // **`createdTick`, camelCase.** The in-memory spelling `generateNPC`
@@ -398,6 +399,59 @@ test('the medical-technology reduction compounds with the real CDC and outbreak 
     mortality.diseasePressure(w, 1),
     2 * mortality.MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER * 5,
   );
+});
+
+// -- task #214: real hospital capacity, distinct from presence --------
+
+function cityWithHospital(w, { capacity = null, condition = 100 } = {}) {
+  w.communities = [{ id: 10, city_id: 1 }];
+  w.infrastructure = [];
+  w.npcs[0].communityId = 10;
+  if (capacity !== null) {
+    w.infrastructure.push({
+      id: 1, city_id: 1, type: 'hospitals', capacity, condition,
+    });
+  }
+}
+
+test('no real hospital infrastructure at all leaves disease pressure unaffected -- unknown, never a penalty', () => {
+  const w = world({ ages: [30] });
+  cityWithHospital(w);
+  assert.equal(mortality.diseasePressure(w, 1), 1);
+});
+
+test('full real medical capacity is a real no-op -- the term multiplies by exactly 1', () => {
+  const w = world({ ages: [30] });
+  // One resident, capacity 1 against the real 0.0025-per-resident
+  // anchor -- saturates to a real capacity rating of 1.
+  cityWithHospital(w, { capacity: 1, condition: 100 });
+  assert.equal(mortality.diseasePressure(w, 1), 1);
+});
+
+test('low real medical capacity raises disease pressure, bounded by MEDICAL_CAPACITY_PRESSURE_WEIGHT', () => {
+  const w = world({ ages: [30] });
+  cityWithHospital(w, { capacity: 0.00001, condition: 10 });
+  const pressure = mortality.diseasePressure(w, 1);
+  assert.ok(pressure > 1, `a near-empty real hospital should raise pressure above 1, got ${pressure}`);
+  assert.ok(
+    pressure <= 1 + mortality.MEDICAL_CAPACITY_PRESSURE_WEIGHT,
+    'the real capacity term is bounded and must never exceed its own stated ceiling',
+  );
+});
+
+test('the real medical-capacity term compounds with the real CDC baseline rather than replacing it', () => {
+  const w = world({ ages: [30] });
+  w.cities = [{ id: 1, healthBaseline: 2 }];
+  cityWithHospital(w, { capacity: 1, condition: 100 });
+  // Full real capacity -> the medical-capacity term is exactly 1, so
+  // the only real signal left is the CDC baseline.
+  assert.equal(mortality.diseasePressure(w, 1), 2);
+});
+
+test('diseasePressure with cityId === null (a world-wide reading) never reads any one city\'s real capacity', () => {
+  const w = world({ ages: [30] });
+  cityWithHospital(w, { capacity: 0.00001, condition: 1 });
+  assert.equal(mortality.diseasePressure(w), 1);
 });
 
 test('an epidemic does not check anybody\'s age', () => {

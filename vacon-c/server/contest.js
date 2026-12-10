@@ -345,23 +345,44 @@ function seedFor({ contestId, tick, discipline, participantIds }) {
 // Cumulative selection weighted by rating. With two entrants this is
 // exactly the logistic probability above; with more it generalises
 // without a special case.
+//
+// **Found by a real, exact rating tie — the one case this file's own
+// "the result does not depend on the order the fighters were listed"
+// test had never actually hit before.** `reduce` with no initial value
+// starts from `rated[0]`, and neither `r.rating > best.rating` nor
+// `r.rating < worst.rating` is ever true for a SECOND entrant whose
+// rating exactly equals the first's — so `favourite` and `underdog`
+// both silently stayed `rated[0]`, whichever entrant the CALLER happened
+// to list first. `probability` came out at the honest 0.5 a real tie
+// deserves, but the ternary below it was deciding between two
+// references to the identical object, so the listing order decided the
+// winner outright on an exact tie — the one real input this function's
+// own contract says must never matter. `ordered`, sorted by entityId
+// rather than by listing position, is the fix: a tie now breaks the
+// same way regardless of which order the two entrants were given in,
+// and the ids being compared come from the real entities themselves,
+// never from how a caller happened to type the card.
 function pickWinner(rated, draw) {
-  const favourite = rated.reduce((best, r) => (r.rating > best.rating ? r : best));
-  const underdog = rated.reduce((worst, r) => (r.rating < worst.rating ? r : worst));
+  const ordered = [...rated].sort((a, b) => a.entityId - b.entityId);
+  const favourite = ordered.reduce((best, r) => (r.rating > best.rating ? r : best));
+  const underdog = ordered.reduce((worst, r) => (r.rating < worst.rating ? r : worst));
   const probability = winProbability(favourite.rating, underdog.rating);
 
   let winner;
   if (rated.length === 2) {
     winner = draw < probability ? favourite : underdog;
   } else {
-    // Softmax-ish share of an exponential rating weight.
-    const weights = rated.map((r) => Math.exp(r.rating / RATING_SCALE));
+    // Softmax-ish share of an exponential rating weight. Walked in the
+    // same entityId order as the tie-break above, for the identical
+    // reason — the cumulative cursor's own landing point on a tie
+    // must not depend on listing order either.
+    const weights = ordered.map((r) => Math.exp(r.rating / RATING_SCALE));
     const total = weights.reduce((sum, w) => sum + w, 0);
     let cursor = draw * total;
-    winner = rated[rated.length - 1];
-    for (let i = 0; i < rated.length; i += 1) {
+    winner = ordered[ordered.length - 1];
+    for (let i = 0; i < ordered.length; i += 1) {
       cursor -= weights[i];
-      if (cursor <= 0) { winner = rated[i]; break; }
+      if (cursor <= 0) { winner = ordered[i]; break; }
     }
   }
   return { winner, favourite, probability };
