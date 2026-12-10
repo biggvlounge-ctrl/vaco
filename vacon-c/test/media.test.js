@@ -905,3 +905,89 @@ test('eraReached(worldState, era, cityId) is a no-op with 0 or 1 civilization --
   const w = mediaWorld({ eras: ['writing'] });
   assert.equal(media.eraReached(w, 'writing', w.cities[0].id), media.eraReached(w, 'writing'));
 });
+
+// ---------------------------------------------------------------------
+// Task #220: an explicitly named channel still has to be real
+// ---------------------------------------------------------------------
+
+test('naming a channel directly no longer bypasses its own era gate', () => {
+  const w = mediaWorld({ eras: ['stone_tools'] });
+  // `radio` needs `electricity`, which this world has never reached --
+  // before the fix, naming it explicitly skipped that check entirely.
+  const written = media.broadcast(w, {
+    factContent: 'test broadcast', channel: 'radio', cityId: w.cities[0].id,
+  });
+  assert.equal(written.length, 0, 'an unreachable channel, named directly, still reached people');
+});
+
+test('naming a channel directly still works once the world can actually carry it', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'] });
+  const written = media.broadcast(w, {
+    factContent: 'test broadcast', channel: 'bulletin', communityId: 1,
+  });
+  assert.ok(written.length > 0, 'a real, available channel named directly reached nobody');
+});
+
+test('an outlet channel named directly still needs a real outlet to exist', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing', 'electricity'], outletInfluence: null });
+  const written = media.broadcast(w, {
+    factContent: 'test broadcast', channel: 'radio', cityId: w.cities[0].id,
+  });
+  assert.equal(written.length, 0, 'radio reached people with no real media organization anywhere');
+});
+
+// ---------------------------------------------------------------------
+// Task #220: postFlyer -- the citizen-reachable bulletin, finally
+// ---------------------------------------------------------------------
+
+test('postFlyer needs no media organization and no leadership seat', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'] });
+  // No organizations at all in this world -- the exact case
+  // `broadcastMessage` would refuse outright.
+  assert.equal(w.organizations.length, 0);
+  const poster = w.npcs.find((n) => n.communityId === 1);
+  const written = media.postFlyer(w, poster.id, { factContent: 'Missing cat, reward offered.' });
+  assert.ok(written.length > 0, 'an ordinary citizen could not post a real flyer');
+});
+
+test('postFlyer reaches the poster\'s own real community, not the whole world', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'], communities: 2, perCommunity: 4 });
+  const poster = w.npcs.find((n) => n.communityId === 1);
+  const written = media.postFlyer(w, poster.id, { factContent: 'Lost dog, last seen near the well.' });
+  const heard = ids(written);
+  for (const npc of w.npcs.filter((n) => n.communityId === 1)) {
+    assert.ok(heard.has(npc.id), `a resident of the poster's own community never heard the flyer`);
+  }
+  for (const npc of w.npcs.filter((n) => n.communityId === 2)) {
+    assert.ok(!heard.has(npc.id), 'the next community over heard a flyer posted somewhere else');
+  }
+});
+
+test('postFlyer still refuses in a world that has never reached writing', () => {
+  const w = mediaWorld({ eras: ['stone_tools'] });
+  const poster = w.npcs.find((n) => n.communityId === 1);
+  const written = media.postFlyer(w, poster.id, { factContent: 'Wanted: for real violence done here.' });
+  assert.equal(written.length, 0, 'a world with no writing could still post a real bulletin');
+});
+
+test('postFlyer refuses an entity with no real community to post in', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'] });
+  const drifter = { id: 9999, communityId: null, status: 'active' };
+  w.npcs.push(drifter);
+  assert.throws(
+    () => media.postFlyer(w, drifter.id, { factContent: 'Anything at all.' }),
+    /no real community/,
+  );
+});
+
+test('postFlyer refuses a real, named entity that does not exist', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'] });
+  assert.throws(() => media.postFlyer(w, 999999, { factContent: 'Anything at all.' }), /no entity/);
+});
+
+test('postFlyer records the poster as the source, the same real attribution every other channel keeps', () => {
+  const w = mediaWorld({ eras: ['stone_tools', 'writing'] });
+  const poster = w.npcs.find((n) => n.communityId === 1);
+  const [row] = media.postFlyer(w, poster.id, { factContent: 'Town meeting at dusk.' });
+  assert.equal(row.source_entity_id, poster.id);
+});

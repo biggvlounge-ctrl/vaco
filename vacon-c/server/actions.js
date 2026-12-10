@@ -1320,6 +1320,24 @@ const ACTIONS = {
     }),
   },
 
+  // Task #220. No organization and no leadership seat required -- a
+  // flyer or a poster needs neither in real life, and media.js's own
+  // `bulletin` channel has never required one either. See
+  // media.js#postFlyer's own header.
+  'post-flyer': {
+    summary: 'Post a real flyer or poster to your own community\'s bulletin board -- a missing-'
+      + 'person notice, a wanted poster, a recruitment flyer. Needs no media organization and no '
+      + 'leadership seat.',
+    modes: ['citizen', 'leader'],
+    requires: ['factContent'],
+    verbs: ['postFlyer'],
+    run: (verbs, actorId, body) => verbs.postFlyer(actorId, {
+      factContent: body.factContent,
+      factType: body.factType ?? 'known',
+      subjectEntityId: body.subjectEntityId != null ? Number(body.subjectEntityId) : null,
+    }),
+  },
+
   // Tasks #184/#225: a real leader draws a named, reusable coordinated
   // play -- who defends which real property, how aggressively, to
   // what end -- then runs it. See plays.js's own header.

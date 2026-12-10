@@ -378,6 +378,21 @@ function broadcast(worldState, options = {}) {
   const channel = CHANNELS[channelName];
   if (!channel) throw new Error(`media: "${channelName}" is not a channel.`);
 
+  // **An explicitly named channel still has to be real for this world and
+  // city — found while building task #220.** `bestChannel` only ever
+  // returns a channel `availableChannels` already cleared (era reached,
+  // outlet standing, infrastructure running); a caller naming one
+  // directly skipped all three checks entirely, so a request for
+  // `channel: 'radio'` in a world that had never reached `electricity`
+  // would have been carried anyway. Nobody hears a channel the world
+  // cannot actually carry yet — the same "nothing available" outcome
+  // `bestChannel` returning null already produces, not an error, since a
+  // caller naming a channel ahead of its own era check is an honest
+  // request that simply cannot be answered yet.
+  if (options.channel != null && !availableChannels(worldState, cityId).includes(channelName)) {
+    return [];
+  }
+
   const audience = audienceFor(worldState, channelName, { communityId, cityId });
   if (audience.length === 0) return [];
 
@@ -712,6 +727,78 @@ function sendMessage(worldState, options = {}) {
 }
 
 // ---------------------------------------------------------------------
+// Flyers and posters — the one real channel anybody could already use
+// for free, and the one verb that had never reached it (task #220)
+// ---------------------------------------------------------------------
+//
+// §61's own list names "community bulletins" alongside "local news,
+// radio, social media... word-of-mouth" — `CHANNELS.bulletin` has been
+// real since this file was first built: `writing` era, `outlet: false`,
+// reaching the whole real community. What was missing was not the
+// channel. The only real verb standing over `broadcast` is
+// `leadership.broadcastMessage`, gated on a real `media`-type
+// organization AND a real leadership seat (`actions.js`'s own
+// `broadcast-message`, `modes: ['leader']`, `requires: ['organizationId'
+// , ...]`). Nothing in the real world requires either of those to
+// staple a missing-person notice, a wanted poster or a recruitment
+// flyer to a pole — the opposite is the actual real-world fact a
+// flyer/poster stands for — and checking `availableChannels` directly
+// confirms the engine already agrees: `CHANNELS.bulletin`'s own
+// `outlet: false` means `broadcast` never asks for one.
+//
+// `postFlyer` is the thin, citizen-reachable wrapper this needed.
+// `channel: 'bulletin'` is forced explicitly rather than left to
+// `bestChannel`'s own pick, because a flyer/poster IS specifically the
+// physical, no-outlet board — not whichever channel happens to reach
+// furthest right now — so `local_news`/`radio`/`tv`/`social_media` all
+// stay behind their own real outlet/leadership gates exactly as
+// before. Scoped to the poster's own real community, the identical
+// real scoping `gossip.askAround` already established for a
+// citizen-facing verb over this same information substrate.
+//
+// **This is also what caught the real gap fixed just above.** Forcing
+// an explicit channel is exactly the path `broadcast` had never
+// era-gated — without that fix, `postFlyer` would have let a
+// `stone_tools`-era community (no writing yet) post a bulletin anyway.
+//
+// **Newspapers and magazines needed no new code, and saying that
+// plainly matters more than inventing a vocabulary for its own sake.**
+// `local_news` already IS the real newspaper channel (`writing` era,
+// outlet required, city reach) — this file's own top header already
+// calls it that. A magazine is the same real shape at this engine's
+// grain: one author, printed, one real `media` organization, one real
+// city. `organizations.type` has no finer subtype than `media` —
+// checked directly in `VACANCY_POSTGRESQL_SCHEMA.sql` — to tell a
+// newspaper's outlet from a magazine's, and nothing in this engine
+// distinguishes a periodical by how often it comes out, since
+// `broadcast` is a discrete act a caller chooses to make, never a
+// scheduled run. Calling that a second channel would be the eleventh
+// standing rule's own trap run in reverse — a distinction with no real
+// mechanism behind it, built anyway because the task's own title named
+// it.
+function cityOf(worldState, entityId) {
+  const npc = (worldState.npcs || []).find((n) => n.id === Number(entityId));
+  if (!npc || npc.communityId == null) return null;
+  const community = (worldState.communities || []).find((c) => c.id === npc.communityId);
+  return community?.city_id ?? null;
+}
+
+function postFlyer(worldState, posterEntityId, options = {}) {
+  const poster = (worldState.npcs || []).find((n) => n.id === Number(posterEntityId));
+  if (!poster) throw new Error(`postFlyer: no entity ${posterEntityId}.`);
+  if (poster.communityId == null) {
+    throw new Error(`postFlyer: entity ${posterEntityId} has no real community to post in.`);
+  }
+  return broadcast(worldState, {
+    ...options,
+    channel: 'bulletin',
+    sourceEntityId: Number(posterEntityId),
+    communityId: poster.communityId,
+    cityId: cityOf(worldState, posterEntityId),
+  });
+}
+
+// ---------------------------------------------------------------------
 // Word of mouth — the channel that travels by being retold
 // ---------------------------------------------------------------------
 //
@@ -918,4 +1005,5 @@ module.exports = {
   telephoneReachIn,
   canUseTelephone,
   sendMessage,
+  postFlyer,
 };

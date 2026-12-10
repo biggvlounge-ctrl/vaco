@@ -16920,3 +16920,60 @@ how a missing-person case is actually first heard about.
 re-running `runDiscovery` a second time does not double-notify (the seventh standing rule's own
 shape — a crossing noticed once, not a condition re-fired every tick), and that a violent death
 is never deferred even for someone who otherwise lives alone.
+
+**A two-hundred-and-seventy-seventh, closing task #220 — "real physical print media (newspapers/
+magazines/flyers/posters)" — and the real gap was a verb, not a channel.**
+
+`media.js`'s own `CHANNELS` table already had every piece §61 asks for: `bulletin` (a community
+board, `writing` era, `outlet: false`) IS a flyer/poster already, and `local_news` (`writing`
+era, `outlet: true`, city reach) already IS a real newspaper — this file's own top header has
+called it exactly that since the module was first built. Checking `availableChannels` directly
+confirmed it: a `bulletin` broadcast has never needed a real `media` organization at all. What
+was missing is that the only real verb standing over `media.broadcast` is
+`leadership.broadcastMessage`, gated on BOTH a real `media`-type organization AND a real
+leadership seat (`actions.js`'s own `broadcast-message`, `modes: ['leader']`,
+`requires: ['organizationId', ...]`). Nothing in the real world requires either of those to
+staple a missing-person notice, a wanted poster or a recruitment flyer to a pole — the whole
+point of a flyer is that anybody can post one.
+
+`media.js#postFlyer(worldState, posterEntityId, options)` is the real, thin, citizen-reachable
+fix: it forces `channel: 'bulletin'` explicitly (never `bestChannel`'s own pick, because a
+flyer/poster specifically IS the no-outlet board, not whichever channel happens to reach
+furthest) and scopes to the poster's own real community — the identical real scoping
+`gossip.askAround` already established for a citizen-facing verb over this same information
+substrate. New `['citizen', 'leader']` verb `post-flyer` (`requires: ['factContent']`, no
+`organizationId`), reachable only through the real player dispatcher, the same posture the
+fiftieth standing rule's `manufacture-ammunition`/`find-contact` already hold — nothing besides
+a player action calls for a dedicated REST route.
+
+**A real, pre-existing defect surfaced while building this, and it needed fixing before
+`postFlyer` could be trusted: `media.broadcast` had never era-gated an EXPLICITLY named
+channel.** `bestChannel` only ever returns a channel `availableChannels` already cleared (era
+reached, outlet standing, infrastructure running) — but a caller naming one directly
+(`options.channel`) skipped all three checks completely, so `broadcast(worldState, { channel:
+'radio', ... })` would have been carried in a world that had never reached `electricity`.
+Nobody had ever been hurt by this because the only two existing callers that ever pass an
+explicit channel (`actions.js`'s `broadcast-message`, and this file's own test fixtures) always
+happened to name an era-null channel (`word_of_mouth`) or one their own fixture's era list
+already covered. `postFlyer` forcing `channel: 'bulletin'` explicitly is exactly the path that
+would have exposed it for real — a `stone_tools`-era community with no writing yet could have
+posted a bulletin anyway. Fixed at the root, in `broadcast` itself: an explicitly named channel
+is now checked against `availableChannels(worldState, cityId)` the same way `bestChannel`'s own
+pick always was, returning `[]` (nobody reached) rather than silently carrying it — the same
+"nothing available" outcome `bestChannel` returning `null` already produces, never an error.
+Confirmed safe against every existing caller before relying on it: every test and every
+production call site that already passes an explicit channel was checked directly and found to
+use only an era-null or already-era-covered one.
+
+**Magazines needed no new code, and saying that plainly matters more than inventing a
+vocabulary the task's own title named but this engine has no mechanism for.**
+`organizations.type` has no finer subtype than `media` — checked directly in
+`VACANCY_POSTGRESQL_SCHEMA.sql` — to tell a newspaper's outlet from a magazine's, and nothing in
+this engine distinguishes a periodical by how often it comes out, since `broadcast` is a
+discrete act a caller chooses to make, never a scheduled run. A magazine is the same real shape
+as `local_news` at this engine's grain — one author, printed, one real `media` organization,
+one real city — and calling that a second channel would be the eleventh standing rule's own
+trap run in reverse: a distinction with no real mechanism behind it.
+
+9 new tests in `test/media.test.js` (3 for the `broadcast` era-gating fix, 6 for `postFlyer`
+itself), plus the existing `test/actions.test.js` structural guards updated for the new verb.

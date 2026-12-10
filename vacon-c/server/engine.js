@@ -887,6 +887,15 @@ function broadcastMessage(entityId, options = {}) {
   return leadership.broadcastMessage(WorldState, entityId, options);
 }
 
+// Task #220: the citizen-reachable counterpart to `broadcastMessage`
+// above — posting a flyer/poster needs no real `media` organization
+// and no real leadership seat, only a real community to post it in.
+// See media.js's own header for why this forces the `bulletin`
+// channel rather than letting `broadcast` pick one.
+function postFlyer(entityId, options = {}) {
+  return media.postFlyer(WorldState, entityId, options);
+}
+
 // Same convention again: an organization leader OR a family's own
 // head directing one of their own real people to a real, named task
 // rather than a mission — see leadership.js's own header for why this
@@ -1765,6 +1774,7 @@ const ACTION_VERBS = {
   resolveMissionViaLeverage: (...args) => resolveMissionViaLeverage(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
+  postFlyer: (...args) => postFlyer(...args),
   drawPlay: (...args) => drawPlay(...args),
   runPlay: (...args) => runPlay(...args),
   captureEntity: (...args) => captureEntity(...args),

@@ -4752,3 +4752,30 @@ zero new code -- `gossip.askAround` (task #50) already surfaces the
 new belief automatically, confirmed end to end. 8 new tests in
 `test/undiscoveredDeaths.test.js`. See CLAUDE.md's
 two-hundred-and-seventy-sixth standing rule.
+
+### Real physical print media -- newspapers/magazines/flyers/posters (closes task #220)
+The real gap was a verb, not a channel. `media.js`'s own `bulletin`
+(community board, no outlet needed) and `local_news` (a real
+newspaper, outlet required) have been real since the module was
+built; what was missing is that the only verb standing over
+`media.broadcast` -- `leadership.broadcastMessage` -- requires both a
+real media organization and a real leadership seat. Nothing in the
+real world requires either to staple a flyer to a pole. New
+`media.js#postFlyer`, a thin citizen-reachable wrapper that forces the
+`bulletin` channel and scopes to the poster's own community, closes
+it; new `['citizen', 'leader']` verb `post-flyer`. **A real,
+pre-existing defect surfaced while building this and was fixed at the
+root**: `media.broadcast` had never era-gated an explicitly named
+channel -- only `bestChannel`'s own auto-pick ever went through
+`availableChannels`'s real checks. A caller naming a channel directly
+skipped era, outlet and infrastructure gating entirely; `postFlyer`
+forcing an explicit channel would have been the first caller to
+actually expose it. Fixed in `broadcast` itself, confirmed safe
+against every existing caller first. Magazines needed no new code --
+`organizations.type` has no finer subtype than `media`, and nothing in
+this engine distinguishes a periodical by how often it comes out,
+since `broadcast` is a discrete act, never a scheduled run; inventing
+a second channel with no real mechanism behind it would be the
+eleventh standing rule's own trap run in reverse. 9 new tests in
+`test/media.test.js`. See CLAUDE.md's two-hundred-and-seventy-seventh
+standing rule.
