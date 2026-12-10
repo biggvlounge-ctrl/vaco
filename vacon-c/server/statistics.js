@@ -1255,6 +1255,50 @@ const CATALOGUE = [
     compute: (ctx) => authority.writOf(ctx.worldState, ctx.communityId).writ,
   },
   {
+    key: 'control_government', category: 'crime', unit: 'share', scope: 'community',
+    // **Task #215.** `state_authority` above blends four real terms
+    // into one scalar on purpose; these six expose three of them named
+    // and separate, for both sides. CONTROL is physical possession of
+    // the ground — `authority.controlOf`'s government half is the same
+    // territorial complement `gripTerm` already folds into the writ.
+    compute: (ctx) => authority.controlOf(ctx.worldState, ctx.communityId).government,
+  },
+  {
+    key: 'control_faction', category: 'crime', unit: 'share', scope: 'community',
+    // The other half of the same real reading — whoever actually holds
+    // the ground, not the state's complement of it. Null where no
+    // faction holds any real territory here.
+    compute: (ctx) => authority.controlOf(ctx.worldState, ctx.communityId).faction,
+  },
+  {
+    key: 'authority_government', category: 'crime', unit: 'share', scope: 'community',
+    // AUTHORITY is capacity to make compliance happen, independent of
+    // who holds the ground — trust in the police and policing that
+    // actually reaches, averaged. A faction holding every block here
+    // does not change how much the state's own police are trusted.
+    compute: (ctx) => authority.authorityOf(ctx.worldState, ctx.communityId).government,
+  },
+  {
+    key: 'authority_faction', category: 'crime', unit: 'share', scope: 'community',
+    // The faction's own coercive capacity — the same organization.power
+    // trait `gripTerm`/`holderOf` already read, reported on its own.
+    compute: (ctx) => authority.authorityOf(ctx.worldState, ctx.communityId).faction,
+  },
+  {
+    key: 'legitimacy_government', category: 'crime', unit: 'share', scope: 'community',
+    // LEGITIMACY is the normative belief this holder's rule is right,
+    // not just effective — real public opinion for the state.
+    compute: (ctx) => authority.legitimacyOf(ctx.worldState, ctx.communityId).government,
+  },
+  {
+    key: 'legitimacy_faction', category: 'crime', unit: 'share', scope: 'community',
+    // A faction has no polling and no election; its real equivalent is
+    // residents' own `keys.feelingToward` it, built from their actual
+    // memories. Null where nobody here has ever formed one — unmeasured,
+    // never a zero standing in for an opinion nobody holds.
+    compute: (ctx) => authority.legitimacyOf(ctx.worldState, ctx.communityId).faction,
+  },
+  {
     key: 'state_declined_share', category: 'crime', unit: 'share', scope: 'community',
     // Of everything that reached a decision here, the share the state
     // declined to prosecute — because it does not reach, or because the

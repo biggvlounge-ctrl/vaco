@@ -4648,3 +4648,28 @@ and `underdog` to whichever entrant was listed first. Fixed by
 sorting a local copy by `entityId` before either reduce; one new
 exact-tie test added to `test/contest.test.js`. See CLAUDE.md's
 two-hundred-and-seventy-second standing rule.
+
+### CONTROL / AUTHORITY / LEGITIMACY, named and separate, for governments and factions (closes task #215)
+`authority.js#writOf` already computed four real terms per area --
+`trust`, `reach`, `grip`, `standing` -- and blended them into one
+scalar because its one consumer, `prosecutes`, only ever needed a
+single threshold. This task asked for the three real ideas sitting
+inside that blend to be exposed on their own, and read for whichever
+faction holds the ground the same way they already are for the
+state. Three new exported functions, no change to `writOf`'s own
+math: `controlOf` (physical possession of the ground -- the exact
+territorial-hold math `gripTerm` already had, extracted into
+`rawFactionHoldOf` so the two can never drift apart), `authorityOf`
+(capacity to make compliance happen, independent of who holds the
+ground -- trust+reach for the state, the faction's own real
+`organization.power` trait for the faction), and `legitimacyOf` (the
+normative belief this holder's rule is right -- real public opinion
+for the state and, since a faction has no polling or election, the
+real mean `keys.feelingToward` it that this community's own
+residents actually hold, from their own memories, null where nobody
+has formed one). Six new `statistics.js` entries
+(`control_government`/`control_faction`,
+`authority_government`/`authority_faction`,
+`legitimacy_government`/`legitimacy_faction`), five new tests in
+`test/authority.test.js`. See CLAUDE.md's
+two-hundred-and-seventy-third standing rule.

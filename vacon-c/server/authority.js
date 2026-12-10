@@ -110,6 +110,49 @@
 // government. It reads four numbers other modules own and combines
 // them. If it ever starts deciding something one of those modules
 // should decide, it has grown into a duplicate and should be cut back.
+//
+// ---------------------------------------------------------------------
+// controlOf / authorityOf / legitimacyOf — task #215
+//
+// `writOf` blends four real terms into one scalar on purpose — `
+// prosecutes` only ever needs one threshold. But "separate CONTROL /
+// AUTHORITY / LEGITIMACY tracking for governments and factions" is
+// asking for the three real, DISTINCT ideas sitting inside that blend
+// to be exposed on their own, named, and read for a faction the same
+// way they already are for the state — not a second model, the SAME
+// four terms, regrouped and reported.
+//
+//   CONTROL      physical possession of the ground. `gripTerm`
+//                already computes a faction's real territorial hold
+//                (`organization.territory`/`.power`, weighted by block
+//                status) and returns only the state's inverted
+//                complement; `rawFactionHoldOf` is that same
+//                computation, extracted once so neither copy can drift,
+//                and `controlOf` reports both sides of it.
+//   AUTHORITY     capacity to make compliance happen, independent of
+//                 whose ground this is. For the state that is `trust`
+//                 and `reach` averaged — belief in the police and
+//                 policing that actually arrives — neither of which
+//                 depends on who holds the blocks. A faction has no
+//                 police to be trusted or infrastructure to reach with;
+//                 its real equivalent is the same `organization.power`
+//                 trait `gripTerm`/`holderOf` already read as coercive
+//                 capacity.
+//   LEGITIMACY    the normative belief that this holder's rule is
+//                 right, not just effective. For the state that is
+//                 `standing` — `politics.snapshotPublicOpinion`. A
+//                 faction has no polling and no election; what it DOES
+//                 have is real residents' real `keys.feelingToward` it,
+//                 built from actual memories of what it has done —
+//                 null where nobody here has formed one, the same
+//                 "unmeasured is not a verdict" rule every term in this
+//                 file already holds, never a zero standing in for an
+//                 opinion nobody has.
+//
+// `writOf`'s own math is untouched — same four term functions, same
+// blend, same regime bands — this only adds a reporting layer beside
+// it, the same relationship `holderOf`/`describeAuthority` already
+// have to `writOf`.
 
 'use strict';
 
@@ -227,7 +270,10 @@ function proximity(worldState, communityId) {
 // Null where no faction holds a block here at all — which is not the
 // same as a faction holding it weakly, and the difference matters:
 // the first is the state unopposed, the second is the state winning.
-function gripTerm(worldState, communityId) {
+// The faction side of `gripTerm`, extracted so `controlOf` (task #215)
+// reads the exact same computation rather than a second copy of it —
+// null means no faction holds any real ground here, 0..1 otherwise.
+function rawFactionHoldOf(worldState, communityId) {
   const blocks = (worldState.territoryBlocks || [])
     .filter((b) => b.community_id === communityId);
   if (blocks.length === 0) return null;
@@ -248,7 +294,12 @@ function gripTerm(worldState, communityId) {
     holds.push((scores.reduce((a, b) => a + b, 0) / scores.length / 100) * weight);
   }
   if (holds.length === 0) return null;
-  const held = Math.max(0, Math.min(1, holds.reduce((a, b) => a + b, 0) / holds.length));
+  return Math.max(0, Math.min(1, holds.reduce((a, b) => a + b, 0) / holds.length));
+}
+
+function gripTerm(worldState, communityId) {
+  const held = rawFactionHoldOf(worldState, communityId);
+  if (held === null) return null;
 
   // **What the state has put on the ground here.** §7's system 35,
   // Military / National Guard, and `military` is a CIVILIZATION
@@ -436,6 +487,74 @@ function describeAuthority(worldState, communityId) {
   };
 }
 
+// Physical possession of the ground, government and faction side by
+// side — see the "controlOf / authorityOf / legitimacyOf" header above.
+// `factionId` is `holderOf`'s own strongest-hold read, so a caller who
+// wants to know WHOSE control this is reads the one real function this
+// file already uses for that, rather than a second one.
+function controlOf(worldState, communityId) {
+  const faction = rawFactionHoldOf(worldState, communityId);
+  // `gripTerm` is null under exactly the same condition as `faction`
+  // (no faction holds any real ground here) — same source, read twice
+  // rather than duplicated, so the two can never disagree.
+  const government = gripTerm(worldState, communityId);
+  return {
+    government,
+    faction,
+    factionId: faction === null ? null : holderOf(worldState, communityId),
+  };
+}
+
+// Capacity to make compliance happen, independent of who holds the
+// ground. The state's half is `trust`/`reach` averaged — belief in the
+// police and policing that actually arrives, neither of which is about
+// territory. A faction has no police and no stations; its real
+// equivalent is the same `organization.power` trait `gripTerm`/
+// `holderOf` already read as coercive capacity.
+function authorityOf(worldState, communityId) {
+  const parts = [trustTerm(worldState, communityId), reachTerm(worldState, communityId)]
+    .filter((v) => v !== null);
+  const government = parts.length === 0 ? null : parts.reduce((a, b) => a + b, 0) / parts.length;
+
+  const factionId = holderOf(worldState, communityId);
+  let faction = null;
+  if (factionId !== null) {
+    const power = Number(getLiveEntity(worldState, factionId)?.traits?.organization?.power);
+    if (Number.isFinite(power)) faction = Math.max(0, Math.min(1, power / 100));
+  }
+  return { government, faction, factionId };
+}
+
+// The normative belief that this holder's rule is right, not just
+// effective. The state's half is `standing` — real public opinion. A
+// faction has no polling and no election; what real residents here DO
+// have is `keys.feelingToward` it, built from their own actual
+// memories — null where nobody has formed one, never a zero standing
+// in for an opinion nobody holds. Required at call time, same reason
+// `gripTerm` requires `statecraft.js` there rather than at module
+// scope: `keys.js` does not itself require `authority.js`, but every
+// lazy require in this file follows the one pattern rather than two.
+function legitimacyOf(worldState, communityId) {
+  const government = standingTerm(worldState);
+
+  const factionId = holderOf(worldState, communityId);
+  let faction = null;
+  if (factionId !== null) {
+    const keys = require('./keys.js');
+    const residents = (worldState.npcs || []).filter((n) => n.communityId === communityId);
+    const levels = residents
+      .map((resident) => keys.feelingToward(worldState, resident.id, factionId))
+      .filter((v) => v !== null);
+    if (levels.length > 0) {
+      // `feelingToward` is -1..1; rescale to 0..1 so this sits on the
+      // same scale `standing` already does, 0.5 reading as neutral.
+      const mean = levels.reduce((a, b) => a + b, 0) / levels.length;
+      faction = Math.max(0, Math.min(1, (mean + 1) / 2));
+    }
+  }
+  return { government, faction, factionId };
+}
+
 module.exports = {
   GOVERNED_FLOOR,
   CONTESTED_FLOOR,
@@ -445,6 +564,7 @@ module.exports = {
   proximity,
   trustTerm,
   reachTerm,
+  rawFactionHoldOf,
   gripTerm,
   standingTerm,
   writOf,
@@ -453,4 +573,7 @@ module.exports = {
   prosecutes,
   holderOf,
   describeAuthority,
+  controlOf,
+  authorityOf,
+  legitimacyOf,
 };

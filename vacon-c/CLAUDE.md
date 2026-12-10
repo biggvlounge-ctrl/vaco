@@ -16700,3 +16700,57 @@ exact-tie test added to `test/contest.test.js`, confirmed to fail against the ol
 against the fix. Found in the same spirit as this file's own sixteenth standing rule — a
 mechanism can be correct for the entire measured life of this project and still have a real edge
 nobody's random draws had hit yet.
+
+**A two-hundred-and-seventy-third, closing task #215: "separate CONTROL / AUTHORITY /
+LEGITIMACY tracking for governments and factions" — and the real substrate for all three was
+already sitting inside one file, blended on purpose for a different reason than the one this
+task asked about.**
+
+`server/authority.js#writOf` already computes exactly four real, named terms per community —
+`trust` (`policing.trustIn`), `reach` (`infrastructure.serviceLevel('public_safety')` scaled by
+condition and distance), `grip` (a faction's real territorial hold, inverted to the state's
+remaining share), `standing` (government approval) — and blends them into one scalar `writ`
+because `prosecutes`, the file's one real consumer, only ever needs a single threshold. That is
+the right call for `prosecutes` and the wrong shape for what this task asked: three distinct
+political-science ideas sitting inside that blend, never exposed on their own, and never once
+read for a FACTION the way they already are for the state.
+
+**CONTROL, AUTHORITY and LEGITIMACY are not three new mechanisms — they are the same four terms,
+regrouped and reported for both holders.** `controlOf` is physical possession of the ground:
+`rawFactionHoldOf` is `gripTerm`'s own faction-side computation, extracted once (so neither copy
+can drift) rather than duplicated, and `controlOf` reports both the state's inverted share and
+the faction's raw one side by side, with `holderOf` naming whose it is — the one real function
+this file already uses for that question. `authorityOf` is capacity to make compliance happen,
+independent of who holds the ground: `trust`+`reach` averaged for the state (neither term is
+about territory at all), and the faction's own real `organization.power` trait — the identical
+coercive-capacity reading `gripTerm`/`holderOf` already use — for the faction, since a faction has
+no police to be trusted and no station to reach with.
+
+**LEGITIMACY is the one term with no faction-side analog anywhere in the schema, and it needed a
+real one rather than an invented zero.** `standing` is real public opinion, world-scoped, built
+from `politics.snapshotPublicOpinion` — a government has polling and elections; a faction has
+neither. What a faction DOES have, already real and already generic, is `keys.feelingToward` —
+built from actual `entity_id`/`related_entity_ids`/`emotion_level` memory rows, and workable on
+ANY entity pair, person or organization, because `organizations.leader_id REFERENCES
+entities(id)` already puts both in the same id space (the fiftieth standing rule's own finding,
+reused here rather than rebuilt). `legitimacyOf`'s faction half is the real mean
+`feelingToward` this community's own residents hold toward whoever holds the ground, rescaled
+from `feelingToward`'s native -1..1 to the same 0..1 scale `standing` already reports on — null
+where nobody here has ever formed a memory of them, the same "unmeasured is not a verdict" rule
+every term in this file already holds, never a zero standing in for an opinion nobody has.
+
+**`writOf`'s own math is completely untouched.** `rawFactionHoldOf`'s extraction from `gripTerm`
+is output-preserving by construction (the exact same loop, same weights, same clamp, just named
+and callable on its own), confirmed by re-running `test/authority.test.js`'s existing twelve
+tests unchanged before adding a line for task #215. The three new functions are a reporting layer
+beside the blend, the same relationship `holderOf`/`describeAuthority` already have to `writOf` —
+not a second, disagreeing model of what the state's rule is, which this file's own "What this is
+NOT" section already warns against building.
+
+Six new `statistics.js` entries (`control_government`/`control_faction`,
+`authority_government`/`authority_faction`, `legitimacy_government`/`legitimacy_faction`, all
+`category: 'crime'`, `unit: 'share'`, `scope: 'community'`, alongside the pre-existing single
+blended `state_authority`) and five new tests in `test/authority.test.js` (plus a `memories`
+option added to that file's own `stateWorld` fixture, since nothing there had ever needed to seed
+one before) close it. No new file, no new schema column, no new mechanic a faction's own real
+traits and residents' own real memories didn't already carry.

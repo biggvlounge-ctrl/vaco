@@ -47,6 +47,7 @@ const worldgen = require('../server/worldgen.js');
 function stateWorld({
   trust = null, safetyCapacity = null, safetyCondition = 100,
   factionHold = null, blockStatus = 'controlled', approval = null, residents = 2,
+  memories = [],
 } = {}) {
   const w = {
     tick: 100,
@@ -61,6 +62,7 @@ function stateWorld({
       id: 1, faction_id: 50, city_id: 1, community_id: 9, status: blockStatus,
     }],
     organizations: [],
+    memories,
     entityTraits: [], beliefs: [], publicOpinion: [], governments: [],
     crimeIncidents: [], courtCases: [], groupSanctions: [],
   };
@@ -350,5 +352,104 @@ test('a settlement can report which regime it is under', () => {
     assert.ok(cell, `${key} is not in the catalogue`);
     assert.equal(cell.unit, 'share');
     assert.ok(cell.value === null || (cell.value >= 0 && cell.value <= 1));
+  }
+});
+
+// -- task #215: CONTROL / AUTHORITY / LEGITIMACY, named and separate ------
+
+test('controlOf splits the same territorial hold writOf already blends', () => {
+  const noFaction = authority.controlOf(stateWorld({}), 9);
+  assert.deepEqual(noFaction, { government: null, faction: null, factionId: null });
+
+  const w = stateWorld({ factionHold: 90, blockStatus: 'fortified' });
+  const control = authority.controlOf(w, 9);
+  // No garrison in this fixture, so `gripTerm` is exactly the
+  // complement of the raw hold — the one relationship `controlOf` is
+  // built to expose rather than reinvent.
+  assert.equal(control.faction, authority.rawFactionHoldOf(w, 9));
+  assert.equal(control.government, authority.gripTerm(w, 9));
+  assert.ok(Math.abs(control.government + control.faction - 1) < 1e-9,
+    'government and faction control should be exact complements with no garrison');
+  assert.equal(control.factionId, w.organizations[0].id);
+  assert.equal(control.factionId, authority.holderOf(w, 9));
+});
+
+test('authorityOf is enforcement capacity, not who holds the ground', () => {
+  // Government authority reads trust/reach alone -- a faction holding
+  // every block here changes nothing about it.
+  const base = { trust: 80, safetyCapacity: 100, safetyCondition: 100 };
+  const clear = authority.authorityOf(stateWorld(base), 9);
+  const held = authority.authorityOf(
+    stateWorld({ ...base, factionHold: 90, blockStatus: 'fortified' }), 9,
+  );
+  assert.equal(clear.government, held.government,
+    'a faction holding the ground should not move the state\'s own trust/reach reading');
+  assert.equal(clear.faction, null, 'no faction holds ground, so it has no authority reading');
+
+  // The faction's own real coercive capacity -- the identical
+  // organization.power trait gripTerm/holderOf already read.
+  const w = stateWorld({ factionHold: 60, blockStatus: 'controlled' });
+  const reading = authority.authorityOf(w, 9);
+  assert.equal(reading.factionId, w.organizations[0].id);
+  assert.equal(reading.faction, 0.6, `expected power 60/100, got ${reading.faction}`);
+});
+
+test('legitimacyOf: government reads standing; a faction with no history has none', () => {
+  const backed = authority.legitimacyOf(stateWorld({ approval: 90 }), 9);
+  const despised = authority.legitimacyOf(stateWorld({ approval: 10 }), 9);
+  assert.ok(backed.government > despised.government);
+
+  const noGovernment = authority.legitimacyOf(stateWorld({}), 9);
+  assert.equal(noGovernment.government, null);
+
+  // A faction holds the ground but nobody here has ever formed a real
+  // memory of it -- unmeasured, not a verdict of illegitimacy.
+  const held = authority.legitimacyOf(
+    stateWorld({ factionHold: 60, blockStatus: 'controlled' }), 9,
+  );
+  assert.equal(held.faction, null);
+  assert.notEqual(held.factionId, null);
+});
+
+test('legitimacyOf: a faction\'s standing with residents comes from their own real memories', () => {
+  const w = stateWorld({ factionHold: 60, blockStatus: 'controlled', residents: 2 });
+  const factionId = w.organizations[0].id;
+
+  // Resident 1 remembers the faction well; resident 2 remembers it
+  // badly -- real, opposite memories, not an invented split.
+  w.memories = [
+    { entity_id: 1, related_entity_ids: [factionId], emotion_level: 80 },
+    { entity_id: 2, related_entity_ids: [factionId], emotion_level: -40 },
+  ];
+  const mixed = authority.legitimacyOf(w, 9);
+  // Mean emotion (80 + -40) / 2 = 20, rescaled (20/100 + 1) / 2 = 0.6.
+  assert.ok(Math.abs(mixed.faction - 0.6) < 1e-9, `expected 0.6, got ${mixed.faction}`);
+
+  const liked = stateWorld({ factionHold: 60, blockStatus: 'controlled', residents: 1 });
+  liked.memories = [
+    { entity_id: 1, related_entity_ids: [liked.organizations[0].id], emotion_level: 90 },
+  ];
+  const resented = stateWorld({ factionHold: 60, blockStatus: 'controlled', residents: 1 });
+  resented.memories = [
+    { entity_id: 1, related_entity_ids: [resented.organizations[0].id], emotion_level: -90 },
+  ];
+  assert.ok(authority.legitimacyOf(liked, 9).faction > authority.legitimacyOf(resented, 9).faction,
+    'a faction remembered well should read as more legitimate than one remembered badly');
+});
+
+test('the catalogue reports all three, for both the state and whoever holds the ground', () => {
+  const w = engine.WorldState;
+  const profile = statistics.profileFor(w, w.communities[0].id);
+  for (const key of [
+    'control_government', 'control_faction',
+    'authority_government', 'authority_faction',
+    'legitimacy_government', 'legitimacy_faction',
+  ]) {
+    const cell = profile.statistics[key];
+    assert.ok(cell, `${key} is not in the catalogue`);
+    assert.equal(cell.unit, 'share');
+    assert.equal(cell.category, 'crime');
+    assert.ok(cell.value === null || (cell.value >= 0 && cell.value <= 1),
+      `${key} read ${cell.value}, outside 0..1`);
   }
 });
