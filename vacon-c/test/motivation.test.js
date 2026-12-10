@@ -526,3 +526,28 @@ test('both a real dog and a real cat count as real companionship, regardless of 
   assert.equal(motivation.SATISFIERS.friendship(ctx, dogOwner), companions.COMPANION_FRIENDSHIP_FLOOR);
   assert.equal(motivation.SATISFIERS.friendship(ctx, catOwner), companions.COMPANION_FRIENDSHIP_FLOOR);
 });
+
+// ---------------------------------------------------------------------------
+// Task #205 — a real child's own `play` habit reads the same way
+// `gathering` already does, folded in by the same Math.max.
+// ---------------------------------------------------------------------------
+
+test('friendship reads a real play habit the same way it reads gathering, task #205', () => {
+  const w = world();
+  const npc = { id: 1 };
+  w.npcs.push(npc);
+  w.habits.push({ entity_id: npc.id, habit_name: 'play', strength: 80 });
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.friendship(ctx, npc), 0.8);
+});
+
+test('a real play habit never lowers friendship below what gathering or trusted relationships already provide', () => {
+  const w = world();
+  const npc = { id: 1 };
+  w.npcs.push(npc);
+  w.habits.push({ entity_id: npc.id, habit_name: 'gathering', strength: 100 });
+  w.habits.push({ entity_id: npc.id, habit_name: 'play', strength: 10 });
+  const ctx = motivation.contextFor(w);
+  assert.equal(motivation.SATISFIERS.friendship(ctx, npc), 1,
+    'a weaker real play habit must never pull friendship down from what gathering already provides');
+});

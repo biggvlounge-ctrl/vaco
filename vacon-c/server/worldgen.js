@@ -1881,7 +1881,7 @@ function generateWorld(options = {}) {
       // Derived from their situation rather than invented: everybody
       // rests and eats, and somebody with a job has somewhere to be.
       for (const npc of residents) {
-        behavior.seedRoutine(w, npc.id, { tick });
+        behavior.seedRoutine(w, npc.id, { tick, ageYears: mortality.ageInYears(w, npc, tick) });
       }
 
       // ---- what they want ---------------------------------------------

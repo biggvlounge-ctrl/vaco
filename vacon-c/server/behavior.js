@@ -97,6 +97,7 @@ const SLOT_FOR_EVENT = {
   eat: 'midday',
   work: 'morning',
   gathering: 'evening',
+  play: 'evening',
 };
 
 function intervals(worldState) {
@@ -573,6 +574,18 @@ function workplaceOf(worldState, entityId) {
   return site ? site.id : null;
 }
 
+// The real city an entity lives in, by the same `npc.communityId` ->
+// `communities.city_id` hop `statecraft.js#runSchooling` already walks
+// for the identical reason: a social-media check (task #205) is a per-
+// CITY fact (`media.availableChannels`'s own second argument), not a
+// per-entity one, and this is the one place in this file that needs it.
+function cityOf(worldState, entityId) {
+  const npc = (worldState.npcs || []).find((n) => n.id === entityId);
+  if (!npc || npc.communityId == null) return null;
+  const community = (worldState.communities || []).find((c) => c.id === npc.communityId);
+  return community?.city_id ?? null;
+}
+
 // The routine somebody keeps. **Every field the schema offers is
 // filled where the world can say what it should be**, which before
 // this meant: event type and frequency only, with `time_slot` and
@@ -580,7 +593,7 @@ function workplaceOf(worldState, entityId) {
 // 185 properties stood in it. Nobody went anywhere, and nothing
 // happened at any particular time of day.
 function seedRoutine(worldState, entityId, options = {}) {
-  const { tick = worldState.tick ?? 0 } = options;
+  const { tick = worldState.tick ?? 0, ageYears = null } = options;
   const added = [];
 
   const has = (type) => worldState.scheduleEvents.some(
@@ -617,6 +630,27 @@ function seedRoutine(worldState, entityId, options = {}) {
     (m) => m.entity_id === entityId && m.status !== 'left',
   );
   if (belongs) add('gathering', 'weekly', null);
+
+  // **Task #205: the one real routine `entityOrganizationMemberships`
+  // can never give a child.** `students.js`'s own header keeps
+  // enrollees (`npc.schoolEnrolled`) deliberately OUT of that table —
+  // joining thousands of real students onto an adult-calibrated
+  // membership roster would make it dilution rather than depth — so the
+  // `belongs` check above can never be true for a child, and a child
+  // generated into this engine has never had a single real play/social
+  // schedule event of any kind. Gated on real age rather than on
+  // `schoolEnrolled`: a toddler plays outside before `SCHOOL_AGE_MIN`
+  // (5) and this is a childhood routine, not an attendance record.
+  // `crime.IDLE_YOUTH_AGE_RANGE[0]` (14) is read rather than copied, so
+  // this can never drift out of step with where that file's own real,
+  // already-built idle-youth-mischief mechanic (task #166) takes over
+  // for the OLDER half of this exact age question — nobody is modelled
+  // by both at once. Daily, not weekly like `gathering`: a child plays
+  // most days, not once a week on an organization's own schedule.
+  if (ageYears !== null) {
+    const crime = require('./crime.js');
+    if (ageYears < crime.IDLE_YOUTH_AGE_RANGE[0]) add('play', 'daily', home);
+  }
 
   void tick;
   return added;
@@ -680,6 +714,22 @@ function runBehavior(worldState) {
     // other way — a restore, a fixture, a scenario.
     if (!living.has(event.entity_id)) continue;
     if (!isDue(worldState, event)) continue;
+    // **Task #205's own real tie to "without social media," checked
+    // live rather than baked in at seed time.** `media.availableChannels`
+    // already answers, per city, whether `social_media` is actually
+    // reachable (`computing` era AND a standing `internet` site) — the
+    // same real gate `ecosystemLinks.js`/`infrastructureSabotage.js`
+    // already read for the identical channel. A `play` event is left
+    // DUE, with `tick_last_occurred` untouched, while social media is
+    // up in this child's city — the habit does not grow, because the
+    // real behaviour this models is not happening, and the next tick
+    // checks again rather than waiting out a missed daily window. Once
+    // it genuinely IS down, the normal daily cadence below resumes.
+    if (event.event_type === 'play') {
+      const media = require('./media.js');
+      const cityId = cityOf(worldState, event.entity_id);
+      if (media.availableChannels(worldState, cityId).includes('social_media')) continue;
+    }
     event.tick_last_occurred = worldState.tick;
     reinforceHabit(worldState, event.entity_id, event.event_type, { amount: 2 });
   }
@@ -791,6 +841,7 @@ module.exports = {
   HARMFUL_HABIT,
   homeOf,
   workplaceOf,
+  cityOf,
   TICK_INTERVALS,
   FREQUENCIES,
   MOOD_BANDS,

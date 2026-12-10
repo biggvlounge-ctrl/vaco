@@ -82,6 +82,57 @@ test('eligibleCandidates excludes existing members and anyone currently imprison
   assert.equal(candidates.length, 38);
 });
 
+// ---------------------------------------------------------------------------
+// Found building task #205, not by this file: nothing excluded a real
+// member of a RIVAL gang from being recruited into a second one, which
+// `turfWars.js#gangRostersIn` then fields onto both sides of the same
+// fight and `groupFights.resolveGroupFight` correctly refuses outright.
+// ---------------------------------------------------------------------------
+
+test('eligibleCandidates excludes a real member of a rival gang, never just this one', () => {
+  const w = dangerousWorld();
+  const gangA = organization(w);
+  const gangB = organization(w);
+  membership.joinOrganization(w, { entityId: 3, organizationId: gangB.id, role: 'lieutenant' });
+
+  const candidates = recruitment.eligibleCandidates(w, gangA.id, 1).map((n) => n.id);
+  assert.ok(!candidates.includes(3),
+    'a real lieutenant of a rival gang was offered as a fresh recruit for this one');
+});
+
+test('eligibleCandidates still allows a real non-gang member (e.g. an employee) to be recruited', () => {
+  const w = dangerousWorld();
+  const gang = organization(w);
+  const hospital = organization(w, { type: 'hospital' });
+  membership.joinOrganization(w, { entityId: 4, organizationId: hospital.id, role: 'employee' });
+
+  const candidates = recruitment.eligibleCandidates(w, gang.id, 1).map((n) => n.id);
+  assert.ok(candidates.includes(4),
+    'a real double life (employed elsewhere, not yet in any gang) must still be a real recruit');
+});
+
+test('runChaosRecruitment never lets a real community produce a dual-gang membership over time', () => {
+  // The real regression: a generated world ran this exact pipeline for
+  // 600 ticks and produced one real person holding real membership in
+  // two real rival gangs at once, which `groupFights.resolveGroupFight`
+  // then correctly refused to resolve a fight for.
+  const w = dangerousWorld();
+  const gangA = organization(w);
+  const gangB = organization(w);
+  for (let tick = 400; tick < 1000; tick += 1) {
+    recruitment.runChaosRecruitment(w, { tick });
+  }
+  const byEntity = new Map();
+  for (const m of w.entityOrganizationMemberships) {
+    if (![gangA.id, gangB.id].includes(m.organization_id)) continue;
+    if (!byEntity.has(m.entity_id)) byEntity.set(m.entity_id, new Set());
+    byEntity.get(m.entity_id).add(m.organization_id);
+  }
+  for (const [entityId, orgIds] of byEntity) {
+    assert.ok(orgIds.size < 2, `entity ${entityId} ended up in both rival gangs`);
+  }
+});
+
 test('runChaosRecruitment never recruits when no gang is present in the community, how ever dangerous it is', () => {
   const w = dangerousWorld(); // no organizations at all
   let anyRecruit = false;

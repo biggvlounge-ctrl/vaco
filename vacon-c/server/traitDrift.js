@@ -144,6 +144,18 @@ const EXERCISES = {
     ['social', 'Group Loyalty'],
     ['social', 'Charisma'],
   ],
+  // **Task #205's own real child routine** — peer play is where a real
+  // social skillset actually gets built before adulthood, the literal
+  // substance of "real social-skill growth without social media."
+  // Charisma overlaps `gathering` on purpose (both are real social
+  // interaction); Network Reach is the half `gathering`'s own adult,
+  // organization-bound reading does not cover — a wider real circle of
+  // people, built through unstructured childhood play rather than
+  // organizational membership.
+  play: [
+    ['social', 'Charisma'],
+    ['social', 'Network Reach'],
+  ],
   // **The habit of turning up to the community game**, formed by
   // `server/competition.js` on everybody who enters one. This is the
   // entry that makes athleticism something a person becomes rather than

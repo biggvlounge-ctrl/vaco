@@ -4434,3 +4434,36 @@ no new code --- `missionVariety.offerBusinessMission` (task #128)
 already covers founding one. `offerHookupMission` names a real failed
 row of the matching type in the worker's own city. 14 new tests. See
 CLAUDE.md's two-hundred-and-sixty-fourth standing rule.
+
+### Positive aspects of chaos -- a real child's own play routine, and its real tie to no social media (closes task #205)
+`behavior.js#seedRoutine` gave the real weekly `gathering` social habit
+only to someone with a real `entityOrganizationMemberships` row ---
+and `students.js` deliberately keeps enrollees out of that table, so a
+child in this engine has never had `gathering`, or anything else,
+ever. Gated on real age rather than on `npc.schoolEnrolled`
+(`crime.IDLE_YOUTH_AGE_RANGE[0]`, read live so it can never drift from
+where task #166's own idle-youth mechanic takes over for the older
+half of the same question): a real, new, daily `play` schedule event
+at home.
+
+The real tie to "without social media" is checked live, every tick,
+not baked in at seed time: `media.availableChannels` already answers
+whether `social_media` is reachable in that child's own city, and the
+habit is left pending rather than grown for as long as it is. New
+`behavior.js#cityOf` helper; `motivation.js`'s own `friendship`
+satisfier now also reads the real `play` habit, folded in by the same
+`Math.max` discipline task #186's companion floor already
+established. `worldgen.js` and `justice.js#release` now pass a real
+age into `seedRoutine`. 12 new tests (plus a new `traitDrift
+.EXERCISES.play` entry a pre-existing guard required). See CLAUDE.md's
+two-hundred-and-sixty-fifth standing rule.
+
+**Also found and fixed in this round, not caused by it:**
+`recruitment.js#eligibleCandidates` never excluded a real member of a
+DIFFERENT, rival gang --- so a long-running world could (and, once
+this round's own id-shift finally produced the right population,
+did) recruit the same person into two rival gangs at once, which
+`groupFights.resolveGroupFight` then correctly refused to resolve a
+fight for. Now excludes any real member of any OTHER real gang,
+leaving every other real multi-membership case (a job alongside a
+gang) untouched. 3 new tests in `test/recruitment.test.js`.

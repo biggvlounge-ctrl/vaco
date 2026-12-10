@@ -504,7 +504,9 @@ function release(worldState, entityId, options = {}) {
   // somebody released has rest and eat and no work until the economy
   // hires them again. That is the consequence doing its own arithmetic
   // rather than a penalty applied on top.
-  behavior.seedRoutine(worldState, entityId, { tick });
+  behavior.seedRoutine(worldState, entityId, {
+    tick, ageYears: mortality.ageInYears(worldState, npc, tick),
+  });
 
   // Same real prison the conviction pointed at, if any — the release
   // is leaving the place the sentence actually named, not a second,

@@ -131,19 +131,45 @@ function leadershipGrowthMultiplierFor(worldState, leaderEntityId) {
 // a copy of the gang mechanism's own shape.
 
 // Real residents of a community who are not already a member of this
-// organization and are not currently behind bars — the one filter
-// `membership.organizationPresence`'s own resident count does not
-// apply, because recruiting someone who is physically imprisoned onto
-// the street is not a real possibility this engine should model as
-// one.
+// organization, not already in any OTHER real gang, and are not
+// currently behind bars — the one filter `membership
+// .organizationPresence`'s own resident count does not apply, because
+// recruiting someone who is physically imprisoned onto the street is
+// not a real possibility this engine should model as one.
+//
+// **Found while building task #205, not by this file.** Nothing here
+// ever excluded a candidate who already held a real membership in a
+// DIFFERENT gang — `joinOrganization` itself has no exclusivity check
+// at all, correctly, since this engine's own real multi-membership
+// cases (a hospital employee who is also a gang lieutenant) are real.
+// Two RIVAL gangs is not one of those: `turfWars.js#gangRostersIn`
+// fields BOTH gangs' real rosters from the same membership table, and
+// `groupFights.resolveGroupFight` already refuses outright the moment
+// one real person shows up on both sides of its own fight —
+// correctly, since nobody can fight themselves. This was always
+// reachable; it surfaced here only because task #205's own new
+// per-child schedule events shift every later `nextEntityId`, which is
+// what finally produced a population where it happened. `isGang`
+// (`membership.js`, already real and exported) is the one check this
+// needed.
 function eligibleCandidates(worldState, organizationId, communityId) {
   const memberIds = new Set(
     (worldState.entityOrganizationMemberships || [])
       .filter((m) => m.organization_id === organizationId)
       .map((m) => m.entity_id),
   );
+  const rivalGangMemberIds = new Set(
+    (worldState.entityOrganizationMemberships || [])
+      .filter((m) => {
+        if (m.organization_id === organizationId) return false;
+        const organization = (worldState.organizations || []).find((o) => o.id === m.organization_id);
+        return membership.isGang(organization);
+      })
+      .map((m) => m.entity_id),
+  );
   return (worldState.npcs || []).filter(
-    (n) => n.communityId === communityId && n.status !== 'imprisoned' && !memberIds.has(n.id),
+    (n) => n.communityId === communityId && n.status !== 'imprisoned'
+      && !memberIds.has(n.id) && !rivalGangMemberIds.has(n.id),
   );
 }
 

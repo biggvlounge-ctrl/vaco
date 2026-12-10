@@ -521,3 +521,135 @@ test('the engine exposes behavior bound to its own WorldState', () => {
   // without advancing the tick would age somebody's habits outside time.
   assert.equal(engine.runBehavior, undefined);
 });
+
+// ---------------------------------------------------------------------------
+// Task #205 — a real child's own play routine, and its real tie to
+// "without social media." `entityOrganizationMemberships` can never give
+// a child a `gathering` schedule (students.js keeps enrollees out of it
+// on purpose), so this is the one real schedule event a child could ever
+// have had and never did.
+// ---------------------------------------------------------------------------
+
+test('seedRoutine gives a real child under the idle-youth age boundary a daily play routine at home', () => {
+  const crime = require('../server/crime.js');
+  const child = engine.generateNPC();
+  const home = engine.generateProperty({ name: 'Child Home', type: 'residential', value: 50000 });
+  child.home_property_id = home.id;
+
+  const added = behavior.seedRoutine(
+    engine.WorldState, child.id, { tick: engine.WorldState.tick, ageYears: crime.IDLE_YOUTH_AGE_RANGE[0] - 1 },
+  );
+  const play = added.find((e) => e.event_type === 'play');
+  assert.ok(play, 'a real child under the boundary must get a real play routine');
+  assert.equal(play.frequency, 'daily');
+  assert.equal(play.location_property_id, home.id);
+});
+
+test('seedRoutine withholds play from someone at or past the idle-youth age boundary with no organization', () => {
+  const crime = require('../server/crime.js');
+  const teen = engine.generateNPC();
+  const added = behavior.seedRoutine(
+    engine.WorldState, teen.id, { tick: engine.WorldState.tick, ageYears: crime.IDLE_YOUTH_AGE_RANGE[0] },
+  );
+  assert.equal(added.find((e) => e.event_type === 'play'), undefined,
+    'task #166\'s own idle-youth mechanic takes over at this age, not this one');
+});
+
+test('seedRoutine adds no play routine at all when age is not given, matching every pre-existing caller', () => {
+  const npc = engine.generateNPC();
+  const added = behavior.seedRoutine(engine.WorldState, npc.id, { tick: engine.WorldState.tick });
+  assert.equal(added.find((e) => e.event_type === 'play'), undefined);
+});
+
+test('behavior.cityOf resolves the real city through communityId, and null otherwise', () => {
+  const community = engine.generateCommunity({ cityId: 777, name: 'Elsewhere Block' });
+  const npc = engine.generateNPC();
+  npc.communityId = community.id;
+  assert.equal(behavior.cityOf(engine.WorldState, npc.id), 777);
+
+  const noCommunity = engine.generateNPC();
+  assert.equal(behavior.cityOf(engine.WorldState, noCommunity.id), null);
+  assert.equal(behavior.cityOf(engine.WorldState, -99999), null, 'no such entity');
+});
+
+// An isolated, hand-built world for the media gate specifically — the
+// same shape `test/media.test.js#mediaWorld` already uses, and for the
+// same reason: `media.availableChannels` reads `civilizations`,
+// `technologyEras` and `civilizationTechnologyProgress`, none of which
+// this file's own shared `engine.WorldState` should be mutated to carry
+// just for this one check.
+function playWorld({ tick = 100, eras = [], outletInfluence = 60, internet = 'running' } = {}) {
+  const technology = require('../server/technology.js');
+  const w = {
+    tick,
+    seed: 'behavior-play-test',
+    npcs: [],
+    properties: [],
+    communities: [{ id: 1, city_id: 1, population: 10 }],
+    cities: [{ id: 1, name: 'Testbed' }],
+    civilizations: [{ id: 1, name: 'Test', era: null, stability_index: 50 }],
+    technologyEras: [],
+    civilizationTechnologyProgress: [],
+    organizations: [],
+    infrastructure: [],
+    employmentRecords: [],
+    entityOrganizationMemberships: [],
+    entityTraits: [],
+    scheduleEvents: [],
+    habits: [],
+    entityState: [],
+    pendingObservations: [],
+    nextEntityId: 1000,
+  };
+  technology.seedTechnologyEras(w);
+  const byName = new Map(w.technologyEras.map((e) => [e.name, e]));
+  for (const name of eras) {
+    const era = byName.get(name);
+    w.civilizationTechnologyProgress.push({ civilization_id: 1, era_id: era.id, unlocked_tick: 1 });
+  }
+  if (outletInfluence !== null) {
+    w.organizations.push({ id: 500, name: 'The Record', type: 'media', influence: outletInfluence });
+  }
+  if (internet !== 'absent') {
+    w.infrastructure.push({
+      id: 1, city_id: 1, type: 'internet', condition: 80, maintenance_level: 50,
+      age: 0, capacity: null, funding: 50,
+      failed_since_tick: internet === 'failed' ? tick - 5 : null,
+      repair_ticks: internet === 'failed' ? 20 : null,
+    });
+  }
+  return w;
+}
+
+test('a real play habit does not grow while this child\'s city can still reach social media', () => {
+  // The same four eras `test/media.test.js` already proves reach
+  // `social_media` (stone_tools, writing, electricity, computing), with
+  // a real outlet and running internet.
+  const w = playWorld({ eras: ['stone_tools', 'writing', 'electricity', 'computing'] });
+  const child = { id: 1, status: 'active', communityId: 1, home_property_id: null, createdTick: 0 };
+  w.npcs.push(child);
+  behavior.seedRoutine(w, child.id, { tick: w.tick, ageYears: 10 });
+
+  behavior.runBehavior(w);
+  assert.equal(w.habits.find((h) => h.entity_id === child.id && h.habit_name === 'play'), undefined,
+    'social media is reachable here, so the real play habit must not have grown');
+  const event = w.scheduleEvents.find((e) => e.entity_id === child.id && e.event_type === 'play');
+  assert.equal(event.tick_last_occurred, null,
+    'left due, not consumed — the habit is pending, not skipped for the day');
+});
+
+test('a real play habit grows once this child\'s city genuinely cannot reach social media', () => {
+  // The same single era `test/media.test.js` already proves reaches
+  // only `word_of_mouth`.
+  const w = playWorld({ eras: ['stone_tools'] });
+  const child = { id: 1, status: 'active', communityId: 1, home_property_id: null, createdTick: 0 };
+  w.npcs.push(child);
+  behavior.seedRoutine(w, child.id, { tick: w.tick, ageYears: 10 });
+
+  behavior.runBehavior(w);
+  const habit = w.habits.find((h) => h.entity_id === child.id && h.habit_name === 'play');
+  assert.ok(habit, 'with no reachable social media, the real play routine must reinforce');
+  assert.ok(habit.strength > 0);
+  const event = w.scheduleEvents.find((e) => e.entity_id === child.id && e.event_type === 'play');
+  assert.equal(event.tick_last_occurred, w.tick);
+});

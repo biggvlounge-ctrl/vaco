@@ -560,8 +560,15 @@ const SATISFIERS = {
   // trusted friends is unaffected by also owning a dog, and somebody
   // with none is never worse off for having one. See
   // `companions.js`'s own header.
+  // **A fourth real term, task #205.** `habitStrength(npc.id, 'play')`
+  // is the real, child-only routine `behavior.js#seedRoutine` now seeds
+  // for anyone too young for `gathering`'s own organization-membership
+  // gate — folded in by the same `Math.max`, never averaged, as every
+  // other term here: a child with real play already satisfied is not
+  // further helped by it, and nobody loses ground for not having it.
   friendship: (ctx, npc) => Math.max(
     ctx.habitStrength(npc.id, 'gathering'),
+    ctx.habitStrength(npc.id, 'play'),
     Math.min(1, (ctx.trustedCount.get(npc.id) ?? 0) / 4),
     ctx.hasCompanionOf(npc.id) ? companions.COMPANION_FRIENDSHIP_FLOOR : 0,
   ),

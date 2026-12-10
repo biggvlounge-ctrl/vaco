@@ -16056,3 +16056,111 @@ city — the identical "name a real target for an already-real verb"
 shape every other mission in this file takes. 7 new tests in
 `test/informalUtilities.test.js`, 6 more in `test/missionVariety.test.js`,
 plus a real-dispatcher test in `test/actions.test.js`.
+
+**A two-hundred-and-sixty-fifth: task #205, "positive aspects of
+chaos — kids playing outside again, real social-skill growth without
+social media" — and the real gap was not a missing mechanic but a
+structural exclusion with a consequence nobody had traced to the end.**
+`behavior.js#seedRoutine` gives `gathering` (the real weekly social
+habit `motivation.js`'s own `friendship` satisfier already reads) only
+to an entity with a real row in `entityOrganizationMemberships` — and
+`students.js`'s own header keeps enrollees (`npc.schoolEnrolled`)
+deliberately OUT of that table, to avoid diluting takeover/cohesion
+math calibrated for adult-sized memberships. Nobody had followed that
+exclusion to where it actually lands: a child in this engine has never
+had `gathering`, has never had anything else either, and has therefore
+never had a single real social/play schedule event of any kind, in any
+world this engine has ever generated.
+
+**Gated on real age, not on `npc.schoolEnrolled`, and the boundary is
+read rather than copied.** A toddler plays outside before
+`statecraft.SCHOOL_AGE_MIN` (5); this is a childhood routine, not an
+attendance record. `crime.IDLE_YOUTH_AGE_RANGE[0]` (14) is the real
+boundary read live (`seedRoutine` lazy-requires `crime.js`, never a
+hardcoded 14), so this can never drift out of step with where task
+#166's own already-built idle-youth-mischief mechanic takes over for
+the OLDER half of the identical age question. Daily, not weekly like
+`gathering` — a child plays most days, not once a week on an
+organization's own schedule — anchored at `homeOf`, the same real
+location `rest`/`eat` already use.
+
+**The real tie to "without social media" is checked live in
+`runBehavior`, never baked into the schedule at seed time.**
+`media.availableChannels(worldState, cityId)` already answers, per
+city, whether `social_media` is actually reachable (`computing` era
+AND a standing `internet` site) — the same real gate
+`ecosystemLinks.js`/`infrastructureSabotage.js` already read for the
+identical channel. A `play` event is left DUE, with
+`tick_last_occurred` untouched, for as long as social media is
+reachable in that child's city: the habit does not grow, because the
+real behaviour this models is not happening, and the very next tick
+checks again rather than the day being silently consumed. The moment
+it genuinely is NOT reachable, the normal daily cadence resumes. This
+needed a new `behavior.js#cityOf` helper (the real `npc.communityId`
+-> `communities.city_id` hop `statecraft.js#runSchooling` already
+walks for the identical reason) and a lazy `require('./media.js')`
+inside `runBehavior` rather than a top-level one — `mortality.js`
+already requires `behavior.js` at its own top level, so a top-level
+require the other way would be the real circular-require trap this
+file has not needed to name before; lazy, inside the function body, it
+resolves safely because `runBehavior` only ever runs after the whole
+module graph has finished loading.
+
+**Folded into `friendship` as a fourth real term, by the identical
+`Math.max` discipline task #186's own companion floor already
+established — never averaged, never a ceiling.**
+`motivation.SATISFIERS.friendship` now also reads
+`ctx.habitStrength(npc.id, 'play')` alongside `gathering`: a child
+with real play already satisfied is not further helped by it, and
+nobody loses ground for lacking it.
+
+**Two real callers, both updated the same way, because `seedRoutine`
+itself cannot safely compute age.** `ageYears` is a new, optional
+`seedRoutine` option rather than a field the function derives itself —
+`mortality.js` already requires `behavior.js` at top level (the
+release-a-routine-on-death seam the sixth standing rule's own sibling
+note already names), so `behavior.js` requiring `mortality.js` back
+would be the exact cycle just avoided for `media.js`. `worldgen.js`'s
+own generation loop and `justice.js#release` (both already require
+`mortality.js` directly) now pass
+`mortality.ageInYears(worldState, npc, tick)` in; a caller that omits
+`ageYears` — there are none left, but the parameter still defaults to
+`null` — gets exactly the pre-existing behaviour, confirmed by its own
+test.
+
+9 new tests in `test/behavior.test.js` (the child/non-child seedRoutine
+split, `cityOf`, and the live media-gated growth/non-growth of the
+habit itself, against an isolated hand-built world in the identical
+style `test/media.test.js#mediaWorld` already established — never the
+shared `engine.WorldState`, for the eighth standing rule's own reason:
+`media.availableChannels` reads `civilizations`/`technologyEras`/
+`civilizationTechnologyProgress`, none of which the shared world should
+be mutated to carry for one test), plus 2 more in `test/motivation.test.js`
+for the friendship term, plus one new `traitDrift.EXERCISES.play` entry
+(`social.Charisma`, `social.Network Reach`) `test/trait-drift.test.js`'s
+own pre-existing "every habit a routine can seed is exercised by
+something" guard caught immediately.
+
+**A real, unrelated defect this round surfaced rather than caused,
+found and fixed in the same pass because the full suite will not stay
+green otherwise.** `recruitment.js#eligibleCandidates` has never
+excluded a real resident who already holds real membership in a
+DIFFERENT gang — `membership.joinOrganization` itself has no
+exclusivity check, correctly, since this engine's own real
+double-life cases (a hospital employee who is also a gang lieutenant)
+are real and must stay possible. Two RIVAL gangs is not one of those:
+`turfWars.js#gangRostersIn` fields BOTH gangs' rosters from the same
+membership table, and `groupFights.resolveGroupFight` already, and
+correctly, refuses outright the instant one real person appears on
+both sides of its own fight. This was always reachable in a long-
+running world; it had simply never been reached by any seed this
+project's own test suite happened to run — until task #205's own new
+per-child schedule events shifted every later `nextEntityId`, which
+produced the first population where it was. `eligibleCandidates` now
+also excludes any real member of any other real gang
+(`membership.isGang`, already real and exported), leaving every other
+multi-membership case — a job alongside a gang, specifically —
+untouched. 3 new tests in `test/recruitment.test.js`, including one
+that runs the real pipeline 600 ticks and asserts no entity ever ends
+up in two rival gangs at once — the exact shape of the regression this
+closes.
