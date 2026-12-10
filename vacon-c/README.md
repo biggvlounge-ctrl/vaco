@@ -4724,3 +4724,31 @@ do it), `suspected` (the victim's own real belief, confirmed or not),
 task #230's future scope, named rather than quietly narrowed. 10 new
 tests in `test/contracting.test.js`. See CLAUDE.md's
 two-hundred-and-seventy-fifth standing rule.
+
+### Undiscovered deaths -- decomposition, delayed discovery, pre-confirmation rumor (closes task #219)
+Every death reached `grief.notifyFamily` the instant it happened --
+right for a witnessed death, wrong for someone who dies alone with
+nobody there to tell anyone. New `server/undiscoveredDeaths.js#livesAlone`
+checks `worldState.npcs` directly for another living resident sharing
+the same real `home_property_id` (null, the safe default, when there
+is no real home on file at all). `recordUndiscovered` defers
+notification -- pushing a real entry onto a new
+`worldState.undiscoveredDeaths` array and giving every living family
+member a real, CERTAIN belief that the person "has not been seen or
+heard from since," carefully worded to never claim death, only
+confirmed absence. `runDiscovery`, wired into `tick.js` right after
+`mortality.runMortality`, is the real, delayed crossing
+(`UNDISCOVERED_DEATH_DELAY_TICKS`, 7 -- one real week) at which
+`grief.notifyFamily` finally runs, reusing task #217's real mechanism
+rather than inventing a second one. `mortality.recordDeath` branches
+on exactly one new condition -- a natural/disease/age death
+(`killerId === null`) of someone who really lives alone -- to choose
+deferred over immediate notification; every other death is
+unaffected. Deliberately scoped to natural causes only: every real
+`killEntity` caller already implies a witness by construction, so a
+witnessed killing's body staying hidden is a different, future
+mechanic, named rather than folded in. Pre-confirmation rumor needed
+zero new code -- `gossip.askAround` (task #50) already surfaces the
+new belief automatically, confirmed end to end. 8 new tests in
+`test/undiscoveredDeaths.test.js`. See CLAUDE.md's
+two-hundred-and-seventy-sixth standing rule.

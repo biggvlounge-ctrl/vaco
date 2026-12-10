@@ -603,15 +603,32 @@ function recordDeath(worldState, options = {}) {
     significance,
   });
 
-  // **Task #217: the family is told, every death, every cause.**
-  // Required at call time — `characterCreation.js` (which this reaches
+  // **Task #217/#219: the family is told — immediately if anyone was
+  // ever going to know right away, delayed if nobody was.** A violent
+  // death always has a real witness (`killerId !== null`, by
+  // construction of every real caller of `killEntity`); a natural
+  // death somebody shared a home with is found the same way any death
+  // in a household is. The one real case left — nobody there to see
+  // it — goes through `undiscoveredDeaths.js` instead, which notifies
+  // the family later, once something in the world actually finds
+  // them, rather than the instant they died.
+  // Required at call time — `characterCreation.js` (which both reach
   // through) requires `mortality.js` itself, so a top-level require
   // here would close that cycle. See `grief.js`'s own header for why
   // this reuses `significance` above rather than inventing a second
   // number for the same fact.
   // eslint-disable-next-line global-require
-  const grief = require('./grief.js');
-  grief.notifyFamily(worldState, { entityId, cause, killerId, tick, significance });
+  const undiscoveredDeaths = require('./undiscoveredDeaths.js');
+  const alone = killerId === null && undiscoveredDeaths.livesAlone(
+    worldState, entityId, npc.home_property_id,
+  );
+  if (alone) {
+    undiscoveredDeaths.recordUndiscovered(worldState, { entityId, cause, tick, significance });
+  } else {
+    // eslint-disable-next-line global-require
+    const grief = require('./grief.js');
+    grief.notifyFamily(worldState, { entityId, cause, killerId, tick, significance });
+  }
 
   return {
     npc,

@@ -88,6 +88,7 @@ const eliteOperations = require('./eliteOperations.js');
 const households = require('./households.js');
 const roguePolice = require('./roguePolice.js');
 const grief = require('./grief.js');
+const undiscoveredDeaths = require('./undiscoveredDeaths.js');
 const fraud = require('./fraud.js');
 const dominance = require('./dominance.js');
 const moveMissions = require('./moveMissions.js');
@@ -1781,6 +1782,14 @@ function advanceTick(worldState, options = {}) {
   // consequence of every stage, which is exactly what a cross-cutting
   // layer is for. See server/mortality.js.
   candidateEvents.push(...mortality.runMortality(worldState, worldState.tick).events);
+
+  // **Task #219: a death recorded above as undiscovered is resolved
+  // here, every tick, until something finds them.** Right after
+  // mortality on purpose — a person who died this very tick is
+  // already in `worldState.undiscoveredDeaths` if nobody was there to
+  // see it, and `runDiscovery`'s own delay means it never fires on the
+  // same tick it was recorded.
+  candidateEvents.push(...undiscoveredDeaths.runDiscovery(worldState, worldState.tick));
 
   // Oregon Trail-style group travel, the fourth cross-cutting layer and
   // in the same slot for the same structural reason: a day on the road

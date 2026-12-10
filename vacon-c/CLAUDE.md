@@ -16867,3 +16867,56 @@ already holds for `directMission`), a complied-and-won hit (payment moved, targe
 perpetrator and principal recorded as two separate real facts), a complied-but-lost hit (paid
 for trying, no crime recorded, since a failed hit is not one), and all four `attributionOf`
 tiers individually confirmed against hand-built incidents.
+
+**A two-hundred-and-seventy-sixth, closing task #219 — "undiscovered deaths: decomposition,
+delayed discovery, pre-confirmation rumor" — and the scoping decision it rests on matters more
+than the mechanism, because the obvious wider reading would have meant touching stable,
+already-calibrated code.**
+
+Every death in this engine reached `grief.notifyFamily` the instant `mortality.recordDeath`
+ran, task #217's own real pipeline. That is right for a witnessed death and wrong for the
+plain case the task names: an elderly person who dies alone at home, with nobody there to tell
+anyone. New `server/undiscoveredDeaths.js` closes exactly that gap and no more.
+`livesAlone(worldState, entityId, homePropertyId)` checks `worldState.npcs` directly — never
+the separately-synced `households` array, to avoid any sync-timing risk on the exact tick of
+death — for another living resident sharing the same real `home_property_id`, returning `null`
+("not modeled") when there is no real home at all, the safe default that falls straight through
+to immediate notification. `recordUndiscovered` defers the real grief pathway by pushing
+`{ entityId, cause, significance, deathTick, discoveredTick: null }` onto a new
+`worldState.undiscoveredDeaths` array, and separately writes every living family member a real,
+CERTAIN belief (`factType: 'known'`, `confidenceLevel: 1`) that the person "has not been seen or
+heard from since tick N" — never that they died, which nobody yet knows — matching
+`crime.recordCrime`'s own established `'known'`/`'assumption'` fact-vs-guess vocabulary.
+`runDiscovery`, wired into `tick.js`'s cross-cutting slot right after `mortality.runMortality`,
+is the real, delayed crossing (`UNDISCOVERED_DEATH_DELAY_TICKS`, 7 — one real week, ticks-as-
+days per `behavior.js`'s own rule) at which `grief.notifyFamily` is finally called, reusing
+task #217's real mechanism rather than inventing a second one. `mortality.recordDeath` branches
+on exactly one new condition, `killerId === null && livesAlone(...)`, to choose deferred over
+immediate notification; every other path — witnessed violence, a cohabiting natural death, or
+no real home on file at all — is unaffected.
+
+**The violent-death half of "decomposition" was deliberately declined, and the reason is a
+direct instance of the fourteenth standing rule's own warning about touching a threshold already
+spent four measured attempts getting right.** Every one of `mortality.killEntity`'s three real
+callers (`disposition.js#directFight`, both of `groupFights.js`'s kill paths) calls
+`crime.recordCrime` itself, right beside the kill, which means a witnessed homicide implies a
+witness by construction — the killer is standing there, and `policing.investigate`/
+`justice.runJustice` already run on it immediately. Making THAT body stay hidden would mean
+delaying an already-stable `crime.recordCrime` call site, the kind of change this file's own
+seventeenth and twenty-eighth standing rules already warn against making without equivalent
+calibration work behind it. Named as a distinct, future mechanic in `undiscoveredDeaths.js`'s
+own header rather than silently dropped.
+
+**Pre-confirmation rumor needed zero new code, and checking that directly — rather than
+assuming a new surfacing path was needed — is the second half of this task worth recording.**
+`gossip.js#askAround` (task #50) already surfaces the single most-confident real
+`entity_knowledge` row any community resident holds about a subject; the new "hasn't been seen"
+belief this file writes is automatically eligible, confirmed end to end with a direct script
+showing `askAround` return it with `fact_type: 'known'`, `confidence_level: 1`, well before
+`runDiscovery` ever fires — the rumor arriving before the confirmation is the honest shape of
+how a missing-person case is actually first heard about.
+
+8 new tests in `test/undiscoveredDeaths.test.js`, including a direct confirmation that
+re-running `runDiscovery` a second time does not double-notify (the seventh standing rule's own
+shape — a crossing noticed once, not a condition re-fired every tick), and that a violent death
+is never deferred even for someone who otherwise lives alone.
