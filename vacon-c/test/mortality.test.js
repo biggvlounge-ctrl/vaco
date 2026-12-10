@@ -17,6 +17,7 @@ const assert = require('node:assert/strict');
 const mortality = require('../server/mortality.js');
 const economy = require('../server/economy.js');
 const politics = require('../server/politics.js');
+const technology = require('../server/technology.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
 
 // **`createdTick`, camelCase.** The in-memory spelling `generateNPC`
@@ -345,6 +346,58 @@ test('two outbreaks multiply rather than add', () => {
   mortality.addDiseaseOutbreak(w, { name: 'a', mortalityMultiplier: 3 });
   mortality.addDiseaseOutbreak(w, { name: 'b', mortalityMultiplier: 4 });
   assert.equal(mortality.diseasePressure(w), 12);
+});
+
+// -- task #195: a real civilization reaching MEDICAL_TECHNOLOGY_ERA --------
+// compounds a real reduction into diseasePressure, the identical
+// "compounds rather than replaces" posture the CDC/overdose baselines
+// already hold. Unlocks the era the same real way `technology.js`
+// itself would, through its own seeded ladder, mirroring
+// `test/media.test.js`'s own `mediaWorld` helper rather than hand-rolling
+// a disagreeing fixture shape.
+function civilizationWorld(w, erasUnlocked = []) {
+  w.civilizations = [{ id: 1, name: 'Test Civ', era: null, stability_index: 50 }];
+  w.technologyEras = [];
+  w.civilizationTechnologyProgress = [];
+  technology.seedTechnologyEras(w);
+  const byName = new Map(w.technologyEras.map((e) => [e.name, e]));
+  for (const name of erasUnlocked) {
+    const era = byName.get(name);
+    assert.ok(era, `${name} is not one of technology.ERA_NAMES`);
+    w.civilizationTechnologyProgress.push({ civilization_id: 1, era_id: era.id, unlocked_tick: 1 });
+  }
+}
+
+test('reaching the real medical-technology era compounds a real reduction into disease pressure', () => {
+  const w = world({ ages: [30] });
+  civilizationWorld(w, [
+    'stone_tools', 'agriculture', 'metalworking', 'writing', 'engineering', 'industrialization',
+  ]);
+  assert.equal(mortality.diseasePressure(w), mortality.MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER);
+});
+
+test('a civilization that has not yet reached the medical-technology era leaves disease pressure unchanged', () => {
+  const w = world({ ages: [30] });
+  civilizationWorld(w, ['stone_tools', 'agriculture']);
+  assert.equal(mortality.diseasePressure(w), 1);
+});
+
+test('a world with no real civilization at all is unaffected -- every existing fixture and generated world before it climbs the ladder', () => {
+  const w = world({ ages: [30] });
+  assert.equal(mortality.diseasePressure(w), 1);
+});
+
+test('the medical-technology reduction compounds with the real CDC and outbreak signals rather than replacing them', () => {
+  const w = world({ ages: [30] });
+  w.cities = [{ id: 1, healthBaseline: 2 }];
+  civilizationWorld(w, [
+    'stone_tools', 'agriculture', 'metalworking', 'writing', 'engineering', 'industrialization',
+  ]);
+  mortality.addDiseaseOutbreak(w, { name: 'river fever', mortalityMultiplier: 5, cityId: 1 });
+  assert.equal(
+    mortality.diseasePressure(w, 1),
+    2 * mortality.MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER * 5,
+  );
 });
 
 test('an epidemic does not check anybody\'s age', () => {

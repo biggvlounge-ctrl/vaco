@@ -157,6 +157,27 @@ function scarcityRisk(scarcity) {
 //: short of iron is not a world that is dying.
 const SURVIVAL_RESOURCES = ['food', 'water', 'medicine'];
 
+// Task #195 — "technology-reemergence consequences broadened beyond
+// media." Every real `technology.ERA_NAMES` consumer before this one
+// (`media.js` itself, `weapons.js#manufactureAmmunition`,
+// `ecosystemLinks.js`) is about communication or manufacturing;
+// nothing reads the era ladder for a population-wide health outcome,
+// confirmed by a direct grep before writing this. Germ theory,
+// antiseptic surgery and public sanitation are real, well-documented
+// 19th-century advances that arrived alongside industrial capacity —
+// the identical real-world coincidence `weapons.MANUFACTURING_ERA`
+// already anchors on for a different reason (a cartridge factory's
+// own industrial capacity), so this picks the same era rather than
+// inventing a second, disagreeing threshold for "when does real
+// technology start mattering." The reduction itself has no cited
+// figure — flagged interpretive, same posture `minReemergenceFor`
+// and every other un-sourced constant in this engine already holds —
+// and deliberately modest (20%), the same caution
+// `nightLightsPacks.activityMultiplierFor`'s own bounded compounding
+// already takes against overwhelming a real measured baseline.
+const MEDICAL_TECHNOLOGY_ERA = 'industrialization';
+const MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER = 0.8;
+
 // The recorded causes. `violence` and `disease` are the two the player
 // will actually see; `age` is the background rate.
 const DEATH_CAUSES = ['age', 'disease', 'deprivation', 'violence'];
@@ -310,6 +331,30 @@ function diseasePressure(worldState, cityId = null) {
   // to the same mechanism, not a new one.
   const overdoseBaseline = Number(city?.overdoseBaseline);
   if (Number.isFinite(overdoseBaseline)) pressure *= overdoseBaseline;
+  // **A third, independent real signal — technology reemergence —
+  // compounds rather than replaces, the identical posture the
+  // overdose baseline just took.** See this file's own
+  // `MEDICAL_TECHNOLOGY_ERA` header for why this era and why this is
+  // the real population-wide consequence task #195 closes. A world
+  // with no real civilization that has reached it (every existing
+  // fixture, and every freshly generated world before it climbs the
+  // ladder) sees no change at all.
+  //
+  // Required lazily, the identical reason `weapons.js`'s own
+  // `manufactureAmmunition` requires `media.js` inside its function
+  // rather than at the top: `crime.js` requires `mortality.js` at its
+  // own top level, and `media.js` requires `migration.js`, which
+  // requires `crime.js` — a real four-module cycle
+  // (crime → mortality → media → migration → crime) that a top-level
+  // require here completed, leaving `crime.js`'s own exports
+  // half-built for whichever of the two loaded first. Caught by the
+  // full suite, not by this file's own tests, which never require
+  // `crime.js` first.
+  // eslint-disable-next-line global-require
+  const media = require('./media.js');
+  if (media.eraReached(worldState, MEDICAL_TECHNOLOGY_ERA, cityId)) {
+    pressure *= MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER;
+  }
   for (const condition of worldState.activeConditions || []) {
     if (cityId !== null && condition.cityId !== cityId) continue;
     const multiplier = Number(condition.mortalityMultiplier);
@@ -675,6 +720,8 @@ module.exports = {
   scarcityRisk,
   SURVIVAL_RESOURCES,
   DEATH_CAUSES,
+  MEDICAL_TECHNOLOGY_ERA,
+  MEDICAL_TECHNOLOGY_DISEASE_MULTIPLIER,
   causeFor,
   survivalScarcity,
   ageInYears,

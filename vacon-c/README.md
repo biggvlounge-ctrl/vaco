@@ -4328,3 +4328,26 @@ design says was never going to flow again. 12 new tests
 (`test/businesses.test.js`, `test/missionVariety.test.js`), plus a
 real-dispatcher test in `test/actions.test.js`. See CLAUDE.md's
 two-hundred-and-fifty-eighth standing rule.
+
+### Technology-reemergence consequences broadened beyond media (closes task #195)
+A direct grep found exactly three real consumers of
+`technology.ERA_NAMES`/`media.eraReached` anywhere in this engine ---
+`media.js` itself, `weapons.js`'s ammunition manufacturing, and
+`ecosystemLinks.js` --- all three about communication or
+manufacturing. Two real candidates for a non-media consequence were
+checked and rejected first, both for sitting inside an already-
+calibrated chain (`economy.productivityOf`'s four-modulator formula,
+`keys.resolveAggression`'s escalation floor) that a fifth real
+addition would have re-derived rather than extended.
+
+`mortality.diseasePressure` was the real fit: it already compounds a
+real CDC PLACES baseline and a real CDC/NCHS overdose rate
+multiplicatively, and a technology-driven reduction in disease
+mortality --- a real, well-documented 19th-century fact (germ theory,
+antiseptic surgery, public sanitation) --- compounds in as a third such
+signal the same way. The era chosen, `industrialization`, is the same
+one `weapons.MANUFACTURING_ERA` already anchors on for a different real
+reason that happens to land on the same historical period. A no-op for
+every existing world and fixture, confirmed by running the full suite
+unchanged first --- no civilization reaches an era it was never given.
+4 new tests. See CLAUDE.md's two-hundred-and-fifty-ninth standing rule.

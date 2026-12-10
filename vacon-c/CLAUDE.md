@@ -15772,3 +15772,91 @@ flow again. 12 new tests (5 in `test/businesses.test.js`, 7 in
 `test/missionVariety.test.js`), plus one real-dispatcher test in
 `test/actions.test.js` confirming `found-business`'s own `propertyId`
 reaches `businesses.foundBusiness` unchanged.
+
+**A two-hundred-and-fifty-ninth, closing task #195 — "technology-
+reemergence consequences broadened beyond media (real population
+behavior changes as tech returns)."** A direct grep before writing a
+line of code found exactly three real consumers of
+`technology.ERA_NAMES`/`media.eraReached` anywhere in this engine —
+`media.js` itself, `weapons.js#manufactureAmmunition`, and
+`ecosystemLinks.js` — and all three are about communication or
+manufacturing. Nothing reads the era ladder for a population-wide
+health, economic or behavioral outcome, which is the literal gap the
+task names.
+
+**Two real candidates were checked and rejected before this one, both
+for the same reason: they sit inside an already-calibrated chain this
+file's own seventeenth and twenty-third standing rules warn against
+touching without equivalent measurement.** `economy.productivityOf`
+already combines four modulators (health, focus, efficiency,
+discipline) at a deliberately narrow 0.75..1.25 band each, with its own
+comment tracking the cumulative swing against skill dominance and a
+dedicated test asserting it — adding technology as a fifth modulator
+would have meant re-deriving that whole calibration, not a small
+addition. `keys.resolveAggression`'s escalation floor is the
+seventeenth rule's own four-attempt case study; nothing here touches
+it, named explicitly so a future pass does not read "crime" and assume
+it was in scope.
+
+**`mortality.diseasePressure` was the real, safe fit, because it is
+already built for exactly this kind of addition.** It already compounds
+two independent real baselines — a city's real CDC PLACES prevalence
+and a real county's CDC/NCHS overdose rate — multiplicatively rather
+than replacing one with the other, the twenty-seventh rule's own shape
+applied a second and third time already. A technology-driven reduction
+in disease mortality is a real, well-documented 19th-century fact
+(germ theory, antiseptic surgery, public sanitation), and it compounds
+in as a THIRD such signal the same way, never a fourth modulator forced
+into the fragile chain above.
+
+**The era chosen, `industrialization`, is the same one
+`weapons.MANUFACTURING_ERA` already anchors on, for a different real
+reason that happens to land on the same historical period** — a
+cartridge factory's own industrial capacity there, real public-health
+infrastructure and germ theory here — restated as a comment rather
+than imported as code, since the two modules have no real reason to
+depend on each other. The reduction itself (20%) has no cited figure
+and is flagged interpretive, the same posture `minReemergenceFor` and
+every other un-sourced constant in this engine already holds, and
+deliberately modest — the same caution
+`nightLightsPacks.activityMultiplierFor`'s own bounded compounding
+already takes against overwhelming a real measured baseline.
+
+**A no-op for every existing world, confirmed rather than assumed.**
+`media.eraReached` returns `false` whenever `worldState.civilizations`
+is empty or has not unlocked the given era — true of every hand-built
+test fixture in this engine, and true of every freshly generated world
+until `runReemergencePhase` climbs the real ladder over real ticks, the
+same in-fiction pacing `media.js`'s own channels already use.
+
+**And a real circular-require regression the targeted test runs could
+not have caught, because none of them require `crime.js` first.**
+The first version required `media.js` at `mortality.js`'s own top
+level, checked beforehand against the one cycle that looked obvious
+(`infrastructure.js`'s own two requires of `mortality.js`, both
+lazy, inside functions) and run clean against `test/mortality.test.js`
+and `test/media.test.js` directly. It was still wrong: `crime.js`
+requires `mortality.js` at ITS own top level, and `media.js` requires
+`migration.js`, which requires `crime.js` — a real four-module cycle
+(`crime` → `mortality` → `media` → `migration` → `crime`) that only
+shows up when something requires `crime.js` FIRST, before `mortality.js`
+has a reason to load it. `test/authority.test.js` was the one that hit
+it, crashing at require time with `crime.CATEGORIES` undefined inside
+`justice.js`'s own startup vocabulary assertion — `crime.js`'s own
+exports were still half-built when `migration.js` read them back
+mid-cycle. 188 of 3268 tests failed in that one full-suite run, every
+one of them in a file whose own require chain happened to reach
+`crime.js` first.
+
+The fix is the one `weapons.js` already uses for the identical
+situation — `const media = require('./media.js');` INSIDE
+`diseasePressure`, not at the top of the file — and the lesson is the
+rule itself: **a module-load cycle can be invisible to every test that
+requires the new dependency first, and visible only to a test that
+requires the OTHER end of the cycle first.** Running the two directly
+relevant test files is not the same claim as running the full suite,
+and this file's own eleventh/sixteenth/twenty-second standing rules
+all say some version of "measure the real thing, not a proxy for it" —
+this is that rule applied to a require graph instead of a generated
+world. Confirmed clean on the full suite, this time, before committing.
+4 new tests.
