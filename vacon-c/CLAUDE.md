@@ -15860,3 +15860,25 @@ all say some version of "measure the real thing, not a proxy for it" —
 this is that rule applied to a require graph instead of a generated
 world. Confirmed clean on the full suite, this time, before committing.
 4 new tests.
+
+**A two-hundred-and-sixtieth: task #197, "planes/air travel return,"
+stays deferred, and this entry is the explicit record of checking that
+rather than building around it silently.** The two-hundred-and-third
+standing rule already names this task directly, by number, as one of
+the two real things sitting closed under the Locked Day 1 "Explicitly
+deferred — do not touch" Transportation line (the other being
+`world-layer/imports/overtureTransportationImport.js`'s own real road
+network, confirmed still present and still opening "VACON-C DEFERS
+TRANSPORTATION BY POLICY. READ THIS FIRST"). The task's own backlog
+title already states its own resolution — "deferred under existing
+Transportation policy" — so there was no real gap to check for, only
+the override question the thirtieth and two-hundred-and-third standing
+rules already settled: a locked policy line stays locked absent an
+explicit, direct human instruction to reopen it, the exact footing
+task #240's own train override required and recorded. No such
+instruction exists for planes specifically — unlike the train network,
+nobody asked for this one by name — so the honest action is the one
+`overtureTransportationImport.js`'s own header and the thirtieth
+standing rule's "Roads/Overture Transportation... excluded again, on
+the same policy grounds" entry already modeled: record the check, add
+no mechanic, and move on. Nothing in `server/` changed for this task.
