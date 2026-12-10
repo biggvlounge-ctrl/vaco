@@ -93,6 +93,43 @@
 // side, never a single boolean for the whole play.
 //
 // ---------------------------------------------------------------------
+// Task #213 — a personnel matchup: a real, named opponent an
+// assignment can be pointed at, resolved through the one real
+// resolver this engine already calibrates one-on-one combat with
+// ---------------------------------------------------------------------
+// The real gap, checked directly before writing a line: nothing in
+// this engine let a leader choose, by name, which of their own people
+// personally confronted which specific opponent. `groupFights.
+// resolveGroupFight` only ever took two anonymous side ARRAYS — no
+// player verb has ever reached it, and even its own loser attribution
+// (`winningIds[0]`) is arbitrary, never the actual person who beat
+// that specific loser. `contest.resolveContest`, by contrast, is
+// already the real, calibrated one-on-one (or N-way) answer to
+// exactly this question — `'enter-contest'`'s own verb and task
+// #210's `disposition.directFight` both already point a player at it
+// by name. An assignment's new, optional `opponentEntityId` is this
+// file's own "defend door 1, door 2" vocabulary extended one step:
+// not just WHERE a subordinate stands, but WHO, specifically, they
+// are posted against — and `runPlay` resolves it through
+// `resolveContest`, unchanged, rather than inventing a second combat
+// formula for a play that happens to name an opponent.
+//
+// **Only for a combat-shaped intent, and only once compliance is
+// real.** `opponentEntityId` is refused outright for `'education'` —
+// there is no real sense in which a lesson has an opponent — and a
+// `'defense'`/`'offense'` assignment that names one is resolved only
+// when that specific subordinate actually complied; a refused order
+// never reaches the opponent at all, the same "no compliance, no
+// consequence" shape every other leader-directed action in this file
+// already holds. **Deliberately NOT built: an automatic injury or
+// death from a play's own matchup.** `contest.resolveContest` itself
+// writes nothing but trait wear for `combat` — nobody auto-dies from
+// `'enter-contest'` either — and `disposition.directFight`/`capture`
+// already are the real, separate, winner-declared next step once a
+// real winner exists. Folding that consequence in here would
+// duplicate it under a second name rather than reuse it.
+//
+// ---------------------------------------------------------------------
 // A play's location is a real property, validated the way
 // missions.generateMission already validates one
 // ---------------------------------------------------------------------
@@ -109,12 +146,19 @@ const leadership = require('./leadership.js');
 const influence = require('./influence.js');
 const membership = require('./membership.js');
 const meetings = require('./meetings.js');
+const contest = require('./contest.js');
 
 const AGGRESSION_LEVELS = ['light', 'medium', 'aggressive'];
 const INTENTS = ['education', 'defense', 'offense'];
 const MAX_PLAY_SIZE = meetings.MAXIMUM_ATTENDANCE;
 
 let nextPlayId = 1;
+
+function requireLivingEntity(worldState, entityId, label) {
+  const npc = (worldState.npcs || []).find((n) => n.id === Number(entityId));
+  if (!npc) throw new Error(`${label}: no living entity ${entityId}.`);
+  return npc;
+}
 
 function capacityFor(worldState, leaderEntityId) {
   const rating = influence.influenceRatingOf(worldState, leaderEntityId);
@@ -208,11 +252,30 @@ function drawPlay(worldState, leaderEntityId, options = {}) {
     if (!property) {
       throw new Error(`drawPlay: no real property with id ${a.locationPropertyId} — a play's position has to be a real place.`);
     }
+
+    // Task #213 — a named opponent is optional, and only real where a
+    // real matchup makes sense.
+    let opponentEntityId = null;
+    if (a.opponentEntityId != null) {
+      if (a.intent === 'education') {
+        throw new Error('drawPlay: "education" has no real opponent to assign — opponentEntityId is only for "defense"/"offense".');
+      }
+      opponentEntityId = Number(a.opponentEntityId);
+      if (opponentEntityId === subordinateId) {
+        throw new Error('drawPlay: a subordinate cannot be matched up against themselves.');
+      }
+      if (opponentEntityId === Number(leaderEntityId)) {
+        throw new Error('drawPlay: a leader cannot be named as their own subordinate\'s opponent.');
+      }
+      requireLivingEntity(worldState, opponentEntityId, 'drawPlay');
+    }
+
     return {
       subordinateEntityId: subordinateId,
       locationPropertyId: property.id,
       aggression: a.aggression,
       intent: a.intent,
+      opponentEntityId,
     };
   });
 
@@ -255,7 +318,27 @@ function runPlay(worldState, leaderEntityId, playId, options = {}) {
     } else {
       influence.lowerInfluence(worldState, leaderEntityId, assignment.subordinateEntityId);
     }
-    return { ...assignment, complied, gatingValue, complianceChance };
+
+    // Task #213 — the real matchup only fires once compliance is real,
+    // and only against an opponent who is still really alive. Read
+    // live rather than trusting the draw-time check (the ninth
+    // standing rule): a play can sit drawn for any number of ticks
+    // before it is run, and its named opponent is not frozen in place
+    // any more than a live trait sheet is.
+    let contestResult = null;
+    if (complied && assignment.opponentEntityId != null) {
+      const stillLiving = (worldState.npcs || [])
+        .some((n) => n.id === assignment.opponentEntityId);
+      if (stillLiving) {
+        contestResult = contest.resolveContest(worldState, {
+          participantIds: [assignment.subordinateEntityId, assignment.opponentEntityId],
+          discipline: 'combat',
+          contestId: `play-${play.id}-${assignment.subordinateEntityId}-${assignment.opponentEntityId}`,
+          tick,
+        });
+      }
+    }
+    return { ...assignment, complied, gatingValue, complianceChance, contestResult };
   });
 
   play.timesRun += 1;

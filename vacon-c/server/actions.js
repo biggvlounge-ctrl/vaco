@@ -1326,6 +1326,8 @@ const ACTIONS = {
   'draw-play': {
     summary: 'Draw up a named, reusable play: real subordinates assigned to real positions, each with '
       + 'an aggression level (light/medium/aggressive) and an intent (education/defense/offense). '
+      + 'An optional opponentEntityId on a defense/offense position is a real, named personnel '
+      + 'matchup -- resolved through the real contest resolver when the position is actually run. '
       + 'How many positions a play can hold scales with your own real influence.',
     modes: ['leader'],
     requires: ['name', 'assignments'],
@@ -1339,6 +1341,7 @@ const ACTIONS = {
         locationPropertyId: Number(a.locationPropertyId),
         aggression: a.aggression,
         intent: a.intent,
+        opponentEntityId: a.opponentEntityId != null ? Number(a.opponentEntityId) : null,
       })) : [],
     }),
   },

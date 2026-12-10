@@ -4592,3 +4592,23 @@ grafting an uncalibrated chance onto an already-real signal. New
 of the shared `bumpIssuerInfluence` helper. 9 new tests
 (`test/missionResolution.test.js`). See CLAUDE.md's
 two-hundred-and-seventieth standing rule.
+
+### Personnel matchup system -- a real, named opponent on a play (closes task #213)
+Nothing in this engine let a leader choose, by name, which of their
+own people personally confronted which specific opponent. Group
+combat (`groupFights.resolveGroupFight`) only ever resolved two
+anonymous side arrays, reachable from no player verb at all; `plays
+.js`'s own squad-command positions (tasks #184/#225) assigned real
+subordinates to real properties but never to an opponent. Each play
+assignment now takes an optional `opponentEntityId`, refused outright
+on an `'education'` position, and `runPlay` resolves it through
+`contest.resolveContest` -- the same real, calibrated one-on-one
+resolver `'enter-contest'` and task #210's `directFight` already use
+-- once compliance is real and the opponent is read live (not trusted
+from when the play was drawn). No new verb: `draw-play`'s existing
+body carries the field straight through to `plays.js` unchanged.
+Deliberately not built: an automatic injury or death from the
+matchup -- `directFight`/`capture` remain the real, separate,
+winner-declared next step. 9 new tests (`test/plays.test.js`), one
+through the real player dispatcher. See CLAUDE.md's
+two-hundred-and-seventy-first standing rule.

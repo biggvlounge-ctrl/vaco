@@ -9,6 +9,8 @@ const assert = require('node:assert/strict');
 const plays = require('../server/plays.js');
 const membership = require('../server/membership.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
+const engine = require('../server/engine.js');
+const worldStore = require('../server/worldStore.js');
 
 let nextId = 970000;
 
@@ -26,6 +28,7 @@ function world() {
     properties: [],
     players: [],
     plays: [],
+    habits: [],
   };
 }
 
@@ -78,6 +81,17 @@ function maxSocialTraits(w, entityId) {
       trait_id: getTraitId('social', name), current_value: 100,
     });
   }
+}
+
+// Task #213 -- `contest.rateEntity('combat')` refuses an entity that
+// carries none of the traits it reads, so a named-opponent matchup
+// needs both sides rated real, the same as any other real one-on-one
+// bout in this engine.
+function giveCombatSkill(w, entityId, value = 60) {
+  w.entityTraits.push({
+    id: w.entityTraits.length + 1, entity_id: entityId,
+    trait_id: getTraitId('combat', 'Melee Skill'), current_value: value,
+  });
 }
 
 // `influenceRatingOf`'s five components (occupation tier, real org
@@ -343,4 +357,235 @@ test('drawPlay requires exactly one of organizationId or familyId', () => {
 test('the real aggression and intent vocabularies are exactly the user\'s own named terms', () => {
   assert.deepEqual(plays.AGGRESSION_LEVELS, ['light', 'medium', 'aggressive']);
   assert.deepEqual(plays.INTENTS, ['education', 'defense', 'offense']);
+});
+
+// ---------------------------------------------------------------------
+// Task #213 -- a real, named-opponent personnel matchup on a position
+// ---------------------------------------------------------------------
+
+test('drawPlay refuses opponentEntityId on an "education" position -- a lesson has no real opponent', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  const opponent = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  assert.throws(
+    () => plays.drawPlay(w, leaderId, {
+      name: 'No Lesson Opponent', organizationId: orgId,
+      assignments: [{
+        subordinateEntityId: sub, locationPropertyId: door,
+        aggression: 'light', intent: 'education', opponentEntityId: opponent,
+      }],
+    }),
+    /"education" has no real opponent/,
+  );
+});
+
+test('drawPlay refuses a subordinate matched up against themselves or against the leader', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  assert.throws(
+    () => plays.drawPlay(w, leaderId, {
+      name: 'Self Matchup', organizationId: orgId,
+      assignments: [{
+        subordinateEntityId: sub, locationPropertyId: door,
+        aggression: 'light', intent: 'defense', opponentEntityId: sub,
+      }],
+    }),
+    /cannot be matched up against themselves/,
+  );
+  assert.throws(
+    () => plays.drawPlay(w, leaderId, {
+      name: 'Leader Matchup', organizationId: orgId,
+      assignments: [{
+        subordinateEntityId: sub, locationPropertyId: door,
+        aggression: 'light', intent: 'defense', opponentEntityId: leaderId,
+      }],
+    }),
+    /cannot be named as their own subordinate's opponent/,
+  );
+});
+
+test('drawPlay refuses a named opponent who is not a real living entity', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  assert.throws(
+    () => plays.drawPlay(w, leaderId, {
+      name: 'Ghost Opponent', organizationId: orgId,
+      assignments: [{
+        subordinateEntityId: sub, locationPropertyId: door,
+        aggression: 'light', intent: 'offense', opponentEntityId: 999999,
+      }],
+    }),
+    /no living entity/,
+  );
+});
+
+test('drawPlay accepts and retains a real named opponent on a defense/offense position', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  const opponent = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Named Matchup', organizationId: orgId,
+    assignments: [{
+      subordinateEntityId: sub, locationPropertyId: door,
+      aggression: 'aggressive', intent: 'offense', opponentEntityId: opponent,
+    }],
+  });
+
+  assert.equal(play.assignments[0].opponentEntityId, opponent);
+});
+
+test('runPlay resolves a real contest.resolveContest matchup once compliance is real', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  const opponent = person(w);
+  joinOrg(w, sub, orgId);
+  setLoyalty(w, leaderId, sub, 100);
+  giveCombatSkill(w, sub, 70);
+  giveCombatSkill(w, opponent, 40);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Settle It', organizationId: orgId,
+    assignments: [{
+      subordinateEntityId: sub, locationPropertyId: door,
+      aggression: 'aggressive', intent: 'offense', opponentEntityId: opponent,
+    }],
+  });
+
+  const outcome = plays.runPlay(w, leaderId, play.id, { tick: 5 });
+  const result = outcome.results[0];
+  assert.equal(result.complied, true);
+  assert.ok(result.contestResult, 'a complied matchup never resolved a real contest');
+  assert.deepEqual(
+    result.contestResult.ratings.map((r) => r.entityId).sort(),
+    [sub, opponent].sort(),
+  );
+  assert.ok([sub, opponent].includes(result.contestResult.winnerId));
+});
+
+test('runPlay never resolves a matchup for a refused order -- no compliance, no consequence', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  const opponent = person(w);
+  joinOrg(w, sub, orgId);
+  setLoyalty(w, leaderId, sub, 0);
+  giveCombatSkill(w, sub, 70);
+  giveCombatSkill(w, opponent, 40);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Refused Order', organizationId: orgId,
+    assignments: [{
+      subordinateEntityId: sub, locationPropertyId: door,
+      aggression: 'light', intent: 'defense', opponentEntityId: opponent,
+    }],
+  });
+
+  const outcome = plays.runPlay(w, leaderId, play.id);
+  assert.equal(outcome.results[0].complied, false);
+  assert.equal(outcome.results[0].contestResult, null);
+});
+
+test('runPlay reads the opponent live -- a matchup against someone no longer real resolves nothing, not a throw', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  const opponent = person(w);
+  joinOrg(w, sub, orgId);
+  setLoyalty(w, leaderId, sub, 100);
+  giveCombatSkill(w, sub, 70);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Opponent Vanishes', organizationId: orgId,
+    assignments: [{
+      subordinateEntityId: sub, locationPropertyId: door,
+      aggression: 'light', intent: 'defense', opponentEntityId: opponent,
+    }],
+  });
+
+  // The opponent was real when the play was drawn and is removed from
+  // the living before it is ever run -- `runPlay` has to read this
+  // live (the ninth standing rule), not trust the draw-time check.
+  w.npcs = w.npcs.filter((n) => n.id !== opponent);
+
+  const outcome = plays.runPlay(w, leaderId, play.id);
+  assert.equal(outcome.results[0].complied, true);
+  assert.equal(outcome.results[0].contestResult, null);
+});
+
+test('a position with no opponentEntityId never resolves a contest -- every existing play is unaffected', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  const sub = person(w);
+  joinOrg(w, sub, orgId);
+  setLoyalty(w, leaderId, sub, 100);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Ordinary Post', organizationId: orgId,
+    assignments: [{ subordinateEntityId: sub, locationPropertyId: door, aggression: 'light', intent: 'defense' }],
+  });
+
+  assert.equal(play.assignments[0].opponentEntityId, null);
+  const outcome = plays.runPlay(w, leaderId, play.id);
+  assert.equal(outcome.results[0].contestResult, null);
+});
+
+test('the real player dispatcher carries opponentEntityId through draw-play and resolves it on run-play', () => {
+  const w = engine.WorldState;
+  const leader = engine.generateNPC();
+  const leaderPlayer = engine.generatePlayer({ linkedEntityId: leader.id });
+  const org = engine.generateOrganization({ type: 'gang', leaderId: leader.id });
+  engine.promoteToLeader(leaderPlayer.id);
+  const sub = engine.generateNPC();
+  membership.joinOrganization(w, { entityId: sub.id, organizationId: org.id });
+  worldStore.getOrCreateRelationship(w, leader.id, sub.id, 'social').loyalty = 100;
+  const opponent = engine.generateNPC();
+  const door = engine.generateProperty({ type: 'residential', value: 10000 });
+
+  const drawOut = engine.dispatchAction(leaderPlayer.id, {
+    action: 'draw-play',
+    name: 'Dispatcher Matchup',
+    organizationId: org.id,
+    assignments: [{
+      subordinateEntityId: sub.id, locationPropertyId: door.id,
+      aggression: 'aggressive', intent: 'offense', opponentEntityId: opponent.id,
+    }],
+  });
+
+  assert.equal(drawOut.result.assignments[0].opponentEntityId, opponent.id);
+
+  const runOut = engine.dispatchAction(leaderPlayer.id, {
+    action: 'run-play', playId: drawOut.result.id,
+  });
+
+  assert.equal(runOut.result.results[0].complied, true);
+  assert.ok(runOut.result.results[0].contestResult, 'the real dispatcher never resolved the named matchup');
 });

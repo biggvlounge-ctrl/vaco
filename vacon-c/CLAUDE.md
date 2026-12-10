@@ -16554,3 +16554,49 @@ failing with no real fact held; blackmail succeeding against a real
 on the target toward the actor; blackmail failing against a real but
 low-confidence (`0.2`) fact; one end-to-end test through the real
 player dispatcher.
+
+**A two-hundred-and-seventy-first: task #213, "personnel matchup system (manual assignment vs.
+named opponents)" — and the real gap was that nothing in this engine let a leader choose, by
+name, which of their own people personally confronted which specific opponent.** Checked
+directly first what already existed: `'enter-contest'`'s own verb and task #210's
+`disposition.directFight` already give a PLAYER manual, named-opponent control over their own
+one-on-one fights, and `groupFights.resolveGroupFight` already resolves real group combat — but
+only ever between two anonymous side ARRAYS, never reachable from any player verb at all
+(`tick.js`/`turfWars.js` are its only real callers), and even its own loser attribution
+(`killerId: winningIds[0]`) is arbitrary, never the actual person who beat that specific loser.
+`plays.js` (tasks #184/#225) already lets a leader assign real subordinates to real properties
+with a real aggression level and intent — but `runPlay` only ever ran a compliance draw; nothing
+about WHO, specifically, a position's holder was posted against.
+
+A play's own `'defense'`/`'offense'` vocabulary is the real, honest place this belongs — not a
+third mechanism. Each assignment gained an optional `opponentEntityId`, and `runPlay` resolves it
+through `contest.resolveContest` — the one real, already-calibrated one-on-one (and N-way)
+resolver `'enter-contest'` and `directFight` already point players at — rather than inventing a
+second combat formula for a play that happens to name an opponent. Refused outright for
+`'education'`: there is no real sense in which a lesson has an opponent. **Only once compliance
+is real, and only against an opponent read LIVE at run time, not trusted from when the play was
+drawn** — the ninth standing rule's own lesson, applied here to a named entity reference rather
+than a trait sheet: a play can sit drawn for any number of ticks, and its opponent is not frozen
+in place any more than a live trait is. A refused order never reaches the opponent at all, the
+same "no compliance, no consequence" shape every other leader-directed action in this file
+already holds, and an opponent who died or was removed since the play was drawn resolves nothing
+rather than throwing.
+
+**Deliberately NOT built: an automatic injury or death from a play's own matchup.**
+`contest.resolveContest` itself writes nothing but trait wear for `combat` — nobody auto-dies from
+`'enter-contest'` either — and `disposition.directFight`/`capture` already are the real,
+separate, winner-declared next step once a real winner exists. Folding that consequence in here
+would duplicate it under a second name rather than reuse it.
+
+No new player verb: `draw-play`'s existing body carries the new, optional field straight through
+to `plays.js#drawPlay` unchanged, the forty-eighth standing rule's own lesson (confirm the real
+dispatcher carries a new field, not just the module function) checked here before it could
+recur a second time. 9 new tests in `test/plays.test.js`: `opponentEntityId` refused on
+`'education'`; a subordinate matched against themselves or against the leader refused; a named
+opponent who is not a real living entity refused; a real opponent accepted and retained; a
+complied matchup resolving a real `contest.resolveContest` bout between the exact two real
+entities; a refused order never resolving one; an opponent removed from the living between
+drawing and running resolving nothing rather than throwing; an ordinary position with no
+opponent unaffected (every existing play stays byte-identical); one end-to-end test through the
+real player dispatcher confirming `draw-play` carries the field and `run-play` actually resolves
+it.
