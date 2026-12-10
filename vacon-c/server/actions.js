@@ -1146,6 +1146,63 @@ const ACTIONS = {
     }),
   },
 
+  // Task #192. Leader-only, real elite power -- the acting entity
+  // must actually lead the named real government or corporation
+  // (checked inside `eliteOperations.js` itself). Deliberately NOT
+  // every citizen verb's `call-meeting`: an outsider cannot attend,
+  // and the meeting needs a real, secured bunker to be held in at
+  // all. See that file's own header.
+  'hold-secret-meeting': {
+    summary: 'Call a real secret meeting of your own government\'s or corporation\'s own members, at '
+      + 'its own real, secured bunker.',
+    modes: ['leader'],
+    requires: ['organizationId', 'attendeeEntityIds'],
+    verbs: ['holdSecretMeeting'],
+    run: (verbs, actorId, body) => verbs.holdSecretMeeting(actorId, {
+      organizationId: Number(body.organizationId),
+      attendeeEntityIds: (Array.isArray(body.attendeeEntityIds) ? body.attendeeEntityIds : [body.attendeeEntityIds])
+        .map(Number),
+      purpose: body.purpose ?? 'plan',
+    }),
+  },
+
+  // Task #192. A direct reuse of the real `direct-mission` verb's own
+  // mechanism (`leadership.directMission`), scoped to a real elite
+  // organization's own internal business, anchored at its own real
+  // bunker rather than a player-named site.
+  'assign-internal-mission': {
+    summary: 'Direct a real member of your own government or corporation on its own internal '
+      + 'business, anchored at its own real, secured bunker.',
+    modes: ['leader'],
+    requires: ['organizationId', 'subordinateEntityId'],
+    verbs: ['assignInternalMission'],
+    run: (verbs, actorId, body) => verbs.assignInternalMission(actorId, {
+      organizationId: Number(body.organizationId),
+      subordinateEntityId: Number(body.subordinateEntityId),
+      objective: body.objective ?? null,
+      reward: body.reward ?? null,
+    }),
+  },
+
+  // Task #192. A thin wrapper over the real `send-spy` mechanism --
+  // see `eliteOperations.js`'s own header for why nothing here
+  // competes with its real detection math.
+  'discover-secret-activity': {
+    summary: 'Send a real spy from your own organization or family to learn whether a real elite '
+      + 'organization has recently held a real secret meeting or run a real internal mission.',
+    modes: ['citizen', 'leader'],
+    requires: ['targetOrganizationId', 'spyEntityId'],
+    verbs: ['discoverSecretActivity'],
+    run: (verbs, actorId, body) => verbs.discoverSecretActivity(actorId, {
+      targetOrganizationId: Number(body.targetOrganizationId),
+      spyEntityId: Number(body.spyEntityId),
+      organizationId: body.organizationId != null ? Number(body.organizationId) : null,
+      familyId: body.familyId != null ? Number(body.familyId) : null,
+      targetCommunityId: body.targetCommunityId != null ? Number(body.targetCommunityId) : null,
+      range: body.range ?? 'mid',
+    }),
+  },
+
   'broadcast-message': {
     summary: 'Put a real fact in front of your own outlet\'s audience.',
     modes: ['leader'],

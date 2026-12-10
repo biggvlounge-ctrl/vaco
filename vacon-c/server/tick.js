@@ -84,6 +84,7 @@ const authority = require('./authority.js');
 const recruitment = require('./recruitment.js');
 const youthPrograms = require('./youthPrograms.js');
 const turfWars = require('./turfWars.js');
+const eliteOperations = require('./eliteOperations.js');
 const households = require('./households.js');
 const roguePolice = require('./roguePolice.js');
 const fraud = require('./fraud.js');
@@ -1454,6 +1455,16 @@ function runSecurityPhase(worldState) {
   // resolver, its first real caller anywhere in this engine). See
   // `turfWars.js`'s own header for the full real gating.
   turfWars.runTurfWars(worldState, { tick: worldState.tick });
+
+  // Same phase, same autonomous shape as every pass immediately above
+  // it, never a twelfth: task #192's "elite NPCs running their own
+  // internal missions" — a real elite organization's own real leader
+  // autonomously holds a real secret meeting or directs a real
+  // internal mission among its own real other members, through
+  // `leadership.directMission`/`meetings.hold` directly rather than a
+  // second mechanism. See `eliteOperations.js`'s own header for why
+  // neither file needed a single line changed to be called this way.
+  eliteOperations.runEliteOperations(worldState, { tick: worldState.tick });
 
   return events;
 }

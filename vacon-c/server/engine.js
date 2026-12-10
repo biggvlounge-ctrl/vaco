@@ -119,6 +119,7 @@ const salvage = require('./salvage.js');
 const produce = require('./produce.js');
 const agribusiness = require('./agribusiness.js');
 const wiretapping = require('./wiretapping.js');
+const eliteOperations = require('./eliteOperations.js');
 const discovery = require('./discovery.js');
 const weapons = require('./weapons.js');
 const companions = require('./companions.js');
@@ -1197,6 +1198,37 @@ function sendSpy(entityId, options = {}) {
   return espionage.sendSpy(WorldState, entityId, options);
 }
 
+// Task #192: the real player-facing half of `eliteOperations.js`'s
+// own mechanism — see that file's own header. `holdSecretMeeting`/
+// `assignInternalMission` both carry their real authority check
+// inside the module itself (the acting entity must actually lead the
+// named elite organization), the identical division of labour
+// `leadership.directMission`/`meetings.hold` already hold for their
+// own real callers.
+function holdSecretMeeting(actorId, options = {}) {
+  const organization = (WorldState.organizations || [])
+    .find((o) => o.id === Number(options.organizationId));
+  if (!organization || organization.leader_id !== actorId) {
+    throw new Error(`holdSecretMeeting: entity ${actorId} does not lead organization ${options.organizationId}.`);
+  }
+  return eliteOperations.holdSecretMeeting(WorldState, { ...options, organizationId: organization.id });
+}
+
+function assignInternalMission(actorId, options = {}) {
+  const organization = (WorldState.organizations || [])
+    .find((o) => o.id === Number(options.organizationId));
+  if (!organization || organization.leader_id !== actorId) {
+    throw new Error(`assignInternalMission: entity ${actorId} does not lead organization ${options.organizationId}.`);
+  }
+  return eliteOperations.assignInternalMission(WorldState, { ...options, organizationId: organization.id });
+}
+
+// The discovery half — the acting entity is the real spy sponsor, the
+// identical convention `sendSpy` above already uses.
+function discoverSecretActivity(entityId, options = {}) {
+  return eliteOperations.discoverSecretActivity(WorldState, { ...options, sponsorEntityId: entityId });
+}
+
 // Same convention again: a sponsor assembling a real crew from their
 // own real people to rob a real organization's own real assets — see
 // heists.js's own header for the full design.
@@ -1721,6 +1753,9 @@ const ACTION_VERBS = {
   dealDrugs: (...args) => dealDrugs(...args),
   assignRole: (...args) => assignRole(...args),
   sendSpy: (...args) => sendSpy(...args),
+  holdSecretMeeting: (...args) => holdSecretMeeting(...args),
+  assignInternalMission: (...args) => assignInternalMission(...args),
+  discoverSecretActivity: (...args) => discoverSecretActivity(...args),
   attemptHeist: (...args) => attemptHeist(...args),
   consultBeforeHeist: (...args) => consultBeforeHeist(...args),
   revealCache: (...args) => revealCache(...args),

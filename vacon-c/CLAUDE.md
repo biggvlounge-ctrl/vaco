@@ -15646,3 +15646,72 @@ adding a line. Two new player verbs (`install-wiretap`, leader-only;
 `remove-wiretap`, open to any citizen, the same intrusion-half
 reasoning `disableCamera` already holds for removing someone else's
 defense). 20 new tests (`test/wiretapping.test.js`).
+
+**A two-hundred-and-fifty-seventh, and it is the task #189/#190
+near-zero-new-mechanism discipline carried to its limit — "discovery
+of elite secret meetings/bunkers + elite NPCs running their own
+internal missions" composes four already-complete real mechanisms and
+adds almost nothing new.** `server/eliteOperations.js`'s own `ELITE_
+ORG_TYPES` reuses `wiretapping.js#isElitePower`'s real `government`/
+`corporation` schema distinction rather than inventing a second
+vocabulary for the same classification. `secretBunkerOf` composes two
+already-real checks rather than a new "is this a bunker" flag: a
+property the organization itself operates (`operating_organization_id`)
+that is both `locked: true` (task #100) AND actually stockpiled —
+`bunkerPrep.bunkerProfileFor`'s own real `stockpileQuantity > 0` (task
+#181). Both "secret meetings" and "elite NPCs running their own
+internal missions" turned out to already have a home waiting for
+exactly this caller:
+
+- **`holdSecretMeeting` calls `meetings.hold` directly, unchanged.**
+  `meetings.js`'s own header had already named this exact gap and its
+  own resolution: "a meeting is called — by a player through
+  actions.js, or by `control.noteRecruitment`'s successor when NPC
+  tribes get their own agency. Until something calls it for an NPC,
+  this is a player verb." This file is that successor. The only
+  genuinely new state is `worldState.secretMeetings`, one record per
+  real meeting (`organizationId`, `propertyId`, `attendeeEntityIds`,
+  `tick`) — added purely because a later discovery check needs
+  something concrete to find, never a second trust/relationship
+  mechanism alongside `meetings.hold`'s own.
+- **`assignInternalMission` calls `leadership.directMission` directly,
+  unchanged.** That function's own real authority check has always
+  been "does `leaderEntityId` lead `organizationId`" — never "is the
+  caller a player" — so it was already callable autonomously exactly
+  as written, with zero code changes required to use it this way.
+
+`runEliteOperations` is wired into `server/tick.js` as a bare, void-
+return statement immediately after the already-locked Security phase's
+existing `turfWars.runTurfWars(...)` call — the identical precedent
+`recruitment.runChaosRecruitment`/`recruitment.runChaosFamilyAbsorption`/
+`youthPrograms.runYouthProgramTakeovers` already established for
+autonomous-but-not-a-twelfth-phase orchestration. The pipeline stays
+locked at eleven.
+
+**Discovery is a thin wrapper over `espionage.sendSpy`'s own real
+`deep_infiltration` stance, never a second, parallel intel system.**
+`discoverSecretActivity` adds exactly one field to that same real
+report — `report.secretActivity`, naming the organization's most
+recent real secret meeting or mission — and only once the spy actually
+complied and went undetected. Three new player verbs:
+`hold-secret-meeting`/`assign-internal-mission` (leader-only, the
+identical `organization.leader_id === actorId` gate every other
+leader-only verb in this file already holds) and
+`discover-secret-activity` (citizen/leader, mapping the elite TARGET
+organization separately from the sponsor's own org/family passed
+through to `espionage.sendSpy`, so the two meanings of "organization"
+in one call never collide). 17 new tests (`test/eliteOperations.test.js`).
+
+**A real, non-deterministic test lesson worth recording plainly: this
+file's own established compliance-pinning pattern had to be applied
+three separate times in one test file before it was green.**
+`leadership.complianceDraw` and `espionage.sendSpy`'s own identical
+call to it both read `relationships.loyalty` (default 50 → a 50%
+chance) via `worldStore.findRelationship` — so any test exercising
+`assignInternalMission`'s compliance draw, or `discoverSecretActivity`'s
+underlying `sendSpy` compliance draw, is non-deterministic unless the
+loyalty between the two real parties is pinned to 100 first, exactly
+the pattern `test/leadership.test.js`'s own compliance tests already
+use. Three of this round's own new tests failed non-deterministically
+on a first run for exactly this reason, in two different real call
+chains, before the fix was applied consistently.

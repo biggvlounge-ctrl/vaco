@@ -85,7 +85,8 @@ test('every verb an action names is one the engine actually supplies', () => {
       'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
       'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
-      'installWiretap', 'removeWiretap'].sort(),
+      'installWiretap', 'removeWiretap',
+      'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity'].sort(),
   );
 });
 

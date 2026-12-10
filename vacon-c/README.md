@@ -4271,3 +4271,34 @@ by running the full suite unchanged first. Two new player verbs
 (`install-wiretap`, leader-only; `remove-wiretap`, open to any
 citizen). 20 new tests (`test/wiretapping.test.js`). See CLAUDE.md's
 two-hundred-and-fifty-sixth standing rule.
+
+### Discovery of elite secret meetings/bunkers + elite NPCs running their own internal missions (closes task #192)
+Pure composition, near-zero new mechanism --- both headline asks
+already had a home waiting for exactly this caller.
+`server/eliteOperations.js`'s `ELITE_ORG_TYPES` reuses `wiretapping.js`'s
+own government/corporation distinction, and `secretBunkerOf` composes
+two already-real checks: a property the organization operates that is
+both locked (task #100) and actually stockpiled (`bunkerPrep.js`'s own
+real measure, task #181) --- never a new "is this a bunker" flag.
+
+`holdSecretMeeting` calls `meetings.hold` directly, unchanged --- the
+exact successor `meetings.js`'s own header had already named ("until
+something calls it for an NPC, this is a player verb"). The only new
+state is `worldState.secretMeetings`, one record per real meeting, so a
+later discovery check has something real to find. `assignInternalMission`
+calls `leadership.directMission` directly, also unchanged --- that
+function's own real authority check ("does the leader lead this
+organization") was already written to accept an autonomous caller, not
+only a player. `runEliteOperations` runs once per tick inside the
+already-locked Security phase, the identical precedent the chaos-
+recruitment and turf-war passes already established --- not a twelfth
+tick phase.
+
+Discovery is a thin wrapper over `espionage.sendSpy`'s own real
+deep-infiltration stance, never a second intel system: it adds one
+field, `report.secretActivity`, naming the organization's most recent
+real secret meeting or mission, only once the spy complied and went
+undetected. Three new player verbs (`hold-secret-meeting`,
+`assign-internal-mission` --- leader-only; `discover-secret-activity`
+--- citizen/leader). 17 new tests (`test/eliteOperations.test.js`). See
+CLAUDE.md's two-hundred-and-fifty-seventh standing rule.
