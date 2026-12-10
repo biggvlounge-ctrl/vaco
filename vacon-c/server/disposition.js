@@ -7,6 +7,10 @@
 // this engine's own contest resolution (task #137) made possible and
 // never gave anyone a way to act on.
 //
+// Also closes task #210 — see `directFight` and its own header below
+// for "wound"/"kill", the two real outcomes `capture` (="incapacitate")
+// never covered.
+//
 // ---------------------------------------------------------------------
 // What can actually be captured, read directly off the real mechanism
 // that already exists
@@ -86,6 +90,9 @@ const membership = require('./membership.js');
 const migration = require('./migration.js');
 const economy = require('./economy.js');
 const worldStore = require('./worldStore.js');
+const groupFights = require('./groupFights.js');
+const mortality = require('./mortality.js');
+const crime = require('./crime.js');
 
 const DISPOSITIONS = ['recruit', 'exile', 'custody', 'release'];
 // 'passed_out' joined for task #136's own live hold mechanic
@@ -157,6 +164,99 @@ function capture(worldState, options = {}) {
   });
 
   return record;
+}
+
+// ---------------------------------------------------------------------
+// Task #210 — a real fight/wound/incapacitate/kill directive
+// ---------------------------------------------------------------------
+// `capture` above IS "incapacitate" — it was already the real, built
+// answer, just never named alongside the two outcomes that were
+// missing: a real, undetained INJURY, and a real death, for exactly
+// the one-on-one encounters `contest.resolveContest`/`resolveHold`
+// produce. `groupFights.js` already has both of those, real, for a
+// GROUP fight — `hospitalize` and `mortality.killEntity`, gated on a
+// bloodlust-driven severity draw the winner has no say over at all.
+// `directFight` is the missing piece: the same two real mechanisms,
+// reused unchanged, now reachable from the winner's own real,
+// declared intent rather than a group-only, undirectable roll.
+//
+// **Deterministic once the fight itself is already won, on purpose.**
+// The real uncertainty was already spent by `resolveContest`/
+// `resolveHold`'s own seeded draw deciding whether the loser is even
+// standing in front of the winner (`CAPTURABLE_LOSER_OUTCOMES`,
+// reused unchanged — someone who fled or escaped cannot be wounded,
+// captured or killed any more than they could be before this). Given
+// a real, already-defeated loser, `disposeOf`'s own four dispositions
+// are already deterministic given a real capture exists; `directFight`
+// holds exactly the same posture one step earlier, rather than
+// inventing a second, uncalibrated "does the intent land" probability
+// nobody asked for and nothing here could measure.
+//
+// **`incapacitate` is a bare re-export of `capture`, not a second
+// implementation of it** — same function, same record, same memory.
+// `wound` and `kill` are new, and both record a real `crime.js`
+// `'violent'` incident the identical way `groupFights.resolveGroupFight`
+// already does for its own dead/injured outcomes — this is the same
+// real kind of event, one-on-one instead of group-on-group, and
+// reporting it through a second, parallel ledger would disagree with
+// the one `statistics.js`/`policing.js` already read.
+const FIGHT_DIRECTIVES = ['wound', 'incapacitate', 'kill'];
+
+function directFight(worldState, options = {}) {
+  const {
+    winnerId, loserId, loserOutcome, directive, tick = worldState.tick ?? 0,
+  } = options;
+
+  if (!FIGHT_DIRECTIVES.includes(directive)) {
+    throw new Error(`directFight: "${directive}" is not a real directive. The three are: ${FIGHT_DIRECTIVES.join(', ')}.`);
+  }
+  if (!CAPTURABLE_LOSER_OUTCOMES.includes(loserOutcome)) {
+    throw new Error(
+      `directFight: "${loserOutcome}" is not a real outcome a directive can act on -- someone `
+      + `who fled or escaped was never standing in front of the winner. The real capturable `
+      + `outcomes are: ${CAPTURABLE_LOSER_OUTCOMES.join(', ')}.`,
+    );
+  }
+
+  if (directive === 'incapacitate') {
+    return {
+      directive,
+      ...capture(worldState, {
+        capturedEntityId: loserId, capturedByEntityId: winnerId, loserOutcome, tick,
+      }),
+    };
+  }
+
+  const npc = requireLivingEntity(worldState, loserId, 'directFight');
+  if (npc.status !== 'active') {
+    throw new Error(`directFight: entity ${npc.id} is not available for a fight directive (status is "${npc.status}").`);
+  }
+
+  const incident = crime.recordCrime(worldState, {
+    category: 'violent',
+    perpetratorId: Number(winnerId),
+    victimId: npc.id,
+    tick,
+    detail: directive === 'kill'
+      ? 'killed a real, already-defeated opponent by direct intent'
+      : 'wounded a real, already-defeated opponent by direct intent',
+  });
+
+  if (directive === 'kill') {
+    const death = mortality.killEntity(worldState, { entityId: npc.id, killerId: Number(winnerId), tick });
+    return { directive, entityId: npc.id, incidentId: incident.id, death };
+  }
+
+  // 'wound' — the real, non-lethal consequence `groupFights.js` already
+  // built, reused rather than a second injury model.
+  const hospitalStay = groupFights.hospitalize(worldState, npc.id, tick);
+  worldStore.addMemory(worldState, {
+    entityId: npc.id, memoryType: 'experience', category: 'personal',
+    description: 'was wounded in a real fight and hospitalized',
+    importance: 85, emotionLevel: -70,
+    relatedEntityIds: [Number(winnerId)], tick,
+  });
+  return { directive, entityId: npc.id, incidentId: incident.id, hospitalStay };
 }
 
 function requireOpenCapture(worldState, captureId) {
@@ -247,6 +347,6 @@ function capturesOf(worldState, { capturedByEntityId = null, open = null } = {})
 }
 
 module.exports = {
-  DISPOSITIONS, CAPTURABLE_LOSER_OUTCOMES,
-  capture, disposeOf, capturesOf,
+  DISPOSITIONS, CAPTURABLE_LOSER_OUTCOMES, FIGHT_DIRECTIVES,
+  capture, disposeOf, capturesOf, directFight,
 };

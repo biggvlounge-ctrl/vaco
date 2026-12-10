@@ -1340,6 +1340,25 @@ const ACTIONS = {
     }),
   },
 
+  // Task #210. `loserId`/`loserOutcome` are the real, already-resolved
+  // result of `enter-contest` (combat) or `apply-hold` -- this verb
+  // decides what happens next, never whether the fight was won.
+  // `'incapacitate'` is `capture-entity` under this one shared
+  // directive name; `'wound'`/`'kill'` are the two real outcomes that
+  // verb never covered.
+  'direct-fight': {
+    summary: 'Decide what happens to a real, already-defeated opponent: wound them, take them '
+      + 'captive, or kill them.',
+    modes: ['citizen', 'leader'],
+    requires: ['loserId', 'loserOutcome', 'directive'],
+    verbs: ['directFight'],
+    run: (verbs, actorId, body) => verbs.directFight(actorId, {
+      loserId: Number(body.loserId),
+      loserOutcome: body.loserOutcome,
+      directive: body.directive,
+    }),
+  },
+
   // **`travel.js`'s real player-facing half** — Oregon Trail-style
   // group travel: a real haversine distance between two real cities at
   // a real, cited historical pace, consuming real food/water from

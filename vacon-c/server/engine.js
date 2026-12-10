@@ -913,6 +913,15 @@ function captureEntity(capturedByEntityId, options = {}) {
   return disposition.capture(WorldState, { ...options, capturedByEntityId });
 }
 
+// Task #210: a real fight/wound/incapacitate/kill directive, over a
+// real, already-resolved loser from `resolveContest`/`applyHold`. The
+// actor is always the winner -- resolved from their own player record,
+// never a caller-supplied id, the identical fourth standing Phase-3
+// rule `captureEntity` above already holds.
+function directFight(winnerId, options = {}) {
+  return disposition.directFight(WorldState, { ...options, winnerId });
+}
+
 // Task #136's live counterpart (direct instruction): a real pressure bar
 // for choke / knee-on-neck / arm-hold, via contest.js#resolveHold. The
 // actor is always the holder -- resolved from their own player record,
@@ -1746,6 +1755,7 @@ const ACTION_VERBS = {
   runPlay: (...args) => runPlay(...args),
   captureEntity: (...args) => captureEntity(...args),
   disposeOfCapture: (...args) => disposeOfCapture(...args),
+  directFight: (...args) => directFight(...args),
   demandTribute: (...args) => demandTribute(...args),
   investigateIncident: (...args) => investigateIncident(...args),
   enactLocalLaw: (...args) => enactLocalLaw(...args),

@@ -4513,3 +4513,25 @@ threshold, reached the moment a second real caller needed it. 8 new
 tests in `test/missionResolution.test.js`, 4 more through the real
 dispatcher in `test/actions.test.js`. See CLAUDE.md's two-hundred-and-
 sixty-seventh standing rule.
+
+### Real fight/wound-incapacitate/kill personnel directive (closes task #210)
+A one-on-one combat encounter had exactly one of the three real
+outcomes `disposition.js`'s own task #216 work already named:
+`capture` IS "incapacitate." What was missing -- a real injury and a
+real death reachable from a one-on-one fight -- already existed, real,
+for GROUP fights only (`groupFights.hospitalize`/`mortality
+.killEntity`, gated on a bloodlust-driven draw the winner has no say
+over). New `disposition.directFight(worldState, { winnerId, loserId,
+loserOutcome, directive, tick })` reuses those same two mechanisms
+unchanged, now reachable from the winner's own declared intent
+(`'wound'`/`'incapacitate'`/`'kill'`) rather than an undirectable
+group-only roll. Deterministic once the fight itself is already won
+-- the real uncertainty was already spent by `resolveContest`/
+`resolveHold`'s own seeded draw deciding whether the loser is even
+standing in front of the winner, the identical `CAPTURABLE_LOSER_
+OUTCOMES` gate `capture` already used. `'wound'`/`'kill'` both record
+a real `crime.js` `'violent'` incident, the same ledger
+`groupFights.resolveGroupFight` already writes to. New
+`['citizen','leader']` verb: `direct-fight`. 8 new tests
+(`test/directFight.test.js`). See CLAUDE.md's two-hundred-and-sixty-
+eighth standing rule.

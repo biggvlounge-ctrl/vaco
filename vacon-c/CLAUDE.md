@@ -16307,3 +16307,71 @@ approaches refusing a mission held by somebody else; the engine
 wrapper's real payment, real issuer-influence bump, and real event
 recording together), 4 more through the real dispatcher in
 `test/actions.test.js`.
+
+**A two-hundred-and-sixty-eighth: task #210, "real fight/wound-
+incapacitate/kill personnel directive" — and the real gap was that a
+one-on-one encounter had exactly ONE of the three real outcomes
+`disposition.js`'s own task #216 work had already named in its own
+header quote ("wounded, incapacitated, surrendering or captured").**
+`capture` IS "incapacitate" — already real, already built, never
+named alongside the two outcomes that were missing: a real,
+undetained INJURY, and a real death, reachable from a one-on-one
+`contest.resolveContest`/`resolveHold` result. `groupFights.js`
+already has both of those, real, for a GROUP fight — `hospitalize`
+and `mortality.killEntity` — gated on a bloodlust-driven severity
+draw the winner has no say over at all. Checked directly before
+writing a line: neither function was exported anywhere a one-on-one
+caller could reach, and no one-on-one path to either existed anywhere
+in `server/`.
+
+`disposition.directFight(worldState, { winnerId, loserId,
+loserOutcome, directive, tick })` is the missing piece — the SAME two
+real mechanisms, reused completely unchanged, now reachable from the
+winner's own real, declared intent (`'wound'`/`'incapacitate'`/
+`'kill'`) rather than a group-only, undirectable roll.
+`'incapacitate'` is a bare re-export of `capture`, never a second
+implementation of it — same function, same record, same memory.
+`'wound'`/`'kill'` both record a real `crime.js` `'violent'` incident
+the identical way `groupFights.resolveGroupFight` already does for
+its own dead/injured outcomes, because this is the same real kind of
+event, one-on-one instead of group-on-group, and a second, parallel
+ledger would disagree with the one `statistics.js`/`policing.js`
+already read.
+
+**Deterministic once the fight itself is already won, on purpose —
+the seventeenth standing rule's own lesson, applied before the
+mistake could be made rather than after.** The real uncertainty was
+already spent by `resolveContest`/`resolveHold`'s own seeded draw
+deciding whether the loser is even standing in front of the winner
+(`CAPTURABLE_LOSER_OUTCOMES`, reused unchanged — someone who fled or
+escaped cannot be wounded, captured or killed, any more than they
+could be captured before this). `disposeOf`'s own four dispositions
+are already deterministic given a real capture exists; `directFight`
+holds the identical posture one step earlier, rather than inventing a
+second, uncalibrated "does the intent land" probability nobody asked
+for and nothing here could measure — grafting an uncalibrated chance
+onto a real mechanism without the seventeenth rule's own four-
+attempt measurement discipline is exactly the risk this file has
+named three times already (`crimeHotspotPacks.js`, `countryPacks.js`,
+`regionalTemperamentPacks.js`).
+
+New `['citizen','leader']` verb: `direct-fight`
+(`loserId`/`loserOutcome`/`directive`), added to `actions.js`'s own
+`REQUIRED_VERBS` drift-prevention list. 8 new tests
+(`test/directFight.test.js`, built on the real `engine.WorldState`
+singleton directly — `mortality.killEntity`'s own real substrate
+(`succession.settleEstate`, `membership.releaseDeceased`,
+`behavior.releaseDeceased`, `worldStore.addHistoricalRecord`) is deep
+enough that a hand-rolled fixture would have had to reconstruct
+`test/group-fights.test.js`'s own world almost verbatim; the real
+generators are the honest fixture here, the sixth standing rule's own
+"build fixtures with the real generators" applied to a case where the
+alternative would be copying another file's fixture by hand): an
+unreal directive refused by name; every directive refusing a `'fled'`
+loser (not just capture's own pre-existing guard); `'incapacitate'`
+confirmed identical to a bare `capture` call; `'wound'` confirmed to
+really hospitalize the loser and record a real violent incident;
+`'kill'` confirmed to really remove the loser from the living, add
+them to `deceased`, and record a real violent incident; `'wound'`/
+`'kill'` both refusing a loser who is not really `'active'` (already
+captive); two end-to-end tests through the real player dispatcher.
