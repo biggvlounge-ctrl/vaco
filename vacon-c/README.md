@@ -4377,3 +4377,40 @@ most US jurisdictions. Does not build task #221's own, separate,
 still-pending community-power-infrastructure gap. 11 new tests
 (`test/vehicles.test.js`, `test/travel.test.js`). See CLAUDE.md's
 two-hundred-and-sixty-first standing rule.
+
+### Infiltrate-the-elite mission -- tech/food/military/any elite-linked operation (closes task #201)
+The real mechanism already existed: task #192's
+`eliteOperations.discoverSecretActivity` is already a real,
+player-facing verb (`discover-secret-activity`) wrapping
+`espionage.sendSpy`'s own `deep_infiltration` stance against a named
+elite organization. What was missing was the mission that NAMES a
+real target, the one thing every other real verb in
+`missionVariety.js` already gets.
+
+"tech/food/military/any" maps onto real, already-distinct substrate:
+`tech`/`food` are deliberately the SAME real category,
+`industrial-plant` (task #75's own generalisation); `military` is
+`military-base`. `offerInfiltrateEliteMission` is the one real engine,
+with four thin named wrappers --- the identical
+`offerTouringMission`-plus-wrappers shape this file already uses for
+"one mechanism, several named flavors." Never targets the sponsor's
+own real organization. The duplicated spy-pool-resolution logic
+`offerSpyMission` already had became a shared `spyPoolFor` helper
+rather than a second copy. 11 new tests, each built on its own
+isolated world rather than the shared singleton --- the identical
+order-dependency risk task #194's own regression already taught this
+project to design around rather than discover later. See CLAUDE.md's
+two-hundred-and-sixty-second standing rule.
+
+### Real teaming-with-the-elite path, alongside infiltrating them (closes task #202)
+Reuses task #201's own elite-target resolution directly (renamed to
+`eliteOperationPropertyFor`/`ELITE_OPERATION_TYPES` the moment a
+second real consumer needed it), pointed at a cooperative real verb
+instead of a covert one: `meetings.js`'s own `'form alliance'`
+purpose, already real and already player-facing through
+`call-meeting`, already wrapped once by `offerAllianceMission`.
+Requires the target's own real `leader_id` to meet with --- the
+IDENTICAL real gate `offerAllianceMission` itself already checks.
+`offerTeamUpWithEliteMission`, with the same four named wrappers task
+#201 already established. 8 new tests. See CLAUDE.md's
+two-hundred-and-sixty-third standing rule.

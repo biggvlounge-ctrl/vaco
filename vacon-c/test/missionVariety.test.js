@@ -1816,3 +1816,286 @@ test('offerExploitCameraMission returns null for a real camera with no real oper
 test('offerExploitCameraMission throws for a nonexistent entity', () => {
   assert.throws(() => missionVariety.offerExploitCameraMission(engine.WorldState, 999999));
 });
+
+
+// ---------------------------------------------------------------------
+// offerInfiltrateEliteMission / offerTechInfiltrationMission /
+// offerFoodInfiltrationMission / offerMilitaryInfiltrationMission /
+// offerAnyEliteInfiltrationMission -- task #201
+//
+// An isolated, hand-built world (the identical `businessMissionWorld`
+// shape, not the shared `engine.WorldState` singleton every other
+// mission test here reuses) -- `eliteOperationPropertyFor` matches the
+// FIRST qualifying property across the whole world, so sharing the
+// singleton across several tests that each plant their own real
+// industrial-plant/military-base would make a later test's assertion
+// depend on an earlier test's leftover state, the identical real
+// test-order-dependency task #194 already found and fixed once.
+// ---------------------------------------------------------------------
+
+function eliteInfiltrationWorld(tick = 10000) {
+  return {
+    tick,
+    npcs: [],
+    organizations: [],
+    properties: [],
+    communities: [],
+    cities: [],
+    familyMemberships: [],
+    entityOrganizationMemberships: [],
+    missions: [],
+  };
+}
+
+function infiltrationPerson(w, { id, communityId = null, status = 'alive', name = null }) {
+  w.npcs.push({ id, status, communityId, name });
+  return w.npcs[w.npcs.length - 1];
+}
+
+function infiltrationOrg(w, { id, type }) {
+  w.organizations.push({ id, type });
+  return w.organizations[w.organizations.length - 1];
+}
+
+function infiltrationProperty(w, { id, communityId, landmarkCategory, operatingOrganizationId = null }) {
+  w.properties.push({
+    id, community_id: communityId, landmark_category: landmarkCategory, operating_organization_id: operatingOrganizationId,
+  });
+  return w.properties[w.properties.length - 1];
+}
+
+test('offerTechInfiltrationMission and offerFoodInfiltrationMission read the IDENTICAL real industrial-plant substrate -- never two disagreeing categories', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const spy = infiltrationPerson(w, { id: 2, communityId: 1, name: 'Plant Infiltrator' });
+  w.familyMemberships.push({ entity_id: npc.id, family_id: 1 }, { entity_id: spy.id, family_id: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 }); // the citizen's own real anchor
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'industrial-plant', operatingOrganizationId: corp.id });
+
+  const techOffer = missionVariety.offerTechInfiltrationMission(w, npc.id);
+  assert.ok(techOffer, 'no tech infiltration mission was offered');
+  assert.equal(techOffer.spyEntityId, spy.id);
+  assert.equal(techOffer.targetOrganizationId, corp.id);
+  assert.equal(techOffer.targetCommunityId, 2);
+  assert.equal(techOffer.operationType, 'tech');
+  assert.match(techOffer.mission.objective, /Plant Infiltrator/);
+  assert.equal(techOffer.mission.reward, missionVariety.MISSION_INFILTRATE_ELITE_REWARD);
+
+  const foodOffer = missionVariety.offerFoodInfiltrationMission(w, npc.id);
+  assert.ok(foodOffer, 'no food infiltration mission was offered');
+  assert.equal(foodOffer.targetOrganizationId, corp.id);
+  assert.equal(foodOffer.operationType, 'food');
+});
+
+test('offerMilitaryInfiltrationMission names the real government organization operating a real military-base, never an industrial-plant decoy', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 }, { id: 3, city_id: 3 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const spy = infiltrationPerson(w, { id: 2, communityId: 1, name: 'Base Infiltrator' });
+  w.familyMemberships.push({ entity_id: npc.id, family_id: 1 }, { entity_id: spy.id, family_id: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+
+  const decoyCorp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'industrial-plant', operatingOrganizationId: decoyCorp.id });
+  const gov = infiltrationOrg(w, { id: 51, type: 'government' });
+  infiltrationProperty(w, { id: 102, communityId: 3, landmarkCategory: 'military-base', operatingOrganizationId: gov.id });
+
+  const offer = missionVariety.offerMilitaryInfiltrationMission(w, npc.id);
+  assert.ok(offer, 'no military infiltration mission was offered');
+  assert.equal(offer.targetOrganizationId, gov.id);
+  assert.equal(offer.targetCommunityId, 3);
+  assert.equal(offer.operationType, 'military');
+});
+
+test('offerAnyEliteInfiltrationMission names a real elite target regardless of its real operation category', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const spy = infiltrationPerson(w, { id: 2, communityId: 1 });
+  w.familyMemberships.push({ entity_id: npc.id, family_id: 1 }, { entity_id: spy.id, family_id: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'shop', operatingOrganizationId: corp.id });
+
+  const offer = missionVariety.offerAnyEliteInfiltrationMission(w, npc.id);
+  assert.ok(offer, 'no elite infiltration mission was offered');
+  assert.equal(offer.targetOrganizationId, corp.id);
+  assert.equal(offer.operationType, 'any');
+});
+
+test('offerInfiltrateEliteMission never targets the citizen\'s own real organization', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const spy = infiltrationPerson(w, { id: 2, communityId: 1 });
+  const ownCorp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  w.entityOrganizationMemberships.push(
+    { entity_id: npc.id, organization_id: ownCorp.id },
+    { entity_id: spy.id, organization_id: ownCorp.id },
+  );
+  infiltrationProperty(w, { id: 100, communityId: 1, landmarkCategory: 'shop', operatingOrganizationId: ownCorp.id });
+
+  assert.equal(missionVariety.offerAnyEliteInfiltrationMission(w, npc.id), null);
+});
+
+test('offerInfiltrateEliteMission returns null for a citizen with no real family or organization', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+  assert.equal(missionVariety.offerAnyEliteInfiltrationMission(w, npc.id), null);
+});
+
+test('offerInfiltrateEliteMission returns null when the real family has no living spy to send', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  w.familyMemberships.push({ entity_id: npc.id, family_id: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'shop', operatingOrganizationId: corp.id });
+
+  assert.equal(missionVariety.offerAnyEliteInfiltrationMission(w, npc.id), null);
+});
+
+test('offerInfiltrateEliteMission returns null when no real elite organization operates any real property', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const spy = infiltrationPerson(w, { id: 2, communityId: 1 });
+  w.familyMemberships.push({ entity_id: npc.id, family_id: 1 }, { entity_id: spy.id, family_id: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+
+  assert.equal(missionVariety.offerAnyEliteInfiltrationMission(w, npc.id), null);
+});
+
+test('offerInfiltrateEliteMission throws for an unreal operation type', () => {
+  const w = eliteInfiltrationWorld();
+  assert.throws(
+    () => missionVariety.offerInfiltrateEliteMission(w, 1, 'cartoon'),
+    /is not a real elite-operation type/,
+  );
+});
+
+test('offerInfiltrateEliteMission throws for a nonexistent entity', () => {
+  const w = eliteInfiltrationWorld();
+  assert.throws(() => missionVariety.offerAnyEliteInfiltrationMission(w, 999999));
+});
+
+// ---------------------------------------------------------------------
+// offerTeamUpWithEliteMission / offerTechTeamUpMission /
+// offerFoodTeamUpMission / offerMilitaryTeamUpMission /
+// offerAnyEliteTeamUpMission -- task #202
+// ---------------------------------------------------------------------
+
+test('offerTechTeamUpMission and offerFoodTeamUpMission read the IDENTICAL real industrial-plant substrate, and point at a real alliance meeting with the real leader', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+  const leader = infiltrationPerson(w, { id: 2, communityId: 2 });
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  corp.leader_id = leader.id;
+  corp.name = 'Real Tech Corp';
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'industrial-plant', operatingOrganizationId: corp.id });
+
+  const techOffer = missionVariety.offerTechTeamUpMission(w, npc.id);
+  assert.ok(techOffer, 'no tech team-up mission was offered');
+  assert.equal(techOffer.organizationId, corp.id);
+  assert.equal(techOffer.leaderId, leader.id);
+  assert.equal(techOffer.operationType, 'tech');
+  assert.match(techOffer.mission.objective, /Real Tech Corp/);
+  assert.match(techOffer.mission.objective, /form alliance/);
+  assert.equal(techOffer.mission.reward, missionVariety.MISSION_TEAMUP_ELITE_REWARD);
+
+  const foodOffer = missionVariety.offerFoodTeamUpMission(w, npc.id);
+  assert.ok(foodOffer, 'no food team-up mission was offered');
+  assert.equal(foodOffer.organizationId, corp.id);
+  assert.equal(foodOffer.operationType, 'food');
+});
+
+test('offerMilitaryTeamUpMission names the real government leader operating a real military-base, never an industrial-plant decoy', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 }, { id: 3, city_id: 3 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+
+  const decoyCorp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  decoyCorp.leader_id = infiltrationPerson(w, { id: 2, communityId: 2 }).id;
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'industrial-plant', operatingOrganizationId: decoyCorp.id });
+  const gov = infiltrationOrg(w, { id: 51, type: 'government' });
+  const govLeader = infiltrationPerson(w, { id: 3, communityId: 3 });
+  gov.leader_id = govLeader.id;
+  infiltrationProperty(w, { id: 102, communityId: 3, landmarkCategory: 'military-base', operatingOrganizationId: gov.id });
+
+  const offer = missionVariety.offerMilitaryTeamUpMission(w, npc.id);
+  assert.ok(offer, 'no military team-up mission was offered');
+  assert.equal(offer.organizationId, gov.id);
+  assert.equal(offer.leaderId, govLeader.id);
+  assert.equal(offer.operationType, 'military');
+});
+
+test('offerAnyEliteTeamUpMission names a real elite leader regardless of its real operation category', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+  const leader = infiltrationPerson(w, { id: 2, communityId: 2 });
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  corp.leader_id = leader.id;
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'shop', operatingOrganizationId: corp.id });
+
+  const offer = missionVariety.offerAnyEliteTeamUpMission(w, npc.id);
+  assert.ok(offer, 'no elite team-up mission was offered');
+  assert.equal(offer.organizationId, corp.id);
+  assert.equal(offer.leaderId, leader.id);
+  assert.equal(offer.operationType, 'any');
+});
+
+test('offerTeamUpWithEliteMission never targets the citizen\'s own real organization', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  const ownCorp = infiltrationOrg(w, { id: 50, type: 'corporation' });
+  ownCorp.leader_id = infiltrationPerson(w, { id: 2, communityId: 1 }).id;
+  w.entityOrganizationMemberships.push({ entity_id: npc.id, organization_id: ownCorp.id });
+  infiltrationProperty(w, { id: 100, communityId: 1, landmarkCategory: 'shop', operatingOrganizationId: ownCorp.id });
+
+  assert.equal(missionVariety.offerAnyEliteTeamUpMission(w, npc.id), null);
+});
+
+test('offerTeamUpWithEliteMission returns null when the real target elite organization has no real leader to meet with', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+  const corp = infiltrationOrg(w, { id: 50, type: 'corporation' }); // no real leader_id at all
+  infiltrationProperty(w, { id: 101, communityId: 2, landmarkCategory: 'shop', operatingOrganizationId: corp.id });
+
+  assert.equal(missionVariety.offerAnyEliteTeamUpMission(w, npc.id), null);
+});
+
+test('offerTeamUpWithEliteMission returns null when no real elite organization operates any real property', () => {
+  const w = eliteInfiltrationWorld();
+  w.communities.push({ id: 1, city_id: 1 });
+  const npc = infiltrationPerson(w, { id: 1, communityId: 1 });
+  infiltrationProperty(w, { id: 100, communityId: 1 });
+
+  assert.equal(missionVariety.offerAnyEliteTeamUpMission(w, npc.id), null);
+});
+
+test('offerTeamUpWithEliteMission throws for an unreal operation type', () => {
+  const w = eliteInfiltrationWorld();
+  assert.throws(
+    () => missionVariety.offerTeamUpWithEliteMission(w, 1, 'cartoon'),
+    /is not a real elite-operation type/,
+  );
+});
+
+test('offerTeamUpWithEliteMission throws for a nonexistent entity', () => {
+  const w = eliteInfiltrationWorld();
+  assert.throws(() => missionVariety.offerAnyEliteTeamUpMission(w, 999999));
+});

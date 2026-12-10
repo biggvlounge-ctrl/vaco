@@ -15932,3 +15932,83 @@ nobody has reached yet. 11 new tests across `test/vehicles.test.js`
 and `test/travel.test.js`, including a direct check that `golf_cart`
 is NOT grid-stalled where `electric_car` IS, on the identical real
 infrastructure row.
+
+**A two-hundred-and-sixty-second: task #201, "infiltrate-the-elite
+mission (tech/food/military/any elite-linked operation)," and the
+real mechanism it names already existed — this closes the one piece
+every other real verb in `missionVariety.js` already has and this one
+did not.** Task #192's `eliteOperations.discoverSecretActivity` is
+already a real, player-facing verb (`discover-secret-activity`,
+`actions.js`) wrapping `espionage.sendSpy`'s own `deep_infiltration`
+stance against a named elite (`government`/`corporation`)
+organization — checked directly, and it needed no new mechanism, only
+a mission that NAMES a real target rather than asking the player to
+already know one.
+
+"tech/food/military/any" is real, already-distinct substrate, not an
+invented taxonomy checked after the fact — `tech` and `food` are
+deliberately the SAME real category here, `industrial-plant` (task
+#75's own "auto, food/beverage, chemical... technology components"
+generalisation, read as-is rather than re-split into a finer
+vocabulary this engine has no data for), and `military` is
+`military-base` (`propertyType: 'government'`, task #79). `any` reads
+every real elite organization that operates ANY real property,
+filtered by nothing. `offerInfiltrateEliteMission(worldState, npcId,
+operationType, options)` is the one real engine (the identical
+`offerTouringMission`-plus-named-wrappers shape this file's own task
+#179 round already established for exactly this "one mechanism,
+several named flavors" case), with four thin wrappers —
+`offerTechInfiltrationMission`, `offerFoodInfiltrationMission`,
+`offerMilitaryInfiltrationMission`, `offerAnyEliteInfiltrationMission`
+— rather than four independent copies.
+
+**The spy-pool resolution `offerSpyMission` already had was about to
+land in a second place, so it became a shared helper
+(`spyPoolFor`) instead of a second copy** — the twenty-sixth standing
+rule's own threshold is the THIRD place, and this is deliberately
+caught at the second rather than waited out, since the two call sites
+are identical down to the line. `offerSpyMission` itself was refactored
+onto the same helper in the same change, confirmed behavior-unchanged
+by running its own existing tests first.
+
+**Never targets the citizen's own real organization — a real
+correctness guard, not an assumption.** `eliteOperationPropertyFor`
+excludes any property operated by the sponsor's own real
+`organizationId`, the same real exclusion `espionage.sendSpy` itself
+already enforces at the entity level ("a sponsor cannot send
+themselves"), carried one level up to the organization a mission
+would otherwise be able to name as its own target.
+
+**Found and fixed before it shipped as a test, not after: a shared
+mutable-world test for `tech`/`food` reading the identical category
+would have been order-dependent on which ran first**, the exact
+`eliteOperationPropertyFor`-style `.find()`-over-everything shape that
+task #194's own commit record already warns about for exactly this
+reason. Each test here builds its own small, isolated, hand-built
+world (`eliteInfiltrationWorld`) rather than the shared
+`engine.WorldState` singleton every other mission test in this file
+reuses — caught in review, not in a failing CI run. 11 new tests.
+
+**A two-hundred-and-sixty-third, closed in the same pass because it
+reuses this one's own target resolution directly: task #202, "real
+teaming-with-the-elite path, alongside infiltrating them."**
+`eliteOperationPropertyFor`/`ELITE_OPERATION_TYPES` (renamed from
+their task #201-only names the moment a second real consumer needed
+them, rather than copied a second time) answer the identical real
+"which elite organization, operating what" question; this round
+points the same answer at a cooperative real verb instead of a covert
+one. `meetings.js`'s own `'form alliance'` purpose — already real,
+already player-facing through `call-meeting`, already wrapped once by
+`offerAllianceMission` above — is the honest mechanism for "teaming
+with" rather than infiltrating, and needed no new code of its own.
+
+**Requires the target's own real `leader_id`, the IDENTICAL real gate
+`offerAllianceMission` itself already checks** — a meeting proposed
+with an organization that has no real leader to attend it would be a
+mission pointing at a verb that would then refuse it, the eleventh
+standing rule's own trap one layer up. `offerTeamUpWithEliteMission`,
+with the same four named wrappers
+(`offerTechTeamUpMission`/`offerFoodTeamUpMission`/
+`offerMilitaryTeamUpMission`/`offerAnyEliteTeamUpMission`) task #201's
+own shape already established. 8 new tests, same isolated-world
+discipline as #201's own.

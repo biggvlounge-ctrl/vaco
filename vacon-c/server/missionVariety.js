@@ -64,6 +64,7 @@ const subGovernment = require('./subGovernment.js');
 const loanSharking = require('./loanSharking.js');
 const surveillance = require('./surveillance.js');
 const eliteCorporations = require('./eliteCorporations.js');
+const eliteOperations = require('./eliteOperations.js');
 
 const MISSION_RECRUIT_REWARD = 40;
 const MISSION_ALLIANCE_REWARD = 40;
@@ -91,6 +92,7 @@ const MISSION_ZOO_ESCAPE_REWARD = 40;
 const MISSION_TOURING_REWARD = 40;
 const MISSION_RETAKE_REWARD = 40;
 const MISSION_GAS_STATION_REWARD = 40;
+const MISSION_INFILTRATE_ELITE_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -105,6 +107,22 @@ function ownOrganizationIdOf(worldState, npcId) {
 function ownFamilyIdOf(worldState, npcId) {
   const row = (worldState.familyMemberships || []).find((m) => m.entity_id === npcId);
   return row ? row.family_id : null;
+}
+
+// The real living, non-self member pool a citizen could send as a
+// spy — their own organization's members if they have one, otherwise
+// their own family's. Shared by every real `sendSpy`-backed mission
+// here (`offerSpyMission`, and task #201's `offerInfiltrateEliteMission`
+// below) rather than re-derived per caller.
+function spyPoolFor(worldState, organizationId, familyId) {
+  if (organizationId != null) {
+    return (worldState.entityOrganizationMemberships || [])
+      .filter((m) => m.organization_id === organizationId)
+      .map((m) => (worldState.npcs || []).find((n) => n.id === m.entity_id));
+  }
+  return (worldState.familyMemberships || [])
+    .filter((m) => m.family_id === familyId)
+    .map((m) => (worldState.npcs || []).find((n) => n.id === m.entity_id));
 }
 
 // Real recruiting — names the single real, eligible, non-member
@@ -188,16 +206,7 @@ function offerSpyMission(worldState, npcId, options = {}) {
   const familyId = organizationId == null ? ownFamilyIdOf(worldState, npcId) : null;
   if (organizationId == null && familyId == null) return null;
 
-  let spyPool;
-  if (organizationId != null) {
-    spyPool = (worldState.entityOrganizationMemberships || [])
-      .filter((m) => m.organization_id === organizationId)
-      .map((m) => (worldState.npcs || []).find((n) => n.id === m.entity_id));
-  } else {
-    spyPool = (worldState.familyMemberships || [])
-      .filter((m) => m.family_id === familyId)
-      .map((m) => (worldState.npcs || []).find((n) => n.id === m.entity_id));
-  }
+  const spyPool = spyPoolFor(worldState, organizationId, familyId);
   const spy = spyPool.find((n) => n && n.id !== npcId && n.status !== 'deceased');
   if (!spy) return null;
 
@@ -1447,6 +1456,173 @@ function offerExploitCameraMission(worldState, npcId, options = {}) {
   return { mission, propertyId: target.id, targetOrganizationId: target.operating_organization_id };
 }
 
+// **Task #201, by direct backlog instruction: "infiltrate-the-elite
+// mission (tech/food/military/any elite-linked operation)."** The
+// real mechanism already exists — task #192's `eliteOperations
+// .discoverSecretActivity` is already a real, player-facing verb
+// (`discover-secret-activity`, `actions.js`) wrapping `espionage
+// .sendSpy`'s own `deep_infiltration` stance against a named elite
+// (`government`/`corporation`) organization. What was missing is the
+// one thing every other real verb in this file already gets: a
+// mission that NAMES a real target, rather than asking the player to
+// already know one.
+//
+// "tech/food/military/any" maps onto real, already-distinct
+// substrate, never an invented taxonomy. `tech` and `food` are the
+// SAME real category here — `industrial-plant` (task #75's own
+// deliberate "auto, food/beverage, chemical... technology components"
+// generalisation, not a gap this file re-splits) — and `military` is
+// `military-base` (`propertyType: 'government'`, task #79). `any`
+// reads every real elite organization that operates ANY real
+// property, filtered by nothing.
+const ELITE_OPERATION_TYPES = ['tech', 'food', 'military', 'any'];
+const ELITE_OPERATION_LANDMARK_CATEGORIES = {
+  tech: ['industrial-plant'],
+  food: ['industrial-plant'],
+  military: ['military-base'],
+};
+
+// The real target: a real property, actually operated by a real
+// elite organization (never the citizen's own), whose own real
+// `community_id` is where `discoverSecretActivity`'s own `sendSpy`
+// call needs to send a spy. `operationType === 'any'` reads any such
+// property regardless of landmark category; the other three require
+// the SPECIFIC real category that operation is real substrate for.
+function eliteOperationPropertyFor(worldState, operationType, excludeOrganizationId) {
+  const categories = ELITE_OPERATION_LANDMARK_CATEGORIES[operationType] ?? null;
+  return (worldState.properties || []).find((p) => {
+    if (p.operating_organization_id == null || p.community_id == null) return false;
+    if (p.operating_organization_id === excludeOrganizationId) return false;
+    if (categories && !categories.includes(p.landmark_category)) return false;
+    return eliteOperations.isEliteOrganization(worldState, p.operating_organization_id);
+  });
+}
+
+function offerInfiltrateEliteMission(worldState, npcId, operationType, options = {}) {
+  if (!ELITE_OPERATION_TYPES.includes(operationType)) {
+    throw new Error(`offerInfiltrateEliteMission: "${operationType}" is not a real elite-operation type.`);
+  }
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerInfiltrateEliteMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const organizationId = ownOrganizationIdOf(worldState, npcId);
+  const familyId = organizationId == null ? ownFamilyIdOf(worldState, npcId) : null;
+  if (organizationId == null && familyId == null) return null;
+
+  const spyPool = spyPoolFor(worldState, organizationId, familyId);
+  const spy = spyPool.find((n) => n && n.id !== npcId && n.status !== 'deceased');
+  if (!spy) return null;
+
+  const targetProperty = eliteOperationPropertyFor(worldState, operationType, organizationId);
+  if (!targetProperty) return null;
+  const targetOrganizationId = targetProperty.operating_organization_id;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const operationLabel = operationType === 'any' ? 'operation' : `${operationType} operation`;
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Send ${spy.name ?? `entity ${spy.id}`} to infiltrate real elite organization `
+      + `${targetOrganizationId}'s own real ${operationLabel}`,
+    reward: options.reward ?? MISSION_INFILTRATE_ELITE_REWARD,
+  });
+  return {
+    mission,
+    spyEntityId: spy.id,
+    targetOrganizationId,
+    targetCommunityId: targetProperty.community_id,
+    organizationId,
+    familyId,
+    operationType,
+  };
+}
+
+function offerTechInfiltrationMission(worldState, npcId, options = {}) {
+  return offerInfiltrateEliteMission(worldState, npcId, 'tech', options);
+}
+
+function offerFoodInfiltrationMission(worldState, npcId, options = {}) {
+  return offerInfiltrateEliteMission(worldState, npcId, 'food', options);
+}
+
+function offerMilitaryInfiltrationMission(worldState, npcId, options = {}) {
+  return offerInfiltrateEliteMission(worldState, npcId, 'military', options);
+}
+
+function offerAnyEliteInfiltrationMission(worldState, npcId, options = {}) {
+  return offerInfiltrateEliteMission(worldState, npcId, 'any', options);
+}
+
+// **Task #202, by direct backlog instruction: "real teaming-with-the-
+// elite path, alongside infiltrating them."** The identical real
+// target resolution task #201 above already built
+// (`eliteOperationPropertyFor`, the same tech/food/military/any
+// vocabulary), pointed at a cooperative real verb instead of a covert
+// one. `meetings.js`'s own `'form alliance'` purpose is the real,
+// already-built, already-player-facing mechanism for exactly this —
+// `call-meeting` is real and player-facing (the same real verb
+// `offerAllianceMission` above already wraps), and this file invents
+// no second one. Requires the target elite organization to have a
+// real `leader_id` to meet with — the IDENTICAL real requirement
+// `offerAllianceMission` itself already checks, never a looser gate
+// that could offer a meeting with nobody at the other end.
+const MISSION_TEAMUP_ELITE_REWARD = 40;
+
+function offerTeamUpWithEliteMission(worldState, npcId, operationType, options = {}) {
+  if (!ELITE_OPERATION_TYPES.includes(operationType)) {
+    throw new Error(`offerTeamUpWithEliteMission: "${operationType}" is not a real elite-operation type.`);
+  }
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerTeamUpWithEliteMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const organizationId = ownOrganizationIdOf(worldState, npcId);
+  const targetProperty = eliteOperationPropertyFor(worldState, operationType, organizationId);
+  if (!targetProperty) return null;
+  const organization = (worldState.organizations || [])
+    .find((o) => o.id === targetProperty.operating_organization_id);
+  if (!organization || organization.leader_id == null) return null;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const operationLabel = operationType === 'any' ? 'operation' : `${operationType} operation`;
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Propose an alliance with ${organization.name ?? `organization ${organization.id}`} `
+      + `— call a meeting with their leader, purpose form alliance, over their real ${operationLabel}`,
+    reward: options.reward ?? MISSION_TEAMUP_ELITE_REWARD,
+  });
+  return {
+    mission,
+    organizationId: organization.id,
+    leaderId: organization.leader_id,
+    operationType,
+  };
+}
+
+function offerTechTeamUpMission(worldState, npcId, options = {}) {
+  return offerTeamUpWithEliteMission(worldState, npcId, 'tech', options);
+}
+
+function offerFoodTeamUpMission(worldState, npcId, options = {}) {
+  return offerTeamUpWithEliteMission(worldState, npcId, 'food', options);
+}
+
+function offerMilitaryTeamUpMission(worldState, npcId, options = {}) {
+  return offerTeamUpWithEliteMission(worldState, npcId, 'military', options);
+}
+
+function offerAnyEliteTeamUpMission(worldState, npcId, options = {}) {
+  return offerTeamUpWithEliteMission(worldState, npcId, 'any', options);
+}
+
 module.exports = {
   MISSION_RECRUIT_REWARD,
   MISSION_ALLIANCE_REWARD,
@@ -1474,7 +1650,10 @@ module.exports = {
   MISSION_TOURING_REWARD,
   MISSION_RETAKE_REWARD,
   MISSION_GAS_STATION_REWARD,
+  MISSION_INFILTRATE_ELITE_REWARD,
+  MISSION_TEAMUP_ELITE_REWARD,
   TOURING_TARGET_TYPES,
+  ELITE_OPERATION_TYPES,
   offerRecruitMission,
   offerAllianceMission,
   offerSpyMission,
@@ -1504,4 +1683,14 @@ module.exports = {
   offerExploitCameraMission,
   offerRetakeMission,
   offerGasStationMission,
+  offerInfiltrateEliteMission,
+  offerTechInfiltrationMission,
+  offerFoodInfiltrationMission,
+  offerMilitaryInfiltrationMission,
+  offerAnyEliteInfiltrationMission,
+  offerTeamUpWithEliteMission,
+  offerTechTeamUpMission,
+  offerFoodTeamUpMission,
+  offerMilitaryTeamUpMission,
+  offerAnyEliteTeamUpMission,
 };
