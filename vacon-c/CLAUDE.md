@@ -16375,3 +16375,86 @@ really hospitalize the loser and record a real violent incident;
 them to `deceased`, and record a real violent incident; `'wound'`/
 `'kill'` both refusing a loser who is not really `'active'` (already
 captive); two end-to-end tests through the real player dispatcher.
+
+**A two-hundred-and-sixty-ninth: task #211, "honeypot-style social-
+engineering intel scenario" — and the real gap was a question nobody
+had asked of the engine's own real subjective knowledge store: what a
+specific person personally knows, extracted through a relationship
+rather than through force, money, or a sponsor directing a
+subordinate.** Checked directly first what already existed:
+`espionage.sendSpy` answers "a leader or family head directs one of
+their own real subordinates to spy on a community" — a different
+real question, and one that explicitly refuses a sponsor sending
+themselves. `eliteOperations.discoverSecretActivity` is scoped to a
+named elite organization's own secret activity, not a named person's
+own personal knowledge. Neither is what "honeypot" names in its real,
+documented sense: using an existing relationship's own trust to get
+somebody to give something up, personally, which is a one-on-one
+question this engine had never been asked before.
+
+New `server/honeypot.js#attemptHoneypot(worldState, agentId, {
+targetEntityId, factType, tick })` builds nothing new for the
+relationship itself — the real gate is `keys.feelingToward(worldState,
+targetId, agentId)`, the identical real question
+`meetings.js#trustDelta` already asks for a negotiation, read here as
+"does the target already feel positively toward the agent." No real
+positive feeling, no attempt; this file never grows that feeling
+itself, because `meetings.hold`/`births.advanceBonds` already do, for
+free, through ordinary contact. **The risk is `espionage
+.detectionChanceFor`'s own real formula, read at its riskiest real
+combination (`'close'`/`'deep_infiltration'`) rather than a second
+formula invented for this file** — that function was already built
+generic over any 0-100 aptitude, and being alone with one specific
+person trying to extract something specific is the real, honest shape
+of the closest, deepest case it already has a number for. `allureOf`
+is the one genuinely new composite: the identical weighted-mean-with-
+neutral-default shape `espionageAptitudeOf` already holds
+(`social.Charisma` 0.4, `social.Persuasion` 0.3, `criminal.Deception`
+0.3), pointed at a seduction/social-engineering question rather than
+a stealth one, because Stealth answers "can this person avoid being
+seen," not "can this person get someone to open up."
+
+**The payoff is `worldStore`'s own real `entity_knowledge` store, not
+a new secrets table.** `getKnowledge(worldState, targetId)` is every
+real fact the target personally holds — already populated by
+`hiddenCaches.js`, `crime.js`, `politicalElites.js`, and others, for
+reasons that have nothing to do with this file — and a successful,
+undetected attempt hands the single most-confident one (optionally
+filtered to a real `factType`, e.g. `'hidden_cache'`) to the agent via
+`addKnowledge`, scaled through `perception.receivedConfidence` the
+identical way `bluff.js`/`crime.js` already scale a belief crossing
+from one person's head into another's — the agent's own downstream
+`knowledgeCharge` readers see it exactly like any other fact they came
+to hold, never a second "stolen secret" kind of knowledge.
+
+**Detection costs something real, and nothing invented beyond it.** A
+detected attempt lowers real trust between the two
+(`worldStore.adjustRelationship`, the identical clamp discipline
+`meetings.hold` already holds) and writes the target a real memory of
+having realized it — the honest mirror of `disposition.capture`'s own
+memory write for the person on the other end of a real event. Nothing
+here reaches for `heat.js`; that file's own real scope is a faction's
+territory, and this is one person's own relationship, which trust
+already carries without a second dimension.
+
+New `['citizen','leader']` verb: `attempt-honeypot`
+(`targetEntityId`, optional `factType`), added to `actions.js`'s own
+`REQUIRED_VERBS` drift-prevention list. The actor is always the agent,
+resolved from their own player record — unlike `sendSpy`, there is no
+sponsor/subordinate authority to check at all, because a honeypot
+trades on the actor's own existing relationship personally, the same
+posture task #209's `resolveViaStealth`/`resolveViaIntel` already took
+reusing `espionage`'s own formulas on the mission holder themselves
+rather than through a directed subordinate.
+
+8 new tests (`test/honeypot.test.js`): a target who is yourself
+refused; no attempt with no real positive feeling yet; `allureOf`'s
+own weighted composite checked directly; a real positive feeling with
+nothing the target personally knows reporting a real, empty attempt
+either way (detected or not); the best real allure handing the agent
+a real fact at least once across 25 tries, confirmed written onto the
+agent's own real knowledge store; the worst real allure detected at
+least once across 25 tries, confirmed to lower real trust and write a
+real memory while never handing over the fact; `detectionChanceFor`
+confirmed called unchanged rather than re-derived; one end-to-end test
+through the real player dispatcher.

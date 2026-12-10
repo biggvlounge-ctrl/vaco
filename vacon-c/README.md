@@ -4535,3 +4535,29 @@ a real `crime.js` `'violent'` incident, the same ledger
 `['citizen','leader']` verb: `direct-fight`. 8 new tests
 (`test/directFight.test.js`). See CLAUDE.md's two-hundred-and-sixty-
 eighth standing rule.
+
+### Honeypot-style social-engineering intel scenario (closes task #211)
+Neither `espionage.sendSpy` (a leader directing a real subordinate
+against a community) nor `eliteOperations.discoverSecretActivity` (a
+named elite organization's own secret activity) answers what
+"honeypot" names in its real, documented sense: using an existing
+relationship's own trust to get somebody to give something up,
+personally. New `server/honeypot.js#attemptHoneypot(worldState,
+agentId, { targetEntityId, factType, tick })` builds none of the
+relationship itself -- the real gate is `keys.feelingToward(worldState,
+targetId, agentId)`, the identical question `meetings.js#trustDelta`
+already asks for a negotiation, read here as "does the target already
+feel positively toward the agent." The risk reuses `espionage
+.detectionChanceFor` unchanged at its riskiest real combination
+(`'close'`/`'deep_infiltration'`); `allureOf` is the one new
+composite, the identical weighted shape `espionageAptitudeOf` already
+holds, pointed at `social.Charisma`/`social.Persuasion`/`criminal
+.Deception` instead of Stealth. A successful, undetected attempt
+hands the agent the single most-confident real fact the target
+personally holds (`worldStore.getKnowledge`), scaled through
+`perception.receivedConfidence` the identical way `bluff.js`/`crime
+.js` already scale a belief crossing between two people; a detected
+attempt lowers real trust and writes the target a real memory,
+never handing over anything. New `['citizen','leader']` verb:
+`attempt-honeypot`. 8 new tests (`test/honeypot.test.js`). See
+CLAUDE.md's two-hundred-and-sixty-ninth standing rule.

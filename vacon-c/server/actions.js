@@ -1208,6 +1208,25 @@ const ACTIONS = {
     }),
   },
 
+  // Task #211. `factType` optional -- naming one asks for a specific
+  // real kind of fact (e.g. `'hidden_cache'`); omitted, the most
+  // confident real fact the target personally holds is the one that
+  // moves. Needs a real, already-positive `keys.feelingToward` from
+  // the target toward the actor first -- this verb builds none of
+  // that relationship itself, the same way `apply-hold` builds none
+  // of the fight that led to a real loser.
+  'attempt-honeypot': {
+    summary: 'Use a real relationship someone already has with you to get them to give up '
+      + 'something they personally know.',
+    modes: ['citizen', 'leader'],
+    requires: ['targetEntityId'],
+    verbs: ['attemptHoneypot'],
+    run: (verbs, actorId, body) => verbs.attemptHoneypot(actorId, {
+      targetEntityId: Number(body.targetEntityId),
+      factType: body.factType ?? null,
+    }),
+  },
+
   // Task #192. Leader-only, real elite power -- the acting entity
   // must actually lead the named real government or corporation
   // (checked inside `eliteOperations.js` itself). Deliberately NOT

@@ -68,6 +68,7 @@ const leadership = require('./leadership.js');
 const plays = require('./plays.js');
 const disposition = require('./disposition.js');
 const espionage = require('./espionage.js');
+const honeypot = require('./honeypot.js');
 const heists = require('./heists.js');
 const hiddenCaches = require('./hiddenCaches.js');
 const party = require('./party.js');
@@ -1214,6 +1215,18 @@ function sendSpy(entityId, options = {}) {
   return espionage.sendSpy(WorldState, entityId, options);
 }
 
+// Task #211: a real honeypot-style social-engineering intel scenario.
+// The actor is always the agent -- resolved from their own player
+// record, the identical fourth standing Phase-3 rule `sendSpy` above
+// already holds. Unlike `sendSpy`, there is no sponsor/subordinate
+// authority to check: a honeypot trades on the actor's own existing
+// relationship, personally, the same way `missionResolution.js`'s
+// stealth/intel approaches reuse espionage's own formulas on the
+// mission holder themselves rather than through a directed subordinate.
+function attemptHoneypot(entityId, options = {}) {
+  return honeypot.attemptHoneypot(WorldState, entityId, options);
+}
+
 // Task #192: the real player-facing half of `eliteOperations.js`'s
 // own mechanism — see that file's own header. `holdSecretMeeting`/
 // `assignInternalMission` both carry their real authority check
@@ -1773,6 +1786,7 @@ const ACTION_VERBS = {
   dealDrugs: (...args) => dealDrugs(...args),
   assignRole: (...args) => assignRole(...args),
   sendSpy: (...args) => sendSpy(...args),
+  attemptHoneypot: (...args) => attemptHoneypot(...args),
   holdSecretMeeting: (...args) => holdSecretMeeting(...args),
   assignInternalMission: (...args) => assignInternalMission(...args),
   discoverSecretActivity: (...args) => discoverSecretActivity(...args),
