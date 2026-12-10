@@ -1762,6 +1762,7 @@ const ACTION_VERBS = {
   resolveMissionViaStealth: (...args) => resolveMissionViaStealth(...args),
   resolveMissionViaIntel: (...args) => resolveMissionViaIntel(...args),
   resolveMissionViaDiplomacy: (...args) => resolveMissionViaDiplomacy(...args),
+  resolveMissionViaLeverage: (...args) => resolveMissionViaLeverage(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
   drawPlay: (...args) => drawPlay(...args),
@@ -2699,6 +2700,17 @@ function resolveMissionViaDiplomacy(missionId, entityId, options = {}) {
   return { ...result, events: tick.recordEvents(WorldState, result.meeting.events) };
 }
 
+// Task #212: business leverage (debts, blackmail) as a real mission-
+// resolution tool. Same seams as the three wrappers above.
+function resolveMissionViaLeverage(missionId, entityId, options = {}) {
+  const result = missionResolution.resolveViaLeverage(WorldState, missionId, entityId, {
+    ...options,
+    payReward: payMissionReward,
+  });
+  bumpIssuerInfluence(result.mission);
+  return result;
+}
+
 // ---------------------------------------------------------------------------
 // Property Engine
 // ---------------------------------------------------------------------------
@@ -3017,6 +3029,7 @@ module.exports = {
   resolveMissionViaStealth,
   resolveMissionViaIntel,
   resolveMissionViaDiplomacy,
+  resolveMissionViaLeverage,
   PROPERTY_TYPES: property.PROPERTY_TYPES,
   PROPERTY_LIFECYCLE: property.LIFECYCLE,
   OWNER_TYPES: property.OWNER_TYPES,

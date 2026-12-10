@@ -17,6 +17,10 @@ const engine = require('../server/engine.js');
 const missionResolution = require('../server/missionResolution.js');
 const espionage = require('../server/espionage.js');
 const worldStore = require('../server/worldStore.js');
+const loanSharking = require('../server/loanSharking.js');
+const membership = require('../server/membership.js');
+const economy = require('../server/economy.js');
+const bluff = require('../server/bluff.js');
 
 const w = engine.WorldState;
 
@@ -26,6 +30,26 @@ function flatTraits(value) {
 
 function person(traitValueFor) {
   return engine.generateNPC({ traitValueFor });
+}
+
+// The identical real street-level gang fixture
+// `test/loanSharking.test.js#streetMember` already established, for
+// the identical real question (`loanSharking.issueLoan`'s own real
+// gang-tier gate).
+function gang(leaderId) {
+  return engine.generateOrganization({ name: `Leverage Gang ${w.organizations.length}`, type: 'gang', leaderId });
+}
+
+function streetMember(gangOrg) {
+  const npc = person((def) => {
+    if (def.family !== 'faction') return 50;
+    if (def.name === 'Territorial Instinct') return 95;
+    if (def.name === 'Defection Risk') return 50;
+    return 5;
+  });
+  npc.createdTick = w.tick - 30 * 365;
+  membership.joinOrganization(w, { entityId: npc.id, organizationId: gangOrg.id });
+  return npc;
 }
 
 let nextLabel = 1;
@@ -237,4 +261,129 @@ test('engine.resolveMissionViaDiplomacy pays the reward, raises real issuer infl
   assert.ok(Number(rel.influence) > 0);
   assert.ok(engine.WorldState.events.length > eventsBefore, 'the real meeting must reach the real event log');
   assert.ok(engine.WorldState.events.some((e) => e.type === 'meeting_held'));
+});
+
+// ---------------------------------------------------------------------
+// resolveViaLeverage — task #212's two real levers, debt and
+// blackmail
+// ---------------------------------------------------------------------
+
+test('resolveViaLeverage refuses an unreal leverage type', () => {
+  const actor = person(flatTraits(50));
+  const target = person(flatTraits(50));
+  const mission = missionFor(actor.id);
+  assert.throws(
+    () => missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'guilt-trip' }),
+    /not a real leverage type/,
+  );
+});
+
+test('resolveViaLeverage refuses a counterpart who is yourself', () => {
+  const actor = person(flatTraits(50));
+  const mission = missionFor(actor.id);
+  assert.throws(
+    () => missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: actor.id, leverageType: 'debt' }),
+    /not yourself/,
+  );
+});
+
+test('resolveViaLeverage(debt): a mission fails with no real loan at all', () => {
+  const actor = person(flatTraits(50));
+  const target = person(flatTraits(50));
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'debt' });
+  assert.equal(result.approach, 'leverage');
+  assert.equal(result.leverageType, 'debt');
+  assert.equal(result.leverage, null);
+  assert.equal(result.mission.status, 'failed');
+});
+
+test('resolveViaLeverage(debt): a real outstanding loan the actor holds against the target completes the mission', () => {
+  const org = gang(null);
+  const actor = streetMember(org);
+  economy.generateIndividualFinances(w, actor.id, { savings: 1000, tick: w.tick });
+  const target = person(flatTraits(50));
+  economy.generateIndividualFinances(w, target.id, { savings: 0, tick: w.tick });
+  const loan = loanSharking.issueLoan(w, { lenderEntityId: actor.id, borrowerEntityId: target.id, principal: 200, tick: w.tick });
+
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'debt' });
+  assert.equal(result.leverage.id, loan.id);
+  assert.equal(result.mission.status, 'completed');
+  assert.equal(loan.status, 'outstanding', 'using a debt as leverage does not collect it');
+});
+
+test('resolveViaLeverage(debt): a real loan somebody ELSE holds against the target is not the actor\'s own leverage', () => {
+  const org = gang(null);
+  const otherLender = streetMember(org);
+  economy.generateIndividualFinances(w, otherLender.id, { savings: 1000, tick: w.tick });
+  const target = person(flatTraits(50));
+  economy.generateIndividualFinances(w, target.id, { savings: 0, tick: w.tick });
+  loanSharking.issueLoan(w, { lenderEntityId: otherLender.id, borrowerEntityId: target.id, principal: 200, tick: w.tick });
+
+  const actor = person(flatTraits(50));
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'debt' });
+  assert.equal(result.leverage, null);
+  assert.equal(result.mission.status, 'failed');
+});
+
+test('resolveViaLeverage(blackmail): a mission fails with no real fact held about the target', () => {
+  const actor = person(flatTraits(50));
+  const target = person(flatTraits(50));
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'blackmail' });
+  assert.equal(result.leverageType, 'blackmail');
+  assert.equal(result.leverage, null);
+  assert.equal(result.mission.status, 'failed');
+});
+
+test('resolveViaLeverage(blackmail): a real, confidently-held fact about the target completes the mission and raises real fear', () => {
+  const actor = person(flatTraits(50));
+  const target = person(flatTraits(50));
+  const held = worldStore.addKnowledge(w, {
+    entityId: actor.id, subjectEntityId: target.id, factType: 'known', factContent: 'was seen at the scene',
+    confidenceLevel: 0.9, sourceEntityId: actor.id, tick: w.tick,
+  });
+  const fearBefore = bluff.fearOf(w, target.id, actor.id);
+
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'blackmail' });
+  assert.equal(result.leverage.id, held.id);
+  assert.equal(result.mission.status, 'completed');
+  assert.ok(bluff.fearOf(w, target.id, actor.id) > fearBefore);
+});
+
+test('resolveViaLeverage(blackmail): a real fact held with low confidence is not real leverage', () => {
+  const actor = person(flatTraits(50));
+  const target = person(flatTraits(50));
+  worldStore.addKnowledge(w, {
+    entityId: actor.id, subjectEntityId: target.id, factType: 'assumption', factContent: 'might have been involved',
+    confidenceLevel: 0.2, sourceEntityId: actor.id, tick: w.tick,
+  });
+
+  const mission = missionFor(actor.id);
+  const result = missionResolution.resolveViaLeverage(w, mission.id, actor.id, { targetEntityId: target.id, leverageType: 'blackmail' });
+  assert.equal(result.leverage, null);
+  assert.equal(result.mission.status, 'failed');
+});
+
+test('the real player dispatcher reaches resolve-mission-via-leverage end to end', () => {
+  const org = gang(null);
+  const actor = streetMember(org);
+  economy.generateIndividualFinances(w, actor.id, { savings: 1000, tick: w.tick });
+  const actorPlayer = engine.generatePlayer({ linkedEntityId: actor.id });
+  const target = person(flatTraits(50));
+  economy.generateIndividualFinances(w, target.id, { savings: 0, tick: w.tick });
+  loanSharking.issueLoan(w, { lenderEntityId: actor.id, borrowerEntityId: target.id, principal: 200, tick: w.tick });
+
+  const relic = engine.generateArtifact({ name: `Leverage Relic ${actor.id}` });
+  const mission = engine.generateMission({ artifactId: relic.id });
+  engine.acceptMission(mission.id, actor.id);
+
+  const out = engine.dispatchAction(actorPlayer.id, {
+    action: 'resolve-mission-via-leverage', missionId: mission.id, targetEntityId: target.id, leverageType: 'debt',
+  });
+  assert.equal(out.result.approach, 'leverage');
+  assert.equal(out.result.mission.status, 'completed');
 });

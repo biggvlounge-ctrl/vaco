@@ -4561,3 +4561,34 @@ attempt lowers real trust and writes the target a real memory,
 never handing over anything. New `['citizen','leader']` verb:
 `attempt-honeypot`. 8 new tests (`test/honeypot.test.js`). See
 CLAUDE.md's two-hundred-and-sixty-ninth standing rule.
+
+### Business leverage as a real mission tool (closes task #212)
+`missionResolution.js`'s own task #209 header had already deferred
+business leverage (debts, contracts, blackmail) to this task by name.
+Two real, pair-specific levers already existed to compose rather than
+invent: `loanSharking.js`'s real, gang-tier-gated debt
+(`issueLoan`/`loansOwedBy`, a real creditor-debtor pair, unlike
+`economy.individual_finances.debt`'s bare numeric column with no
+creditor identity) and `worldStore`'s own real subjective
+`entity_knowledge` store. "Contracts" is honestly closed by treating a
+real loan itself as a contract rather than inventing a third
+mechanism. New `missionResolution.js#resolveViaLeverage(worldState,
+missionId, entityId, { targetEntityId, leverageType, tick })`: the
+`'debt'` lever is a real outstanding/defaulted loan the actor holds
+against the target (`loanSharking.loansOwedBy`, left uncollected --
+leverage is the loan's mere existence, never its collection), and the
+`'blackmail'` lever is a real fact the actor holds about the target at
+`confidence_level >= 0.5`, the identical floor `crime.js` already uses
+to call a fact `'known'`. A successful blackmail resolution raises
+real fear (`bluff.raiseFear`, capped at `100 / bluff.FEAR_DELTA_DIVISOR`,
+the same ceiling `intimidate`'s own full-belief fear delta already
+holds) because blackmail is never covert; the debt lever raises no
+fear, since a debt is a known, mutual obligation, not a sprung threat.
+Deterministic once the real leverage already exists -- the
+seventeenth standing rule's lesson, applied a fourth time rather than
+grafting an uncalibrated chance onto an already-real signal. New
+`['citizen','leader']` verb: `resolve-mission-via-leverage`
+(`missionId`/`targetEntityId`/`leverageType`), the fifth real caller
+of the shared `bumpIssuerInfluence` helper. 9 new tests
+(`test/missionResolution.test.js`). See CLAUDE.md's
+two-hundred-and-seventieth standing rule.

@@ -16458,3 +16458,99 @@ least once across 25 tries, confirmed to lower real trust and write a
 real memory while never handing over the fact; `detectionChanceFor`
 confirmed called unchanged rather than re-derived; one end-to-end test
 through the real player dispatcher.
+
+**A two-hundred-and-seventieth: task #212, "business leverage as a
+real mission tool (debts, contracts, blackmail)" — the sibling task
+`missionResolution.js`'s own task #209 header had already deferred
+this to by name, rather than a gap in that header's own scope.**
+Checked directly first what "leverage" could honestly mean against
+real substrate already in the engine: `grep -rln "blackmail"
+server/*.js` returned nothing anywhere before this round except that
+same deferral sentence, so there was no prior mechanism to extend,
+only real substrate to compose. Two real, pair-specific levers exist
+in this engine already — `loanSharking.js`'s real, gang-tier-gated
+debt (`issueLoan`/`loansOwedBy`, a real creditor-debtor pair, unlike
+`economy.individual_finances.debt`, which is a bare numeric column
+with no creditor identity at all and so cannot answer "does THIS actor
+specifically hold leverage over THIS target") and `worldStore`'s own
+real subjective `entity_knowledge` store (what one specific person
+confidently holds about another). **"Contracts," the third noun in
+the task's own title, is honestly closed by treating a real loan
+itself as a contract rather than inventing a third, separate
+mechanism** — the same reuse-first discipline every other entry in
+this file already holds, applied here as a scoping call rather than a
+gap.
+
+`missionResolution.js#resolveViaLeverage(worldState, missionId,
+entityId, { targetEntityId, leverageType, tick })` is the new
+function, composing one of the two real levers into exactly the same
+real `missions.resolveMission` call its three task #209 siblings
+already use. **The debt lever's leverage is the loan's mere real
+EXISTENCE, never its collection** — `loanSharking.loansOwedBy(worldState,
+target)` filtered to a loan the actor themselves really holds against
+the target (`lenderEntityId === actor`), `status` `'outstanding'` or
+`'defaulted'`, read and left exactly as found: `collectDebt`/
+`enforceCollection` stay separate, untouched real actions, because
+"I could call this in" is a real pressure a mission can resolve on
+without the debt itself changing hands. **The blackmail lever reuses
+the identical real confidence floor `crime.js` already uses to call a
+fact `'known'` rather than `'assumption'`** —
+`worldStore.getKnowledge(worldState, actor, target)` filtered to
+`confidence_level >= 0.5` (`BLACKMAIL_CONFIDENCE_FLOOR`, named rather
+than a bare literal) — reusing an existing real threshold instead of
+inventing a second one for the identical kind of question.
+
+**A successful blackmail resolution raises real fear, because
+blackmail is never covert, and the target deserves to know it was
+used against them — the honest mirror of task #211's own honeypot
+detection consequence, on the branch where this file's own mechanism
+IS detected by construction.** `bluff.raiseFear(worldState, target,
+actor, BLACKMAIL_FEAR_DELTA)`, where `BLACKMAIL_FEAR_DELTA = 100 /
+bluff.FEAR_DELTA_DIVISOR` is the exact same real ceiling
+`intimidate`'s own full-belief fear delta already caps at — reusing
+`bluff.js`'s own real fear mechanism and its own named constant,
+rather than a second, uncalibrated fear formula for an event this
+file's own precedent already has a number for. The debt lever raises
+no fear at all: a debt is a real, known, mutually-understood
+obligation, not a threat sprung on somebody, and `bluff.js`'s own fear
+mechanism is specifically about a belief forced onto somebody by
+threat or deception.
+
+**Deterministic once the real leverage already exists, on purpose —
+the seventeenth standing rule's own lesson, named directly by task
+#210's own two-hundred-and-sixty-eighth entry above and applied here
+a third time.** The real uncertainty was already spent by whatever
+real mechanism put the loan or the fact there in the first place
+(`issueLoan`'s own real gang-tier/savings gate; whatever Key resolver
+or event first wrote the fact at real confidence); grafting a second,
+uncalibrated success-chance onto an already-real signal would be
+exactly the risk this file has now named four times
+(`crimeHotspotPacks.js`, `countryPacks.js`,
+`regionalTemperamentPacks.js`, task #210's `directFight`).
+
+**The engine wrapper's issuer-influence bump is the fifth real caller
+of the shared helper, not a special case.** `engine.js
+#resolveMissionViaLeverage` calls `bumpIssuerInfluence` exactly like
+the other four `resolveMissionVia*` wrappers, per the twenty-sixth
+standing rule's own threshold, confirmed already crossed once at task
+#209's own two-hundred-and-sixty-seventh entry above.
+
+New `['citizen','leader']` verb: `resolve-mission-via-leverage`
+(`missionId`/`targetEntityId`/`leverageType`), added to `actions.js`'s
+own `REQUIRED_VERBS` drift-prevention list, exports added to both
+`ACTION_VERBS` and the module's top-level exports — the same dual
+convention the other three `resolveMissionVia*` wrappers already hold,
+unlike `directFight`/`attemptHoneypot`'s own dispatcher-only
+convention, because these four share one real caller pattern the
+other two do not. 9 new tests (`test/missionResolution.test.js`): an
+unreal leverage type refused by name; a counterpart naming yourself
+refused; debt leverage failing with no real loan; debt leverage
+succeeding against a real outstanding loan the actor holds against
+the target, confirming the loan's own `status` stays `'outstanding'`
+afterward (using it as leverage does not collect it); debt leverage
+failing when the loan is real but held by somebody else; blackmail
+failing with no real fact held; blackmail succeeding against a real
+`confidenceLevel: 0.9` fact and confirming `bluff.fearOf` really rises
+on the target toward the actor; blackmail failing against a real but
+low-confidence (`0.2`) fact; one end-to-end test through the real
+player dispatcher.

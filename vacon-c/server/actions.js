@@ -144,6 +144,26 @@ const ACTIONS = {
     }),
   },
 
+  // Task #212. `leverageType` names which real lever: `'debt'` (a
+  // real, outstanding or defaulted loan the actor themselves holds
+  // against the target) or `'blackmail'` (a real, confidently-held
+  // fact the actor holds about the target). Deterministic given the
+  // leverage is real -- this verb decides nothing, the same way
+  // `resolve-mission-via-diplomacy` decides nothing about who wins a
+  // negotiation.
+  'resolve-mission-via-leverage': {
+    summary: 'Finish a mission you are holding by using real leverage -- a debt they owe you, '
+      + 'or a fact you hold over them.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId', 'targetEntityId', 'leverageType'],
+    verbs: ['resolveMissionViaLeverage'],
+    run: (verbs, actorId, body) => verbs.resolveMissionViaLeverage(body.missionId, actorId, {
+      targetEntityId: Number(body.targetEntityId),
+      leverageType: body.leverageType,
+      note: body.note ?? null,
+    }),
+  },
+
   'adopt-routine': {
     summary: 'Add a recurring event to your own schedule.',
     modes: ['citizen', 'leader'],

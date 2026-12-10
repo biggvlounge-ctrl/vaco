@@ -2,9 +2,8 @@
 //
 // Task #209: non-combat mission resolution paths — stealth,
 // diplomacy and intel. Business leverage (debts, contracts,
-// blackmail) is explicitly deferred to task #212, the same way task
-// #203 deferred solar to task #221 — a sibling backlog task already
-// names it as its own scope, not a gap in this one.
+// blackmail) is closed here too, by task #212 — see `resolveViaLeverage`
+// below for the two real levers it composes.
 //
 // ---------------------------------------------------------------------
 // The real gap: every mission resolves by self-declaration alone
@@ -51,6 +50,34 @@
 // afterward is a real, composable success test; building it on any
 // other purpose would make "diplomacy resolution" trivially always
 // successful.
+//
+// ---------------------------------------------------------------------
+// Leverage: two real levers, composed, never a third invented one
+// ---------------------------------------------------------------------
+// Task #212. Deterministic given the leverage itself is real, the
+// identical posture `disposition.js`'s own four dispositions already
+// hold once a real capture exists — the real uncertainty was already
+// spent by whatever created the leverage in the first place, not by
+// this function. **Debt**: `loanSharking.loansOwedBy` is the real,
+// pair-specific record of who owes whom — a real outstanding or
+// defaulted loan the actor themselves holds against the target IS the
+// leverage, used here as pressure rather than collected (collecting
+// it is still `collectDebt`'s own, separate, unaffected job). Loan
+// sharking's own real gang-membership gate (`operatorGangFor`) is
+// inherited for free, never bypassed, because that is how the debt
+// came to exist in the first place. **Blackmail**: `worldStore
+// .getKnowledge(worldState, actorId, targetId)` is the real,
+// already-populated subjective fact store — a confidently-held real
+// fact the actor holds ABOUT the target (the identical `>= 0.5`
+// confidence floor `crime.js` itself already uses to call a fact
+// `'known'` rather than an `'assumption'`) IS the material, reused
+// rather than a new "secret" vocabulary — `honeypot.js`'s own
+// extraction is one real way such a fact comes to be held, never the
+// only one. A successful blackmail is not covert the way a honeypot
+// is: the target knows they were leaned on, so it raises real fear of
+// the actor (`bluff.raiseFear`), at the same maximum real delta
+// `bluff.js`'s own `intimidate` already produces for a fully-believed
+// threat — a confirmed, real fact is at least that credible.
 'use strict';
 
 const missions = require('./missions.js');
@@ -60,7 +87,14 @@ const keys = require('./keys.js');
 const authority = require('./authority.js');
 const dominance = require('./dominance.js');
 const leadership = require('./leadership.js');
+const loanSharking = require('./loanSharking.js');
+const bluff = require('./bluff.js');
+const worldStore = require('./worldStore.js');
 const { seededDraw } = require('./seeded.js');
+
+const LEVERAGE_TYPES = ['debt', 'blackmail'];
+const BLACKMAIL_CONFIDENCE_FLOOR = 0.5;
+const BLACKMAIL_FEAR_DELTA = 100 / bluff.FEAR_DELTA_DIVISOR;
 
 function attemptCovertAction(worldState, entityId, options) {
   const { targetCommunityId, range = 'mid', stance, tick = worldState.tick ?? 0 } = options;
@@ -139,8 +173,45 @@ function resolveViaDiplomacy(worldState, missionId, entityId, options = {}) {
   return { ...result, approach: 'diplomacy', targetEntityId: target, feeling, meeting };
 }
 
+function resolveViaLeverage(worldState, missionId, entityId, options = {}) {
+  const {
+    targetEntityId, leverageType, note = null, payReward = null, tick = worldState.tick ?? 0,
+  } = options;
+  if (!LEVERAGE_TYPES.includes(leverageType)) {
+    throw new Error(`missionResolution: "${leverageType}" is not a real leverage type. The two are: ${LEVERAGE_TYPES.join(', ')}.`);
+  }
+  if (targetEntityId == null) {
+    throw new Error('missionResolution: a leverage approach needs a real targetEntityId.');
+  }
+  const actor = Number(entityId);
+  const target = Number(targetEntityId);
+  if (actor === target) {
+    throw new Error('missionResolution: leverage needs a real counterpart, not yourself.');
+  }
+
+  let leverage = null;
+  if (leverageType === 'debt') {
+    leverage = loanSharking.loansOwedBy(worldState, target).find(
+      (loan) => loan.lenderEntityId === actor && (loan.status === 'outstanding' || loan.status === 'defaulted'),
+    ) ?? null;
+  } else {
+    leverage = worldStore.getKnowledge(worldState, actor, target)
+      .find((k) => (k.confidence_level ?? 0) >= BLACKMAIL_CONFIDENCE_FLOOR) ?? null;
+  }
+
+  const outcome = leverage ? 'completed' : 'failed';
+  const result = missions.resolveMission(worldState, missionId, { outcome, entityId, note, payReward });
+  if (outcome === 'completed') {
+    leadership.recordService(worldState, entityId);
+    if (leverageType === 'blackmail') bluff.raiseFear(worldState, target, actor, BLACKMAIL_FEAR_DELTA);
+  }
+  return { ...result, approach: 'leverage', leverageType, targetEntityId: target, leverage };
+}
+
 module.exports = {
+  LEVERAGE_TYPES,
   resolveViaStealth,
   resolveViaIntel,
   resolveViaDiplomacy,
+  resolveViaLeverage,
 };
