@@ -87,6 +87,7 @@ const turfWars = require('./turfWars.js');
 const eliteOperations = require('./eliteOperations.js');
 const households = require('./households.js');
 const roguePolice = require('./roguePolice.js');
+const grief = require('./grief.js');
 const fraud = require('./fraud.js');
 const dominance = require('./dominance.js');
 const moveMissions = require('./moveMissions.js');
@@ -1407,6 +1408,20 @@ function runSecurityPhase(worldState) {
   // list, and clears nothing on the tick it happened — investigation
   // is delayed, which is what makes a backlog visible.
   events.push(...policing.runPolicing(worldState, worldState.tick).events);
+
+  // **Task #217: revenge is the one real grievance the already-existing
+  // escalation pathway was missing, not a second one.** Scoped to
+  // incidents `runPolicing` just cleared THIS tick — the seventh
+  // standing rule's own shape, re-scanning the whole backlog every
+  // tick forever — and `grief.reactToClearance` itself further scopes
+  // to incidents whose victim is actually deceased, so an ordinary
+  // (non-lethal) cleared assault is untouched. See `grief.js`'s own
+  // header for why this raises `relationships.conflict` rather than
+  // deciding anything new.
+  for (const incident of worldState.crimeIncidents || []) {
+    if (incident.investigated_tick !== worldState.tick) continue;
+    grief.reactToClearance(worldState, { incident, tick: worldState.tick });
+  }
 
   // What happens after somebody is caught.
   //

@@ -579,6 +579,13 @@ function recordDeath(worldState, options = {}) {
   // and would have been dead code that read as a durability guarantee.
   npc.updatedTick = tick;
 
+  // Interpretive: a violent death is more consequential to a
+  // community's memory than a peaceful one at 90. Computed once and
+  // reused below for the grief memory's own importance/emotion —
+  // task #217's own reuse-the-number-this-event-already-produced
+  // reasoning, see `grief.js`'s header.
+  const significance = cause === 'violence' ? 70 : cause === 'disease' ? 55 : 30;
+
   // **A death is world history, not a private fact**, which is why it
   // goes into `historical_records` rather than a table of its own. §41
   // says the world remembers, and `historical_records` is already the
@@ -593,10 +600,18 @@ function recordDeath(worldState, options = {}) {
     result: detail,
     consequences: null,
     future_effects: null,
-    // Interpretive: a violent death is more consequential to a
-    // community's memory than a peaceful one at 90.
-    significance: cause === 'violence' ? 70 : cause === 'disease' ? 55 : 30,
+    significance,
   });
+
+  // **Task #217: the family is told, every death, every cause.**
+  // Required at call time — `characterCreation.js` (which this reaches
+  // through) requires `mortality.js` itself, so a top-level require
+  // here would close that cycle. See `grief.js`'s own header for why
+  // this reuses `significance` above rather than inventing a second
+  // number for the same fact.
+  // eslint-disable-next-line global-require
+  const grief = require('./grief.js');
+  grief.notifyFamily(worldState, { entityId, cause, killerId, tick, significance });
 
   return {
     npc,

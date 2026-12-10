@@ -16754,3 +16754,64 @@ blended `state_authority`) and five new tests in `test/authority.test.js` (plus 
 option added to that file's own `stateWorld` fixture, since nothing there had ever needed to seed
 one before) close it. No new file, no new schema column, no new mechanic a faction's own real
 traits and residents' own real memories didn't already carry.
+
+**A two-hundred-and-seventy-fourth, closing task #217 — "family notification + grief/justice/
+revenge reaction system" — and it is the second time in two tasks that checking a premise
+directly, before building on it, caught a real mistake before it shipped.**
+
+`succession.js`'s own header had already declined to build grief once, in its own words: "No
+grief score, no narrative text: nothing here names a feeling that no document specifies a
+number for." That restraint was right for the question it was answering (a player's own
+generational continuity) and left a real, separate gap standing: `mortality.killEntity` wrote a
+memory for the KILLER — "whoever did it remembers doing it" — and nothing at all for anyone
+else who lost somebody. `server/grief.js` closes that with `notifyFamily`, called once from
+`recordDeath`'s own choke point so it runs for every death regardless of cause or path, and it
+needed no invented number: `recordDeath` already computes a real `significance` for its own
+historical record (70 violent, 55 disease, 30 otherwise), and that exact figure is both the
+grief memory's `importance` and its negated `emotionLevel`.
+
+**The premise for the other half was wrong, and the first draft shipped it anyway before the
+full suite caught it.** The working theory was that `killEntity` never wrote a `crimeIncidents`
+row for a homicide at all, so nothing could ever investigate, clear or charge one — the
+fourteenth standing rule's own shape, a mechanism with nothing to answer. That was wrong, and
+checking it would have taken one grep: `disposition.js#directFight` and both of
+`groupFights.js`'s own kill paths already call `crime.recordCrime` themselves, right beside
+their own call to `mortality.killEntity`, at every one of `killEntity`'s three real call sites.
+A homicide already reaches `policing.investigate`/`runPolicing` and `justice.runJustice` the
+same as any other incident, and always has. The first draft added a SECOND `recordCrime` call
+inside `killEntity` itself on the strength of the wrong premise — and the full suite caught it
+in exactly the way this file's own entries keep describing: three pre-existing tests broke, one
+of them literally named "...and records a real violent incident," asserting an exact incident
+count that the duplicate call now violated by one, in test files `test/mortality.test.js`,
+`test/directFight.test.js` and `test/succession.test.js` never ran directly during the
+investigation. The fix was to delete the duplicate, not to patch around it.
+
+**The real, remaining gap was narrower than the first draft assumed: nothing reacted once a
+homicide was actually cleared.** `reactToClearance`, called from `tick.js#runSecurityPhase`
+right after `policing.runPolicing` (scanning only incidents cleared THIS tick, the seventh
+standing rule's own shape), is the revenge half — and it is not a new behaviour, it is a real
+grievance fed into the escalation system `runSecurityPhase` already runs on every relationship
+whose `conflict` exceeds `CONFLICT_ESCALATION_THRESHOLD` (20), the seventeenth standing rule's
+own four-attempt-calibrated mechanism. Scoped specifically to incidents whose VICTIM IS
+DECEASED — never every cleared `violent`/`domestic` incident, since an assault victim who is
+still alive already has their own real conflict toward the perpetrator from
+`keys.resolveAggression` itself, and dragging their family into it too would be answering a
+question nobody asked. The magnitude is the incident's own real `severity` (70 for `violent`,
+65 for `domestic` — `crime.SEVERITY`, the same number that decided this case was worth
+clearing), comfortably above the escalation floor, so a family who learns who did this becomes
+a real candidate for the existing mechanism to select rather than a second, parallel "seek
+revenge" AI this file would have had to calibrate separately. Gated on CLEARANCE rather than on
+the death itself — the ninth standing rule's shape pointed at knowledge instead of a trait: a
+family grieves the instant they are told, and does not get to be angry at a NAMED person until
+the world has actually confirmed who that person is.
+
+7 new tests in `test/grief.test.js`, run against hand-built fixtures the file's own header
+explains why `test/succession.test.js`'s existing `world()` fixture style was followed rather
+than reinvented. One real end-to-end check (`worldgen.generateWorld` + 300 real ticks) confirmed
+no crash and real `enemy` relationships forming from cleared homicides, though it also surfaced
+a separate, out-of-scope observation worth naming rather than chasing down here: NPCs born mid-
+world via `births.js` do not receive a `family_memberships` row the way `worldgen.js`'s own
+initial household assignment gives every founding resident, so a person born and later killed
+inside a running world currently notifies nobody. That is a real, pre-existing gap in `births.js`
+rather than anything this task's own scope covers, and it is named here so it does not have to
+be rediscovered the next time somebody wonders why a specific death produced no grief.

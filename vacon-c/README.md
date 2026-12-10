@@ -4673,3 +4673,31 @@ has formed one). Six new `statistics.js` entries
 `legitimacy_government`/`legitimacy_faction`), five new tests in
 `test/authority.test.js`. See CLAUDE.md's
 two-hundred-and-seventy-third standing rule.
+
+### Family notification + grief/justice/revenge reaction system (closes task #217)
+Two real gaps, and a third premise that turned out not to be a gap at
+all. New `server/grief.js#notifyFamily`, called once from
+`mortality.recordDeath`'s own choke point for every death regardless
+of cause, gives every living family member a real grief memory --
+reusing `recordDeath`'s own already-computed `significance` (70
+violent, 55 disease, 30 otherwise) as both the memory's importance
+and negated emotion level, rather than inventing a second number for
+the same fact. A first draft also assumed `killEntity` never recorded
+a homicide as a real crime at all and added a second `crimeIncidents`
+row for one -- checked too late, and wrong: `disposition.js`/
+`groupFights.js` already record one themselves at every real call
+site, and the full suite caught the duplicate (three existing tests,
+one asserting an exact incident count) before it shipped. The real
+gap was narrower: nothing reacted once a homicide was actually
+cleared. `grief.js#reactToClearance`, called from `tick.js`'s
+Security phase right after `policing.runPolicing`, raises
+`relationships.conflict` between a cleared homicide's victim's real,
+living family and the known killer by the incident's own real
+severity -- comfortably above `CONFLICT_ESCALATION_THRESHOLD` (20),
+so a grieving family becomes a real candidate for the ALREADY-
+CALIBRATED `runSecurityPhase` escalation pathway, never a second,
+invented "seek revenge" mechanism. Scoped to incidents whose victim
+is actually deceased, so an ordinary living assault victim (who
+already has their own real conflict from `keys.resolveAggression`)
+is untouched. 7 new tests in `test/grief.test.js`. See CLAUDE.md's
+two-hundred-and-seventy-fourth standing rule.
