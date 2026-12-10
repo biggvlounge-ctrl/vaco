@@ -180,6 +180,13 @@ const PRODUCTS = {
   // shape as the three above — an ordinary hull and outboard motor,
   // not a remnant-only vehicle like the electric pair in `vehicles.js`.
   boat: { category: 'transport', origin: 'producible' },
+  // Task #200: a real golf cart/NEV, producible for the same real
+  // reason `boat` is — an ordinary DC motor, a battery and a simple
+  // frame are mechanically comparable to or simpler than `scooter`,
+  // unlike `vehicles.ELECTRIC_VEHICLE_TYPES`'s own battery pack +
+  // onboard compute, which this file's own header already explains as
+  // not honestly reproducible from materials.
+  golf_cart: { category: 'transport', origin: 'producible' },
 };
 
 const PRODUCT_NAMES = Object.keys(PRODUCTS);
@@ -383,6 +390,18 @@ const RECIPES = {
   // structural difference from the three above, not an omission.
   boat: {
     from: [{ scrap_metal: 10, rubber: 2 }],
+    skill: 'Technology',
+    tier: 3,
+    note: 'mechanic, Tier 3 — occupations.js',
+  },
+  // Task #200: a golf cart/NEV's frame is simpler and lighter than
+  // `scooter`'s — less `scrap_metal` than `scooter`'s 3 — but it needs
+  // real `wire` for its motor/battery electrical system the way
+  // `scooter`'s combustion engine does not, the identical real
+  // distinction `motorcycle`/`car` already draw against `scooter` for
+  // the same reason. Same `rubber` as `scooter` (1, for tires).
+  golf_cart: {
+    from: [{ scrap_metal: 2, rubber: 1, wire: 1 }],
     skill: 'Technology',
     tier: 3,
     note: 'mechanic, Tier 3 — occupations.js',

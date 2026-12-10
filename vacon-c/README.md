@@ -4351,3 +4351,29 @@ reason that happens to land on the same historical period. A no-op for
 every existing world and fixture, confirmed by running the full suite
 unchanged first --- no civilization reaches an era it was never given.
 4 new tests. See CLAUDE.md's two-hundred-and-fifty-ninth standing rule.
+
+### Solar/generator-powered small vehicles -- golf carts, NEVs -- as a gas-independent vehicle class (closes task #200)
+A real THIRD vehicle power-source model, not a second instance of
+either of the two that already existed: fuel-dependent
+(`car`/`motorcycle`/`scooter`/`boat`) and grid-electric
+(`electric_car`/`autonomous_car`, task #109, remnant-only and refused
+when the city grid is down). A golf cart/NEV is gas-independent like
+the electric pair, but it is also real, producible mechanical work (a
+basic DC motor, battery and simple frame, comparable to or simpler
+than `scooter`), and the entire point of "solar/generator-powered" is
+independence FROM the grid, not a dependency on it --- so it must never
+be grid-stalled either.
+
+`vehicles.NO_FUEL_VEHICLE_TYPES` (`[...ELECTRIC_VEHICLE_TYPES,
+'golf_cart']`) answers the one narrower question `travel.js` asks
+twice --- does this vehicle need a fuel item --- without touching
+`isStalled`, which stays keyed on the unchanged, narrower
+`ELECTRIC_VEHICLE_TYPES` alone, so `golf_cart` is structurally never
+grid-stalled. `golf_cart` is a real `salvage.js` recipe
+(`scrap_metal: 2, rubber: 1, wire: 1`), and its real daily range (80
+km/day, flagged interpretive) is deliberately well below `scooter`'s
+150 --- real NEVs are legally restricted to low-speed local roads in
+most US jurisdictions. Does not build task #221's own, separate,
+still-pending community-power-infrastructure gap. 11 new tests
+(`test/vehicles.test.js`, `test/travel.test.js`). See CLAUDE.md's
+two-hundred-and-sixty-first standing rule.

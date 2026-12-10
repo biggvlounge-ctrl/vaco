@@ -15882,3 +15882,53 @@ nobody asked for this one by name — so the honest action is the one
 standing rule's "Roads/Overture Transportation... excluded again, on
 the same policy grounds" entry already modeled: record the check, add
 no mechanic, and move on. Nothing in `server/` changed for this task.
+
+**A two-hundred-and-sixty-first: task #200, "solar/generator-powered
+small vehicles (golf carts, NEVs) as a gas-independent vehicle class,"
+and it is a real THIRD vehicle power-source model, not a second
+instance of either existing one.** `vehicles.js` already had exactly
+two: fuel-dependent (`car`/`motorcycle`/`scooter`/`boat`, producible
+via `salvage.js`, never grid-stalled) and grid-electric
+(`electric_car`/`autonomous_car`, task #109's own design — remnant-
+only, no fuel item, but refused outright when `isStalled` reads a
+real city's `electricity` infrastructure as down). Neither fit what
+the task actually names: a real NEV/golf cart is gas-independent LIKE
+the electric pair, but it is also real, ordinary, producible
+mechanical work (a basic DC motor, a battery, a simple frame —
+comparable to or simpler than `scooter`, unlike the electric pair's
+battery pack *and* onboard compute, which this file's own header
+already explains as not honestly reproducible from materials), and
+the entire real point of "solar/generator-powered" is independence
+from the broader city grid, not a second dependency on it — so it
+must never be grid-stalled either.
+
+That meant the existing binary `ELECTRIC_VEHICLE_TYPES`-keyed branch
+in `isStalled` and in both of `travel.js`'s own branches (`beginJourney`'s
+registration branch, the daily-consumption loop) could not honestly
+express a third category by adding to either array. `vehicles.
+NO_FUEL_VEHICLE_TYPES` (`[...ELECTRIC_VEHICLE_TYPES, 'golf_cart']`) is
+the fix: it answers the one narrower question `travel.js` asks twice —
+"does this vehicle need a fuel item" — without touching `isStalled`,
+which stays keyed on the unchanged, narrower `ELECTRIC_VEHICLE_TYPES`
+alone, so `golf_cart` is structurally never a member of it and never
+grid-stalled. `golf_cart` is a real `salvage.js` `PRODUCTS`/`RECIPES`
+entry (`scrap_metal: 2, rubber: 1, wire: 1` — less metal than
+`scooter`'s 3 for a lighter frame, the same `rubber` for tires, plus
+real `wire` for the motor/battery electrical system `scooter`'s
+combustion engine does not need), and `KM_PER_DAY_BY_TYPE.golf_cart`
+is a flagged-interpretive 80 — deliberately well below `scooter`'s
+150, because a real NEV/golf cart is legally restricted to low-speed
+local roads in most US jurisdictions (commonly capped around
+25-35mph, often barred from highways), so a real day's travel is
+short local hops, not highway-length range.
+
+**Explicitly does not build task #221's own, separate, still-pending
+gap.** `infrastructureSabotage.js`'s own header already names
+community-scale installable solar/generator power INFRASTRUCTURE as
+its own future round — `infrastructure.INFRASTRUCTURE_TYPES` has no
+such entry, and this task is a vehicle, not a power grid; building
+that broader mechanic here would have been scope creep onto a task
+nobody has reached yet. 11 new tests across `test/vehicles.test.js`
+and `test/travel.test.js`, including a direct check that `golf_cart`
+is NOT grid-stalled where `electric_car` IS, on the identical real
+infrastructure row.

@@ -138,7 +138,7 @@ const heistTools = require('./heistTools.js');
 const crime = require('./crime.js');
 const { seededDraw } = require('./seeded.js');
 
-const VEHICLE_TYPES = ['car', 'motorcycle', 'scooter', 'electric_car', 'autonomous_car', 'boat'];
+const VEHICLE_TYPES = ['car', 'motorcycle', 'scooter', 'electric_car', 'autonomous_car', 'boat', 'golf_cart'];
 
 // Task #112: a real, producible watercraft — same §28 `transport`
 // category and the same Tier-3/`mechanic`/`Technology` gate
@@ -179,6 +179,28 @@ function registerElectricVehicleItems(worldState) {
     worldState.barterItems.push({ name, category: 'transport', origin: 'remnant' });
   }
 }
+
+// Task #200, by direct backlog instruction ("solar/generator-powered
+// small vehicles — golf carts, NEVs — as a gas-independent vehicle
+// class"). A real neighborhood electric vehicle is gas-independent
+// LIKE `ELECTRIC_VEHICLE_TYPES` (no `FUEL_ITEM_NAME` draw) but, unlike
+// them, never grid-stalled — the entire real point of "solar/
+// generator-powered" is independence from the broader city grid
+// `isStalled` reads for `electric_car`/`autonomous_car`, not a second
+// dependency on it. So `isStalled` below stays keyed on the narrower
+// `ELECTRIC_VEHICLE_TYPES` alone, unchanged, and `golf_cart` is never
+// a member of it. This broader array exists only to answer the
+// different, narrower question `travel.js` asks twice — "does this
+// vehicle need a fuel item" — without touching that unrelated check.
+// Also unlike `ELECTRIC_VEHICLE_TYPES`, a golf cart is real, ordinary,
+// producible mechanical work — a basic DC motor, a lead-acid/lithium
+// battery and a simple frame, comparable to or simpler than `scooter`
+// — so it gets a real `salvage.js` recipe below rather than being
+// remnant-only; task #221's own separate, still-pending round is
+// community-scale installable solar/generator INFRASTRUCTURE
+// (`infrastructure.INFRASTRUCTURE_TYPES` has no such entry yet), a
+// different real gap this file does not build.
+const NO_FUEL_VEHICLE_TYPES = [...ELECTRIC_VEHICLE_TYPES, 'golf_cart'];
 
 // Same local join every other file in this engine repeats rather than
 // centralising (`travel.js#cityOf`, `crime.js#cityOf`, and others) --
@@ -263,6 +285,14 @@ const KM_PER_DAY_BY_TYPE = {
   // Flagged interpretive like the rest of this table: ~20mph (a modest
   // real outboard cruising speed) x 8hr -- 257km, rounded.
   boat: 250,
+  // Flagged interpretive, deliberately well below `scooter` -- a real
+  // NEV/golf cart is legally restricted to low-speed local roads in
+  // most US jurisdictions (commonly capped around 25-35mph, and often
+  // barred from highways entirely), so a real day's travel is short
+  // local hops, not `scooter`'s highway-length range. ~15mph x 5hr --
+  // ~120km on a low-speed-only road network; halved again against
+  // `scooter`'s own 150 for the same real restriction, rounded.
+  golf_cart: 80,
 };
 
 //: Three real, commonly documented LEGACY vehicle-theft methods —
@@ -481,6 +511,7 @@ function restoreVehicle(worldState, entityId, type, options = {}) {
 module.exports = {
   VEHICLE_TYPES,
   ELECTRIC_VEHICLE_TYPES,
+  NO_FUEL_VEHICLE_TYPES,
   KM_PER_DAY_BY_TYPE,
   FUEL_ITEM_NAME,
   VEHICLE_THEFT_TECHNIQUES,

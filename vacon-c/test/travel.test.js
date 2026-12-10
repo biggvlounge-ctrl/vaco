@@ -252,6 +252,54 @@ test('advanceJourneys: running out of real fuel stalls the real vehicle journey 
 });
 
 // ---------------------------------------------------------------------
+// beginJourney/advanceJourneys + a real golf_cart (task #200) -- gas-
+// independent like the electric pair, but real, producible substrate
+// and NEVER grid-stalled (the entire point of "solar/generator-
+// powered" independence from the broader city grid `isStalled`
+// checks for `electric_car`/`autonomous_car`).
+// ---------------------------------------------------------------------
+
+test('beginJourney with a real golf_cart succeeds even with the origin city\'s electricity grid down', () => {
+  const infrastructure = require('../server/infrastructure.js');
+  worldgen.generateWorld({ seed: 'travel-golf-cart-1', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  const leader = leaderInCity(cities[0].id);
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: leader.id, itemName: 'golf_cart', quantity: 1, condition: 100, tick: 0 });
+  const row = infrastructure.generateInfrastructure(w, { cityId: cities[0].id, type: 'electricity' });
+  infrastructure.failInfrastructure(w, row, { tick: 0 });
+
+  const journey = travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0, vehicleType: 'golf_cart' });
+  const expectedMetresPerDay = vehicles.KM_PER_DAY_BY_TYPE.golf_cart * 1000
+    * vehicles.drivingModulatorFor(w, leader.id);
+  assert.equal(journey.metresPerDay, expectedMetresPerDay);
+  assert.equal(journey.vehicleType, 'golf_cart');
+});
+
+test('advanceJourneys, on a real golf_cart journey, draws no real fuel item at all and never stalls for lack of it', () => {
+  worldgen.generateWorld({ seed: 'travel-golf-cart-2', cities: 2, communitiesPerCity: 1, populationPerCommunity: 5 });
+  const cities = w.cities.slice(-2);
+  const leader = leaderInCity(cities[0].id);
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: leader.id, itemName: 'golf_cart', quantity: 1, condition: 100, tick: 0 });
+  inventory.give(w, { entityId: leader.id, itemName: 'bread', quantity: 10, tick: 0 });
+  inventory.give(w, { entityId: leader.id, itemName: 'bottled_water', quantity: 10, tick: 0 });
+  const journey = travel.beginJourney(w, leader.id, { destinationCityId: cities[1].id, tick: 0, vehicleType: 'golf_cart' });
+  // Deliberately no real fuel item given at all -- a golf_cart must
+  // never need one.
+  assert.equal(inventory.quantityOf(w, leader.id, vehicles.FUEL_ITEM_NAME), 0);
+
+  // `advanceJourneys` advances every real journey sharing this world,
+  // including other tests' own stalled journeys left behind in
+  // `w.journeys` -- so this asserts on THIS journey's own id, never
+  // the whole real event list.
+  const events = travel.advanceJourneys(w, 0);
+  assert.ok(!events.some((e) => e.type === 'journey-stalled' && e.journeyId === journey.id));
+  const holding = inventory.findHolding(w, leader.id, 'golf_cart');
+  assert.equal(holding.condition, 100 - vehicles.WEAR_PER_TRAVEL_DAY);
+});
+
+// ---------------------------------------------------------------------
 // advanceJourneys — real consumption, real arrival, real round trip
 // ---------------------------------------------------------------------
 

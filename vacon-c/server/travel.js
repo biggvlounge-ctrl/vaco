@@ -230,7 +230,12 @@ function beginJourney(worldState, leaderEntityId, options = {}) {
     metresPerDay = kmPerDay * 1000;
     if (vehicles.ELECTRIC_VEHICLE_TYPES.includes(vehicleType)) {
       vehicles.registerElectricVehicleItems(worldState);
-    } else {
+    } else if (!vehicles.NO_FUEL_VEHICLE_TYPES.includes(vehicleType)) {
+      // Task #200 -- a `golf_cart` is in `NO_FUEL_VEHICLE_TYPES` but
+      // not `ELECTRIC_VEHICLE_TYPES`: gas-independent like an EV, but
+      // real, producible `transport` substrate (see `salvage.js`'s own
+      // `PRODUCTS`/`RECIPES`), so it needs neither a fuel item nor the
+      // remnant-only electric-vehicle barter items registered here.
       vehicles.registerFuelItem(worldState);
     }
   }
@@ -382,7 +387,11 @@ function advanceJourneys(worldState, tick = worldState.tick ?? 0) {
     // city left to ask whether its grid is up, so a day-by-day grid
     // check mid-transit would have nothing real to read either.
     if (journeyEntry.vehicleType !== null && journeyEntry.memberEntityIds.includes(journeyEntry.leaderEntityId)) {
-      if (vehicles.ELECTRIC_VEHICLE_TYPES.includes(journeyEntry.vehicleType)) {
+      // Task #200 -- `NO_FUEL_VEHICLE_TYPES` (electric/autonomous AND
+      // `golf_cart`) all skip the per-day fuel draw below for the
+      // identical reason; only `isStalled`/`beginJourney`'s own grid
+      // check is narrower, and `golf_cart` is not a member of it.
+      if (vehicles.NO_FUEL_VEHICLE_TYPES.includes(journeyEntry.vehicleType)) {
         vehicles.applyDailyWear(worldState, journeyEntry.leaderEntityId, journeyEntry.vehicleType);
       } else {
         const hadFuel = consumeOneUnitOfCategory(worldState, journeyEntry.leaderEntityId, vehicles.FUEL_ITEM_NAME);

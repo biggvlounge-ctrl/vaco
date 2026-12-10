@@ -407,3 +407,51 @@ test('waterAccessIn: lake and port-terminal are real water-access categories too
 test('waterAccessIn: null cityId is always false, never a crash', () => {
   assert.equal(vehicles.waterAccessIn({ properties: [] }, null), false);
 });
+
+// ---------------------------------------------------------------------
+// Task #200: golf_cart -- gas-independent AND producible AND never
+// grid-stalled, unlike either existing power-source model
+// ---------------------------------------------------------------------
+
+test('golf_cart is a real, producible vehicle -- craftable via salvage.make from scrap_metal + rubber + wire', () => {
+  const owner = mechanic();
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'scrap_metal', quantity: 2, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'rubber', quantity: 1, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'wire', quantity: 1, tick: 0 });
+  salvage.make(w, owner.id, 'golf_cart');
+  assert.ok(inventory.quantityOf(w, owner.id, 'golf_cart') >= 1);
+});
+
+test('kmPerDayFor(\'golf_cart\') is a real, cited pace, well below scooter\'s, scaled by condition', () => {
+  const owner = person(); // average (50) Driving -- the unmodified rated pace
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'golf_cart', quantity: 1, condition: 100, tick: 0 });
+  assert.equal(vehicles.kmPerDayFor(w, owner.id, 'golf_cart'), 80);
+  inventory.findHolding(w, owner.id, 'golf_cart').condition = 50;
+  assert.equal(vehicles.kmPerDayFor(w, owner.id, 'golf_cart'), 40);
+});
+
+test('golf_cart is NOT grid-stalled even when a city\'s electricity grid is down -- unlike electric_car/autonomous_car', () => {
+  assert.equal(vehicles.NO_FUEL_VEHICLE_TYPES.includes('golf_cart'), true);
+  assert.equal(vehicles.ELECTRIC_VEHICLE_TYPES.includes('golf_cart'), false);
+  const freshWorld = {
+    npcs: [{ id: 1, communityId: 1 }],
+    communities: [{ id: 1, city_id: 1 }],
+    infrastructure: [{ city_id: 1, type: 'electricity', failed_since_tick: 5 }],
+  };
+  assert.equal(vehicles.isStalled(freshWorld, 1, 'golf_cart'), false);
+  assert.equal(vehicles.isStalled(freshWorld, 1, 'electric_car'), true);
+});
+
+test('restoreVehicle repairs a golf_cart from real HALF materials, the same mechanic-gated path as the other producible types', () => {
+  const owner = mechanic();
+  salvage.registerItems(w);
+  inventory.give(w, { entityId: owner.id, itemName: 'golf_cart', quantity: 1, condition: 40, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'scrap_metal', quantity: 1, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'rubber', quantity: 1, tick: 0 });
+  inventory.give(w, { entityId: owner.id, itemName: 'wire', quantity: 1, tick: 0 });
+  const result = vehicles.restoreVehicle(w, owner.id, 'golf_cart');
+  assert.equal(result.restored, true);
+  assert.deepEqual(result.consumed, { scrap_metal: 1, rubber: 1, wire: 1 });
+});
