@@ -86,7 +86,7 @@ test('every verb an action names is one the engine actually supplies', () => {
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
       'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
       'installWiretap', 'removeWiretap',
-      'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity'].sort(),
+      'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity', 'performHookup'].sort(),
   );
 });
 
@@ -897,4 +897,29 @@ test('found-business reaches businesses.js#foundBusiness through the real dispat
   assert.equal(out.result.lifecycleStage, 'startup');
   const updated = (engine.WorldState.properties || []).find((p) => p.id === station.id);
   assert.equal(updated.operating_organization_id, out.result.id, 'the real station is now this new business\'s real home');
+});
+
+test('informal-hookup reaches informalUtilities.js#performHookup through the real dispatcher (task #203)', () => {
+  const infrastructure = require('../server/infrastructure.js');
+  const economy = require('../server/economy.js');
+
+  const city = engine.generateCity({ name: `Hookup Dispatch City ${engine.WorldState.nextEntityId}` });
+  const community = engine.generateCommunity({ cityId: city.id, name: `${city.name} Block` });
+  const { npc, player } = citizen();
+  npc.communityId = community.id;
+
+  const employer = engine.generateOrganization({ name: 'Local Electric Co', type: 'business' });
+  economy.hireEntity(engine.WorldState, {
+    entityId: npc.id, employerOrganizationId: employer.id, wage: 20, position: 'electrician', tick: engine.WorldState.tick,
+  });
+
+  const row = infrastructure.generateInfrastructure(engine.WorldState, { cityId: city.id, type: 'electricity', condition: 70 });
+  infrastructure.failInfrastructure(engine.WorldState, row, { tick: engine.WorldState.tick });
+  assert.equal(infrastructure.isFailed(row), true);
+
+  const out = engine.dispatchAction(player.id, { action: 'informal-hookup', infrastructureId: row.id });
+
+  assert.equal(out.result.informal, true);
+  assert.equal(out.result.workerEntityId, npc.id);
+  assert.equal(infrastructure.isFailed(row), false);
 });

@@ -65,6 +65,8 @@ const loanSharking = require('./loanSharking.js');
 const surveillance = require('./surveillance.js');
 const eliteCorporations = require('./eliteCorporations.js');
 const eliteOperations = require('./eliteOperations.js');
+const infrastructure = require('./infrastructure.js');
+const informalUtilities = require('./informalUtilities.js');
 
 const MISSION_RECRUIT_REWARD = 40;
 const MISSION_ALLIANCE_REWARD = 40;
@@ -1571,6 +1573,7 @@ function offerAnyEliteInfiltrationMission(worldState, npcId, options = {}) {
 // `offerAllianceMission` itself already checks, never a looser gate
 // that could offer a meeting with nobody at the other end.
 const MISSION_TEAMUP_ELITE_REWARD = 40;
+const MISSION_HOOKUP_REWARD = 40;
 
 function offerTeamUpWithEliteMission(worldState, npcId, operationType, options = {}) {
   if (!ELITE_OPERATION_TYPES.includes(operationType)) {
@@ -1623,6 +1626,54 @@ function offerAnyEliteTeamUpMission(worldState, npcId, options = {}) {
   return offerTeamUpWithEliteMission(worldState, npcId, 'any', options);
 }
 
+// **Task #203, by direct backlog instruction: "informal utility-line
+// hookup skill/business (gas, water, electric, solar)."** The real
+// mechanism already exists — `informalUtilities.performHookup` (new
+// this round) is already a real, player-facing verb
+// (`informal-hookup`, `actions.js`) wrapping `infrastructure
+// .repairInfrastructure` for a real, currently-qualified plumber or
+// electrician. What was missing is the one thing every other real
+// verb in this file already gets: a mission that NAMES a real
+// target.
+//
+// "gas"/"solar" are not real substrate here — see
+// `informalUtilities.js`'s own header for why — so this reads only
+// the two real matching types, `water_systems`/`electricity`, via the
+// IDENTICAL real `occupations.postForInfrastructure` mapping the verb
+// itself uses, never a second lookup that could disagree with it.
+function offerHookupMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerHookupMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+
+  const post = occupations.occupationOf(worldState, npcId);
+  const infrastructureType = informalUtilities.HOOKUP_INFRASTRUCTURE_TYPES
+    .find((type) => occupations.postForInfrastructure(type) === post);
+  if (!infrastructureType) return null;
+
+  const cityId = (worldState.communities || [])
+    .find((c) => c.id === npc.communityId)?.city_id ?? null;
+  if (cityId == null) return null;
+
+  const row = (worldState.infrastructure || []).find(
+    (i) => i.city_id === cityId && i.type === infrastructureType && infrastructure.isFailed(i),
+  );
+  if (!row) return null;
+
+  const anchor = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : communityAnchor(worldState, npc.communityId);
+  if (!anchor) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: anchor.id,
+    objective: `Hook real infrastructure ${row.id} (${infrastructureType}) back up informally — `
+      + `you genuinely hold the real ${post} post this takes`,
+    reward: options.reward ?? MISSION_HOOKUP_REWARD,
+  });
+  return { mission, infrastructureId: row.id, infrastructureType, workerEntityId: npc.id };
+}
+
 module.exports = {
   MISSION_RECRUIT_REWARD,
   MISSION_ALLIANCE_REWARD,
@@ -1652,6 +1703,7 @@ module.exports = {
   MISSION_GAS_STATION_REWARD,
   MISSION_INFILTRATE_ELITE_REWARD,
   MISSION_TEAMUP_ELITE_REWARD,
+  MISSION_HOOKUP_REWARD,
   TOURING_TARGET_TYPES,
   ELITE_OPERATION_TYPES,
   offerRecruitMission,
@@ -1693,4 +1745,5 @@ module.exports = {
   offerFoodTeamUpMission,
   offerMilitaryTeamUpMission,
   offerAnyEliteTeamUpMission,
+  offerHookupMission,
 };

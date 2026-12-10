@@ -833,6 +833,22 @@ const ACTIONS = {
     }),
   },
 
+  // Task #203. A real, currently-employed plumber/electrician acting
+  // personally -- never a directed subordinate, the opposite of
+  // direct-sabotage above -- clears one real city's own real outage
+  // early, informally, rather than waiting on `advanceInfrastructure`'s
+  // own real repair timer.
+  'informal-hookup': {
+    summary: 'Clear a real water or electricity outage early, off the books, as a real plumber or '
+      + 'electrician -- gated on genuinely holding that real post.',
+    modes: ['citizen', 'leader'],
+    requires: ['infrastructureId'],
+    verbs: ['performHookup'],
+    run: (verbs, actorId, body) => verbs.performHookup(actorId, {
+      infrastructureId: Number(body.infrastructureId),
+    }),
+  },
+
   // Task #140. Real prison labor -- the inmate is never the actor
   // here (`actions.js`'s own dispatcher already refuses every action
   // from an imprisoned player), so this is staff-assigned: the actor

@@ -16012,3 +16012,47 @@ with the same four named wrappers
 `offerMilitaryTeamUpMission`/`offerAnyEliteTeamUpMission`) task #201's
 own shape already established. 8 new tests, same isolated-world
 discipline as #201's own.
+
+**A two-hundred-and-sixty-fourth: task #203, "informal utility-line
+hookup skill/business (gas, water, electric, solar)," and two of the
+four named are not real substrate — said directly rather than built
+around.** `infrastructure.INFRASTRUCTURE_TYPES` is the schema's own
+locked enumeration and has no `gas` entry at all; `solar` is task
+#221's own, still-pending, separate gap — the identical exclusion
+`infrastructureSabotage.js`'s own header already made for the
+mirror-image mechanic (task #145). `water` and `electric` map onto
+the two real types this engine actually has, through
+`occupations.postForInfrastructure`, already real and already
+exported (`water_systems: 'plumber'`, `electricity: 'electrician'`) —
+no new mapping invented.
+
+**The real gap, found the identical way task #145 found its own:**
+`infrastructure.repairInfrastructure` exists, and
+`infrastructure.advanceInfrastructure` already calls it automatically
+on a real, deterministic countdown (`repairTicks`, driven by the
+row's own real `funding` and the city's own real aggregate
+`technicalSkillIn`) — but `grep -rn "repairInfrastructure"
+server/actions.js server/engine.js` returned nothing before this
+round. A real informal hookup buys skipping that wait: one real,
+currently-employed plumber or electrician does it now, for pay,
+rather than the city waiting out its own timer. `server/
+informalUtilities.js#performHookup` is the new module;
+`occupations.occupationOf` only confirms the worker really holds the
+real post SOMEWHERE, never that they are employed BY the city that
+owns the row — that is what makes it informal rather than an official
+repair crew. `informal-hookup` is the new, player-facing verb
+(`actions.js`), the identical shape `direct-sabotage` already took
+for the opposite real mechanism, personal rather than directed (no
+subordinate, no compliance draw — the worker acts for themselves).
+
+**"Business" needed no new code, checked directly first.**
+`missionVariety.offerBusinessMission` (task #128) already offers
+founding a real, generic business with no type or property of its
+own — an informal hookup outfit is exactly that, a real skill for
+hire, and wrapping it a second time would have duplicated it for no
+reason. `offerHookupMission` is the one new mission wrapper, naming a
+real failed row of the matching real type in the worker's own real
+city — the identical "name a real target for an already-real verb"
+shape every other mission in this file takes. 7 new tests in
+`test/informalUtilities.test.js`, 6 more in `test/missionVariety.test.js`,
+plus a real-dispatcher test in `test/actions.test.js`.

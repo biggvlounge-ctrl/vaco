@@ -2099,3 +2099,106 @@ test('offerTeamUpWithEliteMission throws for a nonexistent entity', () => {
   const w = eliteInfiltrationWorld();
   assert.throws(() => missionVariety.offerAnyEliteTeamUpMission(w, 999999));
 });
+
+// ---------------------------------------------------------------------
+// offerHookupMission -- task #203
+// ---------------------------------------------------------------------
+
+function hookupWorld(tick = 10000) {
+  return {
+    tick,
+    npcs: [],
+    organizations: [],
+    properties: [],
+    communities: [],
+    cities: [],
+    employmentRecords: [],
+    infrastructure: [],
+    missions: [],
+  };
+}
+
+function hookupEmployedWorker(w, { id, communityId, position }) {
+  w.npcs.push({ id, status: 'alive', communityId });
+  const employer = { id: id + 9000, type: 'business' };
+  w.organizations.push(employer);
+  w.employmentRecords.push({
+    id: w.employmentRecords.length + 1, entity_id: id, employer_organization_id: employer.id,
+    position, status: 'active', wage: 20,
+  });
+  return w.npcs[w.npcs.length - 1];
+}
+
+function hookupFailedRow(w, { id, cityId, type }) {
+  w.infrastructure.push({
+    id, city_id: cityId, type, condition: 70, failed_since_tick: 0, repair_ticks: 10,
+  });
+  return w.infrastructure[w.infrastructure.length - 1];
+}
+
+test('offerHookupMission names a real failed electricity row in the real electrician\'s own city', () => {
+  const w = hookupWorld();
+  w.cities.push({ id: 1 });
+  w.communities.push({ id: 1, city_id: 1 });
+  const row = hookupFailedRow(w, { id: 100, cityId: 1, type: 'electricity' });
+  const worker = hookupEmployedWorker(w, { id: 1, communityId: 1, position: 'electrician' });
+  infiltrationProperty(w, { id: 200, communityId: 1, landmarkCategory: 'shop' });
+
+  const offer = missionVariety.offerHookupMission(w, worker.id);
+  assert.ok(offer, 'no hookup mission was offered');
+  assert.equal(offer.infrastructureId, row.id);
+  assert.equal(offer.infrastructureType, 'electricity');
+  assert.equal(offer.workerEntityId, worker.id);
+  assert.match(offer.mission.objective, /electrician/);
+  assert.equal(offer.mission.reward, missionVariety.MISSION_HOOKUP_REWARD);
+});
+
+test('offerHookupMission names a real failed water_systems row for a real plumber, never crossing to electricity', () => {
+  const w = hookupWorld();
+  w.cities.push({ id: 1 });
+  w.communities.push({ id: 1, city_id: 1 });
+  hookupFailedRow(w, { id: 100, cityId: 1, type: 'electricity' });
+  const row = hookupFailedRow(w, { id: 101, cityId: 1, type: 'water_systems' });
+  const worker = hookupEmployedWorker(w, { id: 1, communityId: 1, position: 'plumber' });
+  infiltrationProperty(w, { id: 200, communityId: 1, landmarkCategory: 'shop' });
+
+  const offer = missionVariety.offerHookupMission(w, worker.id);
+  assert.ok(offer, 'no hookup mission was offered');
+  assert.equal(offer.infrastructureId, row.id);
+  assert.equal(offer.infrastructureType, 'water_systems');
+});
+
+test('offerHookupMission returns null for a real resident with no real matching post', () => {
+  const w = hookupWorld();
+  w.cities.push({ id: 1 });
+  w.communities.push({ id: 1, city_id: 1 });
+  hookupFailedRow(w, { id: 100, cityId: 1, type: 'electricity' });
+  const bystander = hookupEmployedWorker(w, { id: 1, communityId: 1, position: 'teacher' });
+
+  assert.equal(missionVariety.offerHookupMission(w, bystander.id), null);
+});
+
+test('offerHookupMission returns null when nothing in the real electrician\'s own city is actually down', () => {
+  const w = hookupWorld();
+  w.cities.push({ id: 1 });
+  w.communities.push({ id: 1, city_id: 1 });
+  w.infrastructure.push({ id: 100, city_id: 1, type: 'electricity', condition: 70, failed_since_tick: null, repair_ticks: null });
+  const worker = hookupEmployedWorker(w, { id: 1, communityId: 1, position: 'electrician' });
+
+  assert.equal(missionVariety.offerHookupMission(w, worker.id), null);
+});
+
+test('offerHookupMission returns null when the only real failed row is in a DIFFERENT city', () => {
+  const w = hookupWorld();
+  w.cities.push({ id: 1 }, { id: 2 });
+  w.communities.push({ id: 1, city_id: 1 }, { id: 2, city_id: 2 });
+  hookupFailedRow(w, { id: 100, cityId: 2, type: 'electricity' });
+  const worker = hookupEmployedWorker(w, { id: 1, communityId: 1, position: 'electrician' });
+
+  assert.equal(missionVariety.offerHookupMission(w, worker.id), null);
+});
+
+test('offerHookupMission throws for a nonexistent entity', () => {
+  const w = hookupWorld();
+  assert.throws(() => missionVariety.offerHookupMission(w, 999999));
+});

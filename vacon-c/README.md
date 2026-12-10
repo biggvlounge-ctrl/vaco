@@ -4414,3 +4414,23 @@ IDENTICAL real gate `offerAllianceMission` itself already checks.
 `offerTeamUpWithEliteMission`, with the same four named wrappers task
 #201 already established. 8 new tests. See CLAUDE.md's
 two-hundred-and-sixty-third standing rule.
+
+### Informal utility-line hookup skill/business -- water, electric (closes task #203)
+`gas`/`solar` are not real substrate here: `infrastructure
+.INFRASTRUCTURE_TYPES` has no `gas` entry at all, and `solar` is task
+#221's own, separate, still-pending round --- the identical exclusion
+`infrastructureSabotage.js` already made for the mirror-image
+mechanic. `water`/`electric` map onto the two real types this engine
+has, through the already-real `occupations.postForInfrastructure`.
+
+`infrastructure.repairInfrastructure` already existed and had never
+been wired to a player verb --- the identical gap task #145 already
+found for `failInfrastructure`. A real informal hookup buys skipping
+the city's own real repair timer: one real, currently-employed
+plumber or electrician does it now, for pay, rather than waiting.
+`server/informalUtilities.js#performHookup` is the new module;
+`informal-hookup` is the new player verb. The "business" half needed
+no new code --- `missionVariety.offerBusinessMission` (task #128)
+already covers founding one. `offerHookupMission` names a real failed
+row of the matching type in the worker's own city. 14 new tests. See
+CLAUDE.md's two-hundred-and-sixty-fourth standing rule.
