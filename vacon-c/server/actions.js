@@ -901,6 +901,32 @@ const ACTIONS = {
     }),
   },
 
+  // Task #191. Leader-only, real elite/corporate power -- see
+  // wiretapping.js's own header for the cited history behind that
+  // gate. Deliberately NO ownership check on the target property, the
+  // same `surveillance.disableCamera` posture: a wiretap is placed on
+  // somebody ELSE's real, already-installed telephone line.
+  'install-wiretap': {
+    summary: 'Tap a real, already-installed telephone line -- requires leading a real '
+      + 'government or corporation, and holding a real wiretap device.',
+    modes: ['leader'],
+    requires: ['propertyId'],
+    verbs: ['installWiretap'],
+    run: (verbs, actorId, body) => verbs.installWiretap(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
+  'remove-wiretap': {
+    summary: 'Remove a real, already-installed wiretap from a telephone line.',
+    modes: ['citizen', 'leader'],
+    requires: ['propertyId'],
+    verbs: ['removeWiretap'],
+    run: (verbs, actorId, body) => verbs.removeWiretap(actorId, {
+      propertyId: Number(body.propertyId),
+    }),
+  },
+
   'apply-hold': {
     summary: 'Apply a real choke, knee-on-neck, or arm hold to a named opponent -- a live, '
       + 'round-by-round pressure bar (contest.resolveHold), not an instant result.',

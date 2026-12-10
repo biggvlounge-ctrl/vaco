@@ -4243,3 +4243,31 @@ unchanged before adding a line. Four new leader-gated player verbs
 engine already holds for an organization-led act. 25 new tests
 (`test/agribusiness.test.js`). See CLAUDE.md's two-hundred-and-
 fifty-fifth standing rule.
+
+### Elite/corporate wiretapping once phone lines are restored (closes task #191)
+A real tap on the already-real telephone fixture (task #134), never a
+second communication mechanic. `server/wiretapping.js`'s
+`isElitePower` is the one new authority gate beyond the existing
+camera precedent (task #123) --- real, cited history (the 1975-76
+Church Committee's own findings on NSA/FBI domestic wiretapping;
+*Hepting v. AT&T* and the Snowden-era disclosures over AT&T's real
+"Room 641A" cooperation with the post-9/11 NSA program) shows
+wiretapping power concentrating with the state and large institutions,
+so installing one requires actually leading a real government or
+corporation --- an ordinary resident holding the device is refused
+outright. Installed on the TARGET's own line with deliberately no
+ownership check, the same intrusion-half reasoning disabling a
+camera already carries.
+
+The interception replicates `media.sendMessage`'s own real channel
+logic read-only, via its own exported helpers, rather than guessing
+which channel a call used. `engine.js#sendMessage` calls the real
+interception immediately after every call succeeds, so a tapped call
+reaches the wiretapper as a second, real knowledge row --- degraded a
+second time by the same real distortion figure the telephone channel
+itself already borrows, never a clean transcript. No new opt-in flag
+needed: the gate is a no-op until a tap is actually installed, confirmed
+by running the full suite unchanged first. Two new player verbs
+(`install-wiretap`, leader-only; `remove-wiretap`, open to any
+citizen). 20 new tests (`test/wiretapping.test.js`). See CLAUDE.md's
+two-hundred-and-fifty-sixth standing rule.

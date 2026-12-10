@@ -15581,3 +15581,68 @@ tests use a city-scoped government with its own real community per
 test rather than a shared civilization-wide one, the identical
 jurisdiction-boundary discipline `conscription.test.js`'s own
 "outsider" test already established.
+
+**A two-hundred-and-fifty-sixth, closing task #191 — "elite/
+corporate wiretapping once phone lines are restored" — a real tap on
+task #134's own telephone fixture, never a second communication
+mechanic, with one new authority gate this project checked rather
+than invented.**
+
+**"Elite/corporate" is real, documented history, not flavour text on
+an ordinary mechanic.** The 1975-76 Church Committee's own findings
+on decades of NSA/FBI domestic wiretapping, and *Hepting v. AT&T*
+together with the Snowden-era disclosures over AT&T's real "Room
+641A" cooperation with the post-9/11 NSA program, both show
+wiretapping power concentrating with the state and with large
+institutions rather than being an ordinary resident's tool.
+`wiretapping.js#isElitePower` is the one gate this adds beyond
+`surveillance.js`'s own camera precedent (task #123): the acting
+entity must actually lead a real `type: 'government'` or `type:
+'corporation'` organization (`organizations.leader_id`, the identical
+subtype distinction `eliteCorporations.js` introduced) — an ordinary
+resident holding the device is refused outright, not given a lesser
+version of the same power.
+
+**Installed on the TARGET's own line, with deliberately no
+`property.canLock` check** — `surveillance.disableCamera`'s own
+reasoning, not a looser copy of `installCamera`'s: every real wiretap
+named above was placed on a target's own line by an outside party
+with the real power to do so, never by the resident themselves on a
+line they already control. Requiring a claim on the property would
+have made this a defensive tool, which is not what either the request
+or the real history describes.
+
+**The interception replicates `media.sendMessage`'s own real channel
+logic, read-only, rather than guessing it.** `sendMessage` does not
+expose which channel a given call actually used, so `usedTelephone`
+runs the IDENTICAL two checks `sendMessage` itself already runs, in
+the same order (a real walkie-talkie pair beats the era/
+infrastructure ladder entirely; otherwise `canUseTelephone` decides)
+— both already exported from `media.js`, read here rather than
+duplicated into a second, disagreeing copy. `engine.js#sendMessage`
+calls `interceptIfWiretapped` immediately after every real call
+succeeds, so the mechanism lives at the one real choke point every
+`send-message` action already passes through, never behind a second,
+dedicated player verb a real call could bypass.
+
+**A tapped call reaches the wiretapper as a second, real
+`entity_knowledge` row, degraded a SECOND time** by the identical real
+`radio` distortion figure `TELEPHONE_CHANNEL` itself already borrows
+— an honest intercepted-and-re-heard call, never a clean transcript
+this engine has no basis for claiming is perfect. The same
+de-duplication `sendMessage` already applies to its own recipient
+applies here too, and a wiretapper who is already one of the two real
+parties (a corporation leader tapping their own line) is refused the
+"interception" rather than silently learning their own outgoing call
+a second time.
+
+**No new opt-in flag needed, the identical posture the two-hundred-
+and-fifty-fifth standing rule just established for task #190's seed
+patents.** `property.wiretapped`/`.wiretapped_by` simply do not exist
+as `true`/non-null on any property until `installWiretap` is actually
+called, so `interceptIfWiretapped` returns `null` for every existing
+world and test — confirmed by running the full suite unchanged before
+adding a line. Two new player verbs (`install-wiretap`, leader-only;
+`remove-wiretap`, open to any citizen, the same intrusion-half
+reasoning `disableCamera` already holds for removing someone else's
+defense). 20 new tests (`test/wiretapping.test.js`).

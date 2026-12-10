@@ -84,7 +84,8 @@ test('every verb an action names is one the engine actually supplies', () => {
       'attemptInsideJob', 'collectDebt', 'collectTax', 'conscriptLabor', 'enforceCollection', 'importSubstance', 'installCamera', 'installTelephone', 'intimidate', 'investInTarget', 'investigateIncident', 'issueLoan', 'issueTicket', 'joinCamp', 'joinOrganization', 'leaveCamp', 'lockProperty', 'makeThing', 'manufactureAmmunition', 'placeStreetBet', 'placeWager', 'produceMarijuana', 'quoteTrade',
       'reinforceHabit', 'releaseFromParty', 'renovateProperty', 'repealLocalLaw', 'repurposeProperty', 'resolveContest', 'restoreVehicle', 'revealCache', 'runPlay', 'saveLocation', 'searchLocation', 'sendMessage', 'sendSpy',
       'stealVehicle', 'stripBuilding', 'resolveMission', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
-      'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense'].sort(),
+      'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
+      'installWiretap', 'removeWiretap'].sort(),
   );
 });
 

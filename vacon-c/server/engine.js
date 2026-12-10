@@ -118,6 +118,7 @@ const landmarks = require('./landmarks.js');
 const salvage = require('./salvage.js');
 const produce = require('./produce.js');
 const agribusiness = require('./agribusiness.js');
+const wiretapping = require('./wiretapping.js');
 const discovery = require('./discovery.js');
 const weapons = require('./weapons.js');
 const companions = require('./companions.js');
@@ -1165,6 +1166,21 @@ function installTelephone(actorId, options = {}) {
   return media.installTelephone(WorldState, actorId, Number(options.propertyId));
 }
 
+// Task #191: the real player-facing half of `wiretapping.js`'s own
+// mechanism, placed right after the telephone it taps — see that
+// file's own header for why this requires actually leading a real
+// government or corporation (`isElitePower`, checked inside the
+// module itself, not here) rather than the ordinary `property.canLock`
+// gate `installCamera`/`installTelephone` above hold.
+function installWiretap(actorId, options = {}) {
+  wiretapping.registerWiretapDevice(WorldState);
+  return wiretapping.installWiretap(WorldState, actorId, Number(options.propertyId));
+}
+
+function removeWiretap(actorId, options = {}) {
+  return wiretapping.removeWiretap(WorldState, Number(options.propertyId));
+}
+
 function disposeOfCapture(capturedByEntityId, captureId, options = {}) {
   const record = disposition.capturesOf(WorldState, { capturedByEntityId })
     .find((c) => c.id === Number(captureId));
@@ -1696,6 +1712,8 @@ const ACTION_VERBS = {
   disableCamera: (...args) => disableCamera(...args),
   exploitCamera: (...args) => exploitCamera(...args),
   installTelephone: (...args) => installTelephone(...args),
+  installWiretap: (...args) => installWiretap(...args),
+  removeWiretap: (...args) => removeWiretap(...args),
   foundBusiness: (...args) => foundBusiness(...args),
   produceMarijuana: (...args) => produceMarijuana(...args),
   convertCrack: (...args) => convertCrack(...args),
@@ -2027,14 +2045,23 @@ function holdMeeting(entityId, options = {}) {
 // recipient regardless of distance, through `media.js`'s own real
 // letter/telephone channels.
 function sendMessage(entityId, options = {}) {
+  const toEntityId = Number(options.toEntityId);
   const knowledge = media.sendMessage(WorldState, {
     fromEntityId: entityId,
-    toEntityId: Number(options.toEntityId),
+    toEntityId,
     subjectEntityId: options.subjectEntityId === undefined || options.subjectEntityId === null
       ? null : Number(options.subjectEntityId),
     tick: WorldState.tick,
   });
-  return { knowledge };
+  // Task #191: every real call runs through this one real choke
+  // point, so a wiretap intercepts it here rather than behind a
+  // second, dedicated player verb — a no-op for every call that is
+  // not a telephone call or whose line nobody has tapped. See
+  // wiretapping.js's own header.
+  const intercepted = wiretapping.interceptIfWiretapped(WorldState, {
+    fromEntityId: entityId, toEntityId, knowledge, tick: WorldState.tick,
+  });
+  return { knowledge, intercepted };
 }
 
 // ---------------------------------------------------------------------------

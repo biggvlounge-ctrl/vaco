@@ -219,6 +219,13 @@ function generateProperty(worldState, options = {}) {
     // gone without one. `server/media.js#installTelephone` is the
     // only real writer (task #134).
     has_telephone: options.hasTelephone ?? false,
+    // Not a schema column, same posture as `has_camera`/`has_telephone`
+    // above. False, not null: a line nobody has tapped has genuinely
+    // gone unwatched. `server/wiretapping.js#installWiretap` is the
+    // only real writer (task #191); `wiretapped_by` names the real
+    // entity who receives an intercepted call, null until then.
+    wiretapped: options.wiretapped ?? false,
+    wiretapped_by: null,
     former_type: null,
     repurposed_tick: null,
     // Not schema columns. Kept so a property can be placed in the world
