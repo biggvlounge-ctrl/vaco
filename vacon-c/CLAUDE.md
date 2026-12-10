@@ -15715,3 +15715,60 @@ the pattern `test/leadership.test.js`'s own compliance tests already
 use. Three of this round's own new tests failed non-deterministically
 on a first run for exactly this reason, in two different real call
 chains, before the fix was applied consistently.
+
+**A two-hundred-and-fifty-eighth, and it is a design constraint found
+and respected rather than a gap closed — "gas/fuel restoration mission
++ real gas-station reopening" could not be built the obvious way, and
+the obvious way would have been wrong.** `vehicles.js`'s own header is
+explicit that `fuel` is `origin: 'remnant'` BY DESIGN — this engine
+models a post-collapse world with no refinery or production chain, and
+a derelict `gas-station` is already fully searchable for its own real
+discovery pool (`'vehicle repair components, fuel'`) with no mission
+needed at all. Inventing a per-tick fuel-production loop to answer this
+task's own title would have been exactly the mistake every one of this
+file's data-import rounds has been careful not to make: a mechanism
+this engine's own established design deliberately excludes.
+
+The real gap was narrower, and it took checking three candidate
+mechanisms in turn to find it. `control.attempt`'s own takeover
+pipeline only targets a property with an EXISTING staffed operator —
+no fit for a vacant building with nobody to take it from.
+`property.renovateProperty`'s own `canLock` gate needs a real
+occupant, staff member or owner — no fit either, because a vacant
+retail landmark has none of the three. **The actual gap: every retail
+landmark (`gas-station` among them) gets no real operator at
+generation at all**, unlike `train-station`/airport/art-museum/
+zoo-aquarium, which `worldgen.js`'s own hero-landmark pass already
+gives one — `worldgen.js`'s retail round calls `landmarks.designate`
+with no `operatingOrganizationId`, confirmed by direct read rather than
+assumed. `businesses.foundBusiness` had no property anchor of any kind
+— every business it ever created floated free, the eleventh standing
+rule's own shape one level further in: a founding mechanism with no
+way to attach to a real building is not a smaller version of "reopen a
+real site," it is a different thing with the same name.
+
+`foundBusiness`'s new optional `propertyId` is the one real piece this
+exposed: a real, currently-unoperated landmark becomes the new
+business's own `operating_organization_id` — the identical field every
+hero landmark's own generation-time operator already holds, refused
+outright (not silently ignored) if the property already has one, so
+reopening can never quietly evict a real existing operator.
+`offerGasStationMission` (`missionVariety.js`) reads the IDENTICAL real
+precondition `offerBusinessMission` already reads (working age, not
+imprisoned, real savings covering `economy.goingWage`-derived startup
+capital) plus the one additional real fact that function has no reason
+to check: a real, un-operated `gas-station` in the citizen's own city,
+matched by the station's own real community's city — the identical
+"resolve a city through a property's real community" read
+`offerRailwayMission` (task #240) already uses. It points at
+`foundBusiness` rather than `renovateProperty`, the mechanism
+`offerRailwayMission` itself uses, for the exact reason stated above:
+`renovateProperty`'s gate cannot pass on a vacant building.
+
+"Restoring" the gas station, in the end, means restoring real access
+to a real site — giving it a real operator and a real staff again — not
+restoring a resource this engine's own design says was never going to
+flow again. 12 new tests (5 in `test/businesses.test.js`, 7 in
+`test/missionVariety.test.js`), plus one real-dispatcher test in
+`test/actions.test.js` confirming `found-business`'s own `propertyId`
+reaches `businesses.foundBusiness` unchanged.

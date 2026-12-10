@@ -4302,3 +4302,29 @@ undetected. Three new player verbs (`hold-secret-meeting`,
 `assign-internal-mission` --- leader-only; `discover-secret-activity`
 --- citizen/leader). 17 new tests (`test/eliteOperations.test.js`). See
 CLAUDE.md's two-hundred-and-fifty-seventh standing rule.
+
+### Gas/fuel restoration mission + real gas-station reopening (closes task #194)
+A design constraint respected rather than a gap closed: `vehicles.js`'s
+own header is explicit that `fuel` is `origin: 'remnant'` by design ---
+no refinery or production chain exists in this engine, so no per-tick
+fuel-production loop was built to answer this task's own title. A
+derelict `gas-station` is already fully searchable for its own real
+discovery pool with no mission needed at all.
+
+The real gap, found after checking two other mechanisms first: every
+retail landmark (`gas-station` among them) gets no real operator at
+generation at all, unlike `train-station`/airport/art-museum/
+zoo-aquarium. `businesses.foundBusiness` gained an optional
+`propertyId` that anchors a founder's new business to a real,
+currently-unoperated landmark --- the identical `operating_organization_id`
+field every hero landmark's own generation-time operator already
+holds, refused outright rather than silently evicting a real existing
+operator. `missionVariety.offerGasStationMission` reads the IDENTICAL
+real precondition `offerBusinessMission` already reads, plus one real
+fact that function has no reason to check: a real, un-operated
+gas-station in the citizen's own city. "Restoring" the station means
+restoring real access to a real site, not a resource this engine's own
+design says was never going to flow again. 12 new tests
+(`test/businesses.test.js`, `test/missionVariety.test.js`), plus a
+real-dispatcher test in `test/actions.test.js`. See CLAUDE.md's
+two-hundred-and-fifty-eighth standing rule.

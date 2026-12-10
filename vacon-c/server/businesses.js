@@ -153,9 +153,24 @@ function marketShareOf(worldState, organizationId) {
 // Formation
 // ---------------------------------------------------------------------
 
+// Task #194 — "real gas-station reopening." Every landmark worldgen
+// gives a real staff slot at generation (train-station, airport,
+// art-museum, zoo-aquarium) already gets a real operating business
+// assigned the moment the world is built. Ordinary retail landmarks —
+// `gas-station` among them — do not: `worldgen.js`'s own retail round
+// calls `landmarks.designate` with no `operatingOrganizationId` at
+// all, so a city's gas stations stand `CHAOS_ERA_CONDITION`-degraded
+// and un-operated in every world this engine has ever generated,
+// alongside every other retail category. The optional `propertyId`
+// below is the one real piece this exposed: it lets a founder's new
+// business become a real, already-vacant landmark's own
+// `operating_organization_id` — the identical field every hero
+// landmark's own generation-time operator already holds — rather than
+// `foundBusiness` placing every new business nowhere at all, which it
+// still does when `propertyId` is omitted.
 function foundBusiness(worldState, options = {}) {
   const {
-    founderId, name, tick = worldState.tick ?? 0, generateOrganization,
+    founderId, name, tick = worldState.tick ?? 0, generateOrganization, propertyId = null,
   } = options;
 
   if (!founderId) throw new Error('foundBusiness requires a founderId');
@@ -169,6 +184,21 @@ function foundBusiness(worldState, options = {}) {
 
   const founder = (worldState.npcs || []).find((n) => n.id === founderId);
   if (!founder) throw new Error(`foundBusiness: no entity ${founderId}`);
+
+  let anchorProperty = null;
+  if (propertyId != null) {
+    anchorProperty = (worldState.properties || []).find((p) => p.id === propertyId);
+    if (!anchorProperty) throw new Error(`foundBusiness: no property ${propertyId}`);
+    if (!anchorProperty.landmark_category) {
+      throw new Error(`foundBusiness: property ${propertyId} is not a real landmark to reopen`);
+    }
+    if (anchorProperty.operating_organization_id != null) {
+      throw new Error(
+        `foundBusiness: property ${propertyId} already has a real operating organization `
+        + `(${anchorProperty.operating_organization_id}) — this would displace it, not reopen a vacant one`,
+      );
+    }
+  }
 
   const wage = economy.goingWage(worldState, null);
   const capital = Math.round((wage ?? 0) * STARTUP_CAPITAL_WAGE_MULTIPLE);
@@ -186,6 +216,7 @@ function foundBusiness(worldState, options = {}) {
   organization.assets = capital;
   organization.lifecycleStage = 'idea';
   organization.vacantSinceTick = null;
+  if (anchorProperty) anchorProperty.operating_organization_id = organization.id;
 
   economy.generateIndividualFinances(worldState, founderId, {
     income: finances?.income ?? 0,

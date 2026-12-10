@@ -1238,6 +1238,127 @@ test('offerRailwayMission returns null for a citizen with no real stake in the s
 });
 
 // ---------------------------------------------------------------------
+// offerGasStationMission — task #194, "gas/fuel restoration mission +
+// real gas-station reopening." Unlike `train-station`, a retail
+// `gas-station` has no real operator at generation at all, so this
+// reads the IDENTICAL real precondition `offerBusinessMission` already
+// reads (same `businessMissionWorld`/`businessMissionPerson`/
+// `businessMissionGoingWage` fixtures that function's own tests use)
+// plus one more real fact: a real, un-operated `gas-station` landmark
+// in this citizen's own city.
+// ---------------------------------------------------------------------
+
+test('offerGasStationMission points at reopening a real, un-operated gas station in the citizen\'s own city', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  const capital = 50 * businesses.STARTUP_CAPITAL_WAGE_MULTIPLE;
+  w.properties.push({
+    id: 2000, landmark_category: 'gas-station', operating_organization_id: null, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: capital + 1000, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+
+  const result = missionVariety.offerGasStationMission(w, 1);
+  assert.ok(result, 'a real eligible citizen with a real un-operated gas station in their city returned null');
+  assert.equal(result.stationPropertyId, 2000);
+  assert.equal(result.capital, capital);
+  assert.match(result.mission.objective, /Reopen this real gas station/);
+  assert.equal(result.mission.reward, missionVariety.MISSION_GAS_STATION_REWARD);
+});
+
+test('offerGasStationMission returns null when the city has no real gas-station landmark at all', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  const capital = 50 * businesses.STARTUP_CAPITAL_WAGE_MULTIPLE;
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: capital + 1000, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+test('offerGasStationMission returns null when the city\'s only gas station already has a real operator', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  const capital = 50 * businesses.STARTUP_CAPITAL_WAGE_MULTIPLE;
+  w.properties.push({
+    id: 2001, landmark_category: 'gas-station', operating_organization_id: 777, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: capital + 1000, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+test('offerGasStationMission returns null without enough real savings to cover the real startup capital', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  w.properties.push({
+    id: 2002, landmark_category: 'gas-station', operating_organization_id: null, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: 10, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+test('offerGasStationMission returns null for a real citizen under working age, however rich', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  w.properties.push({
+    id: 2003, landmark_category: 'gas-station', operating_organization_id: null, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: 1000000, createdTick: w.tick - Math.round(5 * 365),
+  });
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+test('offerGasStationMission returns null for an imprisoned citizen, however rich and however old', () => {
+  const w = businessMissionWorld();
+  businessMissionGoingWage(w, 50);
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  w.properties.push({
+    id: 2004, landmark_category: 'gas-station', operating_organization_id: null, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: 1000000, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+  w.npcs.find((n) => n.id === 1).status = 'imprisoned';
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+test('offerGasStationMission returns null with no real going wage anywhere (no labour market yet)', () => {
+  const w = businessMissionWorld();
+  w.communities.push({ id: 10, city_id: 100 });
+  w.cities.push({ id: 100 });
+  w.properties.push({
+    id: 2005, landmark_category: 'gas-station', operating_organization_id: null, community_id: 10,
+  });
+  businessMissionPerson(w, {
+    id: 1, communityId: 10, savings: 1000000, createdTick: BUSINESS_WORKING_AGE_CREATED_TICK(w.tick),
+  });
+
+  assert.equal(missionVariety.offerGasStationMission(w, 1), null);
+});
+
+// ---------------------------------------------------------------------
 // offerEncounterMission — task #102, "chance-encounter missions keyed
 // on an NPC's real occupation ('bumping into' someone)." Reuses
 // knowledge.js#sourcesFor's own real "experienced NPCs" resolution

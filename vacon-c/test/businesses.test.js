@@ -154,6 +154,85 @@ test('founding requires a real generateOrganization, so this module never has to
 });
 
 // ---------------------------------------------------------------------
+// Task #194 — foundBusiness's new propertyId: "real gas-station
+// reopening." Anchors the new business to a real, currently-unoperated
+// landmark the exact way every hero landmark's own generation-time
+// operator already is.
+// ---------------------------------------------------------------------
+
+test('founding with a real propertyId makes the new business that landmark\'s own real operator', () => {
+  const w = world();
+  person(w, { id: 1, savings: 10000, createdTick: WORKING_AGE_CREATED_TICK });
+  w.organizations.push({ id: 1, type: 'business', assets: 0, income: 0, expenses: 0 });
+  w.employmentRecords.push({
+    id: 1, entity_id: 999, employer_organization_id: 1, wage: 50, status: 'active', position: null,
+  });
+  person(w, { id: 999, savings: 0, createdTick: WORKING_AGE_CREATED_TICK });
+  w.properties = [{ id: 500, landmark_category: 'gas-station', operating_organization_id: null }];
+
+  const org = businesses.foundBusiness(w, {
+    founderId: 1, name: 'Test Co', tick: w.tick, generateOrganization: makeGenerateOrganization(w), propertyId: 500,
+  });
+
+  assert.equal(w.properties[0].operating_organization_id, org.id);
+});
+
+test('founding at a property is refused when it is not a real landmark at all', () => {
+  const w = world();
+  person(w, { id: 1, savings: 10000, createdTick: WORKING_AGE_CREATED_TICK });
+  w.properties = [{ id: 500, landmark_category: null, operating_organization_id: null }];
+
+  assert.throws(
+    () => businesses.foundBusiness(w, {
+      founderId: 1, name: 'Test Co', tick: w.tick, generateOrganization: makeGenerateOrganization(w), propertyId: 500,
+    }),
+    /is not a real landmark to reopen/,
+  );
+});
+
+test('founding at a property is refused when it already has a real operating organization — never displaces one', () => {
+  const w = world();
+  person(w, { id: 1, savings: 10000, createdTick: WORKING_AGE_CREATED_TICK });
+  w.properties = [{ id: 500, landmark_category: 'gas-station', operating_organization_id: 777 }];
+
+  assert.throws(
+    () => businesses.foundBusiness(w, {
+      founderId: 1, name: 'Test Co', tick: w.tick, generateOrganization: makeGenerateOrganization(w), propertyId: 500,
+    }),
+    /already has a real operating organization/,
+  );
+});
+
+test('founding at a nonexistent property is refused outright', () => {
+  const w = world();
+  person(w, { id: 1, savings: 10000, createdTick: WORKING_AGE_CREATED_TICK });
+  w.properties = [];
+
+  assert.throws(
+    () => businesses.foundBusiness(w, {
+      founderId: 1, name: 'Test Co', tick: w.tick, generateOrganization: makeGenerateOrganization(w), propertyId: 500,
+    }),
+    /no property 500/,
+  );
+});
+
+test('founding with no propertyId leaves the business placeless, exactly as before this round', () => {
+  const w = world();
+  person(w, { id: 1, savings: 10000, createdTick: WORKING_AGE_CREATED_TICK });
+  w.organizations.push({ id: 1, type: 'business', assets: 0, income: 0, expenses: 0 });
+  w.employmentRecords.push({
+    id: 1, entity_id: 999, employer_organization_id: 1, wage: 50, status: 'active', position: null,
+  });
+  person(w, { id: 999, savings: 0, createdTick: WORKING_AGE_CREATED_TICK });
+
+  const org = businesses.foundBusiness(w, {
+    founderId: 1, name: 'Test Co', tick: w.tick, generateOrganization: makeGenerateOrganization(w),
+  });
+
+  assert.equal(org.assets, 50 * businesses.STARTUP_CAPITAL_WAGE_MULTIPLE);
+});
+
+// ---------------------------------------------------------------------
 // runBusinessFormation — the seeded gate, pinned exactly rather than
 // sampled statistically (standing rule 26: assert the property that
 // was claimed). `FOUNDING_CHANCE_PER_TICK` is tiny, so the test finds

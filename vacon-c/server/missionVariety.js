@@ -90,6 +90,7 @@ const MISSION_EXPLOIT_CAMERA_REWARD = 40;
 const MISSION_ZOO_ESCAPE_REWARD = 40;
 const MISSION_TOURING_REWARD = 40;
 const MISSION_RETAKE_REWARD = 40;
+const MISSION_GAS_STATION_REWARD = 40;
 
 function communityAnchor(worldState, communityId) {
   return (worldState.properties || []).find((p) => p.community_id === communityId) ?? null;
@@ -852,6 +853,80 @@ function offerBusinessMission(worldState, npcId, options = {}) {
   return { mission, capital };
 }
 
+// ---------------------------------------------------------------------
+// Task #194 — "gas/fuel restoration mission + real gas-station
+// reopening"
+// ---------------------------------------------------------------------
+// `vehicles.js`'s own header is explicit that `fuel` is deliberately
+// `origin: 'remnant'` — no refinery or production chain exists in this
+// engine, by design, so this file does not invent one. A derelict
+// `gas-station` is already fully searchable for its own real discovery
+// pool (`'vehicle repair components, fuel'`, `landmarks.js`'s own
+// table) with no mission needed at all. What nothing modeled was
+// somebody actually REOPENING one — restoring real access to the real
+// site itself, not a fuel-production loop the engine's own design
+// deliberately excludes.
+//
+// Every retail landmark (`gas-station` among them) gets no real
+// operator at generation at all, unlike `train-station`/airport/
+// art-museum/zoo-aquarium — `worldgen.js`'s own retail round calls
+// `landmarks.designate` with no `operatingOrganizationId`. So this
+// cannot point at `property.renovateProperty` the way `offerRailwayMission`
+// (task #240) does — `renovateProperty`'s own `canLock` gate needs a
+// real occupant, staff member or owner, and a vacant gas station has
+// none of the three. `businesses.foundBusiness`'s new `propertyId`
+// (added this round) is the real missing piece: it anchors a founder's
+// new business to a real, currently-unoperated landmark.
+//
+// Reads the IDENTICAL real precondition `offerBusinessMission` already
+// reads (and `foundBusiness` itself re-checks) — never a second,
+// looser gate that could offer a mission the real verb would then
+// refuse — plus the one additional real fact `offerBusinessMission`
+// has no reason to check: a real `gas-station` with no real operator
+// yet, in this citizen's own city.
+function offerGasStationMission(worldState, npcId, options = {}) {
+  const npc = (worldState.npcs || []).find((n) => n.id === npcId);
+  if (!npc) throw new Error(`offerGasStationMission: no NPC ${npcId}`);
+  if (npc.communityId == null) return null;
+  if (npc.status === 'imprisoned') return null;
+
+  const tick = options.tick ?? worldState.tick ?? 0;
+  const age = (tick - (npc.createdTick ?? 0)) / 365;
+  if (age < economy.WORKING_AGE) return null;
+
+  const wage = economy.goingWage(worldState, null);
+  if (wage === null) return null;
+  const capital = Math.round(wage * businesses.STARTUP_CAPITAL_WAGE_MULTIPLE);
+  const finances = economy.getLatestFinances(worldState, npcId);
+  const savings = Number(finances?.savings ?? 0);
+  if (!(capital > 0) || savings < capital) return null;
+
+  const community = (worldState.communities || []).find((c) => c.id === npc.communityId);
+  if (!community) return null;
+
+  // Matched by the station's own real community's city, the identical
+  // "resolve a city through a property's real community" read
+  // `offerRailwayMission` already uses.
+  const station = options.anchorPropertyId != null
+    ? (worldState.properties || []).find((p) => p.id === options.anchorPropertyId)
+    : (worldState.properties || []).find((p) => {
+      if (p.landmark_category !== 'gas-station') return false;
+      if (p.operating_organization_id != null) return false;
+      const stationCommunity = (worldState.communities || []).find((c) => c.id === p.community_id);
+      return stationCommunity && stationCommunity.city_id === community.city_id;
+    });
+  if (!station) return null;
+
+  const mission = missions.generateMission(worldState, {
+    locationId: station.id,
+    objective: 'Reopen this real gas station — your own real savings genuinely cover the '
+      + `real startup capital it takes (${capital}), restoring real access to the real `
+      + 'fuel and repair stock it already holds',
+    reward: options.reward ?? MISSION_GAS_STATION_REWARD,
+  });
+  return { mission, stationPropertyId: station.id, capital };
+}
+
 // **Task #129, the eleventh `offer*Mission`, closing the drug verb
 // gap this file's own header named alongside business and extortion.**
 // Same shape task #130/#128 already used: build the missing real verb
@@ -1398,6 +1473,7 @@ module.exports = {
   MISSION_ZOO_ESCAPE_REWARD,
   MISSION_TOURING_REWARD,
   MISSION_RETAKE_REWARD,
+  MISSION_GAS_STATION_REWARD,
   TOURING_TARGET_TYPES,
   offerRecruitMission,
   offerAllianceMission,
@@ -1427,4 +1503,5 @@ module.exports = {
   offerDisableCameraMission,
   offerExploitCameraMission,
   offerRetakeMission,
+  offerGasStationMission,
 };

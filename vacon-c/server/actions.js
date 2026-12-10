@@ -576,11 +576,16 @@ const ACTIONS = {
 
   'found-business': {
     summary: 'Found a real business -- real startup capital moved from your own real savings, '
-      + 'your own first real job at it, quitting any existing job to do it.',
+      + 'your own first real job at it, quitting any existing job to do it. An optional '
+      + 'propertyId reopens a real, currently-unoperated landmark (a derelict gas station, '
+      + 'say) as this new business\'s own real home instead of leaving it placeless.',
     modes: ['citizen', 'leader'],
     requires: ['name'],
     verbs: ['foundBusiness'],
-    run: (verbs, actorId, body) => verbs.foundBusiness(actorId, { name: body.name }),
+    run: (verbs, actorId, body) => verbs.foundBusiness(actorId, {
+      name: body.name,
+      propertyId: body.propertyId != null ? Number(body.propertyId) : null,
+    }),
   },
 
   'produce-marijuana': {

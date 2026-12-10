@@ -870,3 +870,31 @@ test('renovate-property reaches property.js#renovateProperty through the real di
   assert.equal(out.result.property.condition, 80, '40 + the real RENOVATION_CONDITION_GAIN (40)');
   assert.ok(out.result.cost > 0, 'a real renovation always costs something');
 });
+
+test('found-business reaches businesses.js#foundBusiness through the real dispatcher, and an optional propertyId reopens a real vacant landmark (task #194)', () => {
+  const { npc, player } = citizen({ savings: 1000000 });
+  // A real going wage of our own, rather than relying on whatever
+  // employment other tests happen to have already left in this shared
+  // WorldState -- `economy.goingWage` reads every real employment
+  // record in the world, so without this a run where this test lands
+  // before any real wage exists anywhere would see `foundBusiness`
+  // compute a real $0 capital and refuse outright.
+  const wageEmployer = engine.generateOrganization({ name: 'Wage Anchor Co', type: 'business' });
+  const { npc: wageEarner } = citizen({ savings: 0 });
+  economy.hireEntity(engine.WorldState, {
+    entityId: wageEarner.id, employerOrganizationId: wageEmployer.id, wage: 50, position: null, tick: engine.WorldState.tick,
+  });
+
+  const station = engine.generateProperty({
+    type: 'commercial', landmarkCategory: 'gas-station', value: 20000, condition: 50,
+  });
+  assert.equal(station.operating_organization_id, null, 'a real retail landmark starts un-operated');
+
+  const out = engine.dispatchAction(player.id, {
+    action: 'found-business', name: 'Reopened Gas Station Co', propertyId: station.id,
+  });
+
+  assert.equal(out.result.lifecycleStage, 'startup');
+  const updated = (engine.WorldState.properties || []).find((p) => p.id === station.id);
+  assert.equal(updated.operating_organization_id, out.result.id, 'the real station is now this new business\'s real home');
+});
