@@ -205,6 +205,10 @@ const FIGHT_DIRECTIVES = ['wound', 'incapacitate', 'kill'];
 function directFight(worldState, options = {}) {
   const {
     winnerId, loserId, loserOutcome, directive, tick = worldState.tick ?? 0,
+    // Task #218: passed straight through to `crime.recordCrime` —
+    // who ordered this fight, when it is not the winner's own. Null
+    // for every existing caller, so this is purely additive.
+    principalEntityId = null,
   } = options;
 
   if (!FIGHT_DIRECTIVES.includes(directive)) {
@@ -236,6 +240,7 @@ function directFight(worldState, options = {}) {
     category: 'violent',
     perpetratorId: Number(winnerId),
     victimId: npc.id,
+    principalEntityId,
     tick,
     detail: directive === 'kill'
       ? 'killed a real, already-defeated opponent by direct intent'

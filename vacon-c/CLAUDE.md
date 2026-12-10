@@ -16815,3 +16815,55 @@ initial household assignment gives every founding resident, so a person born and
 inside a running world currently notifies nobody. That is a real, pre-existing gap in `births.js`
 rather than anything this task's own scope covers, and it is named here so it does not have to
 be rediscovered the next time somebody wonders why a specific death produced no grief.
+
+**A two-hundred-and-seventy-fifth, closing task #218 — "contracting/outsourcing + real
+attribution tiers (actual/known/suspected/unknown)" — and the two halves belong together
+because one creates the real need for the other.**
+
+Attribution tiers only matter because the "actual" perpetrator of an offence and the person
+truly responsible for it can be two different people — a real-world fact this engine had no
+mechanism for anywhere. New `server/contracting.js#commissionHit` is that mechanism: a real
+PRINCIPAL pays a real AGENT to carry out a violent act against a named TARGET on their behalf.
+Nothing about it is invented substrate. Compliance is the identical formula
+`leadership.directMission`'s own organization-free path already uses (real, growing
+`relationships.influence`, or `influence.influenceRatingOf` for a pair who have never
+interacted, mapped straight to a probability) — read directly rather than routed through
+`directMission` itself, because that function's real job is generating and accepting a
+MISSION, the wrong shape for "attack this person now." Payment is a real, two-sided transfer
+through the same two functions (`economy.getLatestFinances`/`generateIndividualFinances`)
+every other money-touching system in this engine already calls, paid only once the agent has
+actually agreed (a refusal costs real influence, never real money, the identical shape a
+refused `directMission` already has). The attack itself is `contest.resolveContest` against the
+named target directly — the same real combat resolver `plays.js`'s own task #213 opponent
+directive already calls for a named 1-on-1 — and on an agent win with a capturable
+`loserOutcome`, `disposition.directFight`'s existing `'kill'` directive resolves it: the same
+real `crime.recordCrime` + `mortality.killEntity` path every other direct kill in this engine
+already goes through, now carrying a new, optional `principalEntityId` all the way through to
+the incident (null for every pre-existing caller — `directFight` and `recordCrime` are both
+purely additive here).
+
+**The attribution tiers were already three-quarters real before this task started — the work
+was naming and exposing the distinction, not inventing it.** `crime.attributionOf` reports four
+things: `actual` (ground truth — `perpetratorId` and the new `principalId`, visible only to a
+caller with god's-eye access to `worldState`, never to an in-world character); `known` (the
+real, institutional answer — `policing.investigate`'s own `cleared` flag, and it is always about
+the perpetrator, because nothing in this engine investigates who a cleared perpetrator was
+working for, which is the honest, declared point of paying somebody else to do it rather than a
+limitation to work around); `suspected` (nobody has confirmed it, but the victim holds a real
+belief anyway — the identical `entity_knowledge` row `recordCrime`'s own victim-knowledge block
+already writes, `known`-to-the-victim or merely `assumption`, either way never institutionally
+confirmed); `unknown` (neither). A case can be both `known` and `suspected` at once — the
+victim's own private belief does not stop existing once the state confirms it — so the function
+reports the strongest real tier rather than silently dropping the weaker fact.
+
+**Who ever uncovers a principal is explicitly out of scope, named rather than quietly
+narrowed.** `contracting.js`'s own header points at task #230's "detective/evidence-board
+investigation system" for that, the same restraint `capacityRatings.js` already took declaring
+coroner capacity's own two future consumers (tasks #218 and #219) before either existed.
+
+10 new tests in `test/contracting.test.js`, covering a refused self-contract, an unaffordable
+payment, a deterministic zero-influence refusal (the identical shape `leadership.test.js`
+already holds for `directMission`), a complied-and-won hit (payment moved, target really dead,
+perpetrator and principal recorded as two separate real facts), a complied-but-lost hit (paid
+for trying, no crime recorded, since a failed hit is not one), and all four `attributionOf`
+tiers individually confirmed against hand-built incidents.

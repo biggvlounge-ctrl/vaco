@@ -405,6 +405,14 @@ function recordCrime(worldState, options = {}) {
     victimId = null,
     tick = worldState.tick ?? 0,
     detail = null,
+    // Task #218: who ordered or paid for this, distinct from who
+    // actually did it — null for every ordinary offence, exactly as
+    // every existing caller already behaves. Real only for a
+    // commissioned act (`contracting.js#commissionHit`); never
+    // investigated by anything in this engine, which is the honest
+    // point of contracting one out rather than doing it yourself. See
+    // `attributionOf`'s own header for the tiers this enables.
+    principalEntityId = null,
   } = options;
 
   if (!CRIME_CATEGORIES.includes(category)) {
@@ -425,6 +433,7 @@ function recordCrime(worldState, options = {}) {
     category,
     perpetrator_entity_id: perpetratorId,
     victim_entity_id: victimId,
+    principal_entity_id: principalEntityId,
     community_id: communityId,
     tick,
     severity,
@@ -607,6 +616,67 @@ function recordCrime(worldState, options = {}) {
   }
 
   return incident;
+}
+
+// ---------------------------------------------------------------------
+// attributionOf — task #218's "real attribution tiers"
+// ---------------------------------------------------------------------
+//
+// Four words, and three of them were already real before this
+// function existed — it names and exposes a distinction the data
+// already drew, rather than inventing a new one.
+//
+//   actual     ground truth. `perpetratorId` is who did it;
+//              `principalId` is who ordered or paid for it
+//              (`recordCrime`'s own `principalEntityId`, null for an
+//              ordinary offence). Only a caller with god's-eye access
+//              to `worldState` sees this tier — no in-world character
+//              ever does.
+//   known      `policing.investigate`/`runPolicing` has already
+//               CLEARED the case. The real, institutional answer, and
+//               it is always about `perpetratorId` — nothing in this
+//               engine investigates who a cleared perpetrator was
+//               working for, which is the honest, declared point of
+//               contracting a crime out rather than committing it
+//               yourself (see `contracting.js`'s own header).
+//   suspected  nobody has CONFIRMED it, but the victim holds a real
+//               belief anyway — the same `entity_knowledge` row
+//               `recordCrime`'s own victim-knowledge block already
+//               writes, `known`-to-the-victim or merely `assumption`,
+//               either way never institutionally confirmed.
+//   unknown    neither of the above. Nobody — not the state, not the
+//               victim — has any real answer at all.
+//
+// A case can be BOTH `known` and `suspected` at once (the victim's own
+// private belief does not stop existing once the state confirms it) —
+// this function reports the strongest real tier rather than one that
+// silently drops the weaker fact.
+function attributionOf(worldState, incidentId) {
+  const incident = (worldState.crimeIncidents || []).find((i) => i.id === incidentId);
+  if (!incident) throw new Error(`attributionOf: no crime incident ${incidentId}`);
+
+  const actual = {
+    perpetratorId: incident.perpetrator_entity_id,
+    principalId: incident.principal_entity_id ?? null,
+  };
+
+  let belief = null;
+  if (incident.victim_entity_id !== null && incident.victim_entity_id !== undefined) {
+    const row = (worldState.entityKnowledge || [])
+      .filter((k) => k.entity_id === incident.victim_entity_id
+        && k.subject_entity_id !== null
+        && k.fact_content === `entity ${incident.perpetrator_entity_id} committed ${incident.category}`)
+      .sort((a, b) => b.acquired_tick - a.acquired_tick)[0];
+    if (row) belief = { entityId: row.subject_entity_id, confidence: Number(row.confidence_level) };
+  }
+
+  if (incident.cleared === true) {
+    return { actual, tier: 'known', believedPerpetratorId: actual.perpetratorId, belief };
+  }
+  if (belief !== null) {
+    return { actual, tier: 'suspected', believedPerpetratorId: belief.entityId, belief };
+  }
+  return { actual, tier: 'unknown', believedPerpetratorId: null, belief: null };
 }
 
 // -- the generators -----------------------------------------------------
@@ -1176,6 +1246,7 @@ module.exports = {
   HISTORY_SIGNIFICANCE_FLOOR,
   reseedIds,
   recordCrime,
+  attributionOf,
   recordEscalation,
   deprivationPressure,
   runDeprivationCrime,

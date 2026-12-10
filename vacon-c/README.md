@@ -4701,3 +4701,26 @@ is actually deceased, so an ordinary living assault victim (who
 already has their own real conflict from `keys.resolveAggression`)
 is untouched. 7 new tests in `test/grief.test.js`. See CLAUDE.md's
 two-hundred-and-seventy-fourth standing rule.
+
+### Contracting/outsourcing + real attribution tiers (closes task #218)
+Attribution tiers only matter because the "actual" perpetrator and
+the person truly responsible can be two different people -- a real
+fact this engine had no mechanism for. New
+`server/contracting.js#commissionHit`: a real principal pays a real
+agent to attack a named target on their behalf, reusing
+`leadership.directMission`'s own compliance formula (real influence,
+mapped straight to a probability), a real two-sided payment transfer
+through `economy`'s existing finance functions (paid only on
+compliance), and `contest.resolveContest` + `disposition.directFight`'s
+existing `'kill'` directive for the attack itself -- now carrying an
+optional `principalEntityId` through to `crime.recordCrime`'s new
+`principal_entity_id` field, null for every existing caller. New
+`crime.attributionOf(worldState, incidentId)` reports four real
+tiers: `actual` (ground truth, god's-eye only), `known` (the real,
+institutional `cleared` flag -- always about the perpetrator, never
+the principal, which is the honest point of paying somebody else to
+do it), `suspected` (the victim's own real belief, confirmed or not),
+`unknown` (neither). Who ever uncovers a principal is explicitly
+task #230's future scope, named rather than quietly narrowed. 10 new
+tests in `test/contracting.test.js`. See CLAUDE.md's
+two-hundred-and-seventy-fifth standing rule.
