@@ -5013,3 +5013,32 @@ reused rather than rebuilt. Two new routes: `GET /api/crime-incidents
 /:incidentId/case-file`, `GET /api/crime-incidents/:incidentId
 /suspects`. 11 new tests in `test/investigation.test.js`. See
 CLAUDE.md's two-hundred-and-eighty-sixth standing rule.
+
+
+### Mass prison release neighborhood-impact mission -- federal/state cohort returns (closes task #233)
+`justice.js`'s own header had already excluded prison capacity from
+this engine ("nothing here can overflow, queue or release early for
+want of a cell... Adding an eleventh infrastructure type on a guess
+would put an invented capacity underneath every incarceration
+statistic"), so new `server/reentry.js` adds no invented overcrowding
+mechanic and no new `politics.LAW_CATEGORIES` entry (that list is its
+own "straight from the schema comments -- not invented, and not
+extended"). What IS real and unread until now: `runJustice` fixes
+`SENTENCE_TICKS` per CATEGORY, so anyone convicted of the same category
+on the same tick is already, structurally, released on the identical
+future tick -- a real cohort the engine has always produced.
+`detectReleaseCohorts` groups `runJustice`'s own real `'release'`
+events by the released person's real home (`npcs.communityId`,
+untouched through the sentence); any real group of two or more (the
+smallest honest meaning of "cohort," never a guessed "big" threshold)
+is passed to `maybeTriggerReentryCohortMission`, which anchors a real
+mission at a real `government-building` property
+(`roguePolice.js`'s own lookup shape, community-first then city-wide)
+and reports `areaStats.statsFor`'s own already-computed
+`employmentRate` rather than inventing a second metric. A community
+with no real government building anywhere in its city gets no mission
+-- the same honest-absence posture every trigger in
+`missionTriggers.js` already holds. No new route or verb -- wired into
+`tick.js` right after `justice.runJustice`. 10 new tests in
+`test/reentry.test.js`. See CLAUDE.md's two-hundred-and-eighty-seventh
+standing rule.

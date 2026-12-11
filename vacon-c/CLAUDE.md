@@ -17438,6 +17438,69 @@ player dispatcher's internal `ACTION_VERBS` object, the same precedent
 two-hundred-and-thirty-first standing rule's own fix), confirmed directly
 by grep before relying on it rather than assumed.
 
+**A two-hundred-and-eighty-seventh, closing task #233 — and it is the
+thirteenth rule's own shape, turned around: here, the thing that looked
+missing was never invented, because the real signal was already being
+produced and nobody had read it.**
+
+`justice.js`'s own header had already excluded prison CAPACITY from
+this engine outright, in so many words: "nothing here can overflow,
+queue or release early for want of a cell... Adding an eleventh
+infrastructure type on a guess would put an invented capacity
+underneath every incarceration statistic." A "mass release" mechanic
+built on overcrowding, a consent decree, or any other capacity-shaped
+trigger would have been exactly the guess that header was written to
+head off. `politics.LAW_CATEGORIES` carries the identical restraint in
+its own comment — "straight from the schema comments — not invented,
+and not extended" — so this closes without a new "clemency" or
+"decarceration" law category either. There is no new government power
+anywhere in this round.
+
+What IS real, and simply unread: `runJustice` fixes `SENTENCE_TICKS`
+per CATEGORY and releases a case the instant `tick - charged_tick`
+reaches it. Anyone convicted of the SAME category on the SAME tick is
+therefore already, structurally, guaranteed to be released on the
+identical future tick — a real cohort this engine has been quietly
+producing since the sentencing mechanism was written, reported on by
+nothing. `server/reentry.js#detectReleaseCohorts` is the read: it
+groups `runJustice`'s own real `'release'` events for the tick just run
+by the released person's real home (`npcs.communityId`, untouched by
+`imprison`/`release` through the whole sentence — the real place
+somebody actually returns to, not the community the trial happened
+in). A cohort is any real group of two or more — the smallest number
+the word can honestly mean, never a guessed "big" threshold calibrated
+against nothing. This is the seventeenth standing rule's own caution
+taken one step further: rather than measuring a population to find the
+right cutoff, the honest move here was to not invent a cutoff above
+the structural minimum at all.
+
+**The mission itself reuses two real things rather than inventing
+either.** `maybeTriggerReentryCohortMission` anchors the mission at a
+real `government-building` property — `roguePolice.js`'s own exact
+lookup shape, checked and copied rather than re-derived, preferring one
+inside the affected community and falling back to one elsewhere in the
+same city (the twenty-eighth standing rule's own "some infrastructure
+is community-level, some is city-wide" lesson, applied to a building
+instead of a capacity number). A community with no real government
+building anywhere in its own city gets no mission at all — the same
+honest-absence posture `missionTriggers.js`'s own zoo-escape and
+stalled-vehicle triggers already hold for "there is no real place for
+this to be about." The objective text reports `areaStats.statsFor`'s
+own already-computed `employmentRate` for the affected community rather
+than inventing a second employment metric — the identical reuse
+`investigation.js` (task #230) just took over `crime.attributionOf`
+and `relationships`. Real research on concentrated prisoner reentry
+(returning populations clustering into a small number of
+neighborhoods, straining the same local services at once) is cited for
+DIRECTION only — more simultaneous returns means more real local
+strain — never for a magnitude grafted onto `employmentRate`, which
+stays exactly what `areaStats.js` already measures it to be.
+
+No new route and no new verb: wired directly into `tick.js`, right
+after `justice.runJustice`, in the same cross-cutting slot every other
+per-tick trigger in this file already uses. 10 tests in
+`test/reentry.test.js`.
+
 **A two-hundred-and-eighty-sixth, closing task #230 — and it is the
 exact question `contracting.js`'s own header already named and
 deliberately left open, rather than a guessed scope.** No document

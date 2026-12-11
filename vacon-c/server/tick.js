@@ -80,6 +80,7 @@ const competition = require('./competition.js');
 const leagues = require('./leagues.js');
 const intensityMissions = require('./intensityMissions.js');
 const justice = require('./justice.js');
+const reentry = require('./reentry.js');
 const authority = require('./authority.js');
 const recruitment = require('./recruitment.js');
 const youthPrograms = require('./youthPrograms.js');
@@ -1437,7 +1438,18 @@ function runSecurityPhase(worldState) {
   // Still inside the Security phase, not a twelfth: arrest, trial and
   // prison are what security DOES with what it found, and the pipeline
   // is locked at eleven.
-  events.push(...justice.runJustice(worldState, { tick: worldState.tick }));
+  const justiceEvents = justice.runJustice(worldState, { tick: worldState.tick });
+  events.push(...justiceEvents);
+
+  // Task #233. A real cohort -- two or more people, convicted of the
+  // same category on the same tick, therefore released on the same
+  // tick by `runJustice`'s own fixed per-category sentence length --
+  // reported on and offered a real mission, never a new release
+  // mechanic. See server/reentry.js's own header for why this adds no
+  // invented prison-capacity model and no new law category.
+  for (const cohort of reentry.detectReleaseCohorts(worldState, justiceEvents)) {
+    reentry.maybeTriggerReentryCohortMission(worldState, cohort, { tick: worldState.tick });
+  }
 
   // Still the Security phase, not a twelfth: "once chaos starts to
   // erupt, there will be a lot of recruitment" is a real consequence
