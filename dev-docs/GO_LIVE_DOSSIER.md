@@ -83,9 +83,29 @@ retail). Zero inventory — nothing manufactured until an order exists.
 
 ### 1d. What has never been decided **[ESTIMATE]**
 
-- **VCoin's relationship to a real currency.** Everything above is
+- ~~**VCoin's relationship to a real currency.** Everything above is
   priced in VCoin. Nothing anywhere states what a VCoin is worth in
-  money, and until that exists none of these prices is a price.
+  money, and until that exists none of these prices is a price.~~
+  **Decided, 11 Dec 2026: a flat notional peg, 1 VCoin = $1 USD, for
+  pricing and reporting purposes only.** This makes every VCoin price
+  in §1a–§1c readable as a dollar figure (30 VC = $30, 60VC/mo = $60/mo,
+  and so on) without changing anything else about the product. It is
+  explicitly **not** a real-money redemption right and does not move
+  this ecosystem out of Scenario A (§2b) — VCoin still cannot be
+  cashed out for real dollars, VASH still holds no real bank
+  integration (see `v3/VASH_BAAS_VCOIN_ADVANCEMENT.md`, which remains
+  "entirely a vendor-selection document" with no commercial
+  relationship in place), and §2b's "money transmitter licences (if
+  VCoin cashes out)" line stays a Scenario B cost that this decision
+  does not trigger. `V3 — VCoin → VASH` (`VCOIN_TO_VASH_RATE = 0.01`
+  in `v3/lib/vash.js`) is a separate, still-unresolved internal
+  exchange rate between two in-ecosystem units and is untouched by
+  this peg — fixing the real-world meaning of a VCoin does not fix
+  what a VASH is worth until VASH itself has a real redemption path,
+  which is the Scenario B decision this document continues to
+  recommend against making to launch. No code changes follow from
+  this: it is a pricing/reporting convention, recorded here and in
+  the portfolio plan document, not a new constant or feature.
 - **Whether the subscriptions are per-seat or per-account.**
 - **Whether first-party apps really pay the 15% store rate to
   themselves.** Today they do, and it nets out inside VEGA, but that
