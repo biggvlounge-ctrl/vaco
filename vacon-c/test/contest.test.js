@@ -32,6 +32,8 @@ const assert = require('node:assert/strict');
 const contest = require('../server/contest.js');
 const engine = require('../server/engine.js');
 const behavior = require('../server/behavior.js');
+const weapons = require('../server/weapons.js');
+const inventory = require('../server/inventory.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
 const { GROUP_FIGHT_SPARRING_REINFORCEMENT } = require('../server/groupFights.js');
 
@@ -703,4 +705,109 @@ test('engine.resolveContest records what actually happened to the loser, not a f
   if (outcome === 'fled') assert.equal(loserMemory.description, 'fled a real fight');
   else if (outcome === 'submitted') assert.equal(loserMemory.description, 'submitted in a real fight');
   else assert.equal(loserMemory.description, 'lost a real fight');
+});
+
+// ---------------------------------------------------------------------------
+// Task #227 — weapon-class proficiency, distinct from general combat skill
+// ---------------------------------------------------------------------------
+// `traits.js`'s own `combat` family names TWO weapon-class skills —
+// `Melee Skill` and `Ranged Skill` — and until now only the first was
+// ever read. `rateEntity('combat')` auto-selects the real
+// `rangedCombat` discipline below in place of the melee-weighted
+// `combat` discipline, but ONLY when `weapons.isFunctioningFirearm` is
+// real and true: equipped gun AND held ammunition of its own caliber.
+function armWithFunctioningFirearm(entityId) {
+  weapons.registerItems(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId, itemName: 'pistol' });
+  inventory.equip(engine.WorldState, { entityId, itemName: 'pistol' });
+  inventory.give(engine.WorldState, { entityId, itemName: 'pistol_rounds', quantity: 5 });
+}
+
+test('rangedCombat is a real, separate discipline weighting Ranged Skill, not Melee Skill', () => {
+  assert.equal(contest.DISCIPLINES.rangedCombat.combat['Ranged Skill'], 3);
+  assert.equal(contest.DISCIPLINES.rangedCombat.combat['Melee Skill'], undefined);
+  // Same numeric weights as combat's own melee weighting — this
+  // closes a dead-trait gap, not a new calibration.
+  assert.equal(
+    contest.DISCIPLINES.rangedCombat.combat['Weapon Mastery'],
+    contest.DISCIPLINES.combat.combat['Weapon Mastery'],
+  );
+});
+
+test('an entity with no functioning firearm still rates on Melee Skill — the default path is unchanged', () => {
+  const f = fighter({
+    combat: {
+      'Melee Skill': 95, 'Ranged Skill': 5, 'Weapon Mastery': 50, 'Tactical Awareness': 50, 'Composure Under Fire': 50,
+    },
+  });
+  const rated = contest.rateEntity(engine.WorldState, f.id, 'combat');
+  assert.equal(rated.discipline, 'combat');
+  assert.equal(rated.contributions['combat.Melee Skill'], 95);
+  assert.equal(rated.contributions['combat.Ranged Skill'], undefined);
+});
+
+test('a real equipped, loaded firearm switches rateEntity("combat") onto Ranged Skill instead of Melee Skill', () => {
+  const f = fighter({
+    combat: {
+      'Melee Skill': 5, 'Ranged Skill': 95, 'Weapon Mastery': 50, 'Tactical Awareness': 50, 'Composure Under Fire': 50,
+    },
+  });
+  armWithFunctioningFirearm(f.id);
+
+  const rated = contest.rateEntity(engine.WorldState, f.id, 'combat');
+  // The caller asked for "combat" and gets that name back — the
+  // substitution is internal, not a second discipline name leaking
+  // out of a call site that never asked for it.
+  assert.equal(rated.discipline, 'combat');
+  assert.equal(rated.contributions['combat.Ranged Skill'], 95);
+  assert.equal(rated.contributions['combat.Melee Skill'], undefined,
+    'melee skill must not be read once a real functioning firearm is equipped');
+});
+
+test('an equipped firearm with zero held ammunition does not switch the discipline', () => {
+  const f = fighter({
+    combat: { 'Melee Skill': 95, 'Ranged Skill': 5 },
+  });
+  weapons.registerItems(engine.WorldState);
+  inventory.give(engine.WorldState, { entityId: f.id, itemName: 'pistol' });
+  inventory.equip(engine.WorldState, { entityId: f.id, itemName: 'pistol' });
+  // No ammunition given — `isFunctioningFirearm` must read false.
+  assert.equal(weapons.isFunctioningFirearm(engine.WorldState, f.id), false);
+
+  const rated = contest.rateEntity(engine.WorldState, f.id, 'combat');
+  assert.equal(rated.contributions['combat.Melee Skill'], 95);
+});
+
+test('a caller can always ask for rangedCombat by name, regardless of what is equipped', () => {
+  const f = fighter({
+    combat: { 'Melee Skill': 95, 'Ranged Skill': 40 },
+  });
+  // No weapon at all — the direct request still reads Ranged Skill.
+  const rated = contest.rateEntity(engine.WorldState, f.id, 'rangedCombat');
+  assert.equal(rated.discipline, 'rangedCombat');
+  assert.equal(rated.contributions['combat.Ranged Skill'], 40);
+  assert.equal(rated.contributions['combat.Melee Skill'], undefined);
+});
+
+test('resolveContest itself rates a real gunfight on Ranged Skill, through the public entry point', () => {
+  const gunner = fighter({
+    combat: {
+      'Melee Skill': 5, 'Ranged Skill': 95, 'Weapon Mastery': 90, 'Tactical Awareness': 85, 'Composure Under Fire': 90,
+    },
+    physical: { Strength: 50, Agility: 50, Reflexes: 50, Endurance: 50, 'Pain Tolerance': 50 },
+  });
+  armWithFunctioningFirearm(gunner.id);
+  const brawler = fighter({
+    combat: {
+      'Melee Skill': 95, 'Ranged Skill': 5, 'Weapon Mastery': 10, 'Tactical Awareness': 10, 'Composure Under Fire': 10,
+    },
+    physical: { Strength: 50, Agility: 50, Reflexes: 50, Endurance: 50, 'Pain Tolerance': 50 },
+  });
+
+  const result = contest.resolveContest(engine.WorldState, {
+    contestId: 'ranged-1', participantIds: [gunner.id, brawler.id], discipline: 'combat', tick: 1,
+  });
+  // The gunner's own real strength is in Ranged Skill, not Melee —
+  // winning here only happens if the gun-toting path actually read it.
+  assert.equal(result.winnerId, gunner.id);
 });

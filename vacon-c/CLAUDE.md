@@ -17233,3 +17233,53 @@ real location-vs-coverage-vs-condition branches) and `test/group-fights.test.js`
 `resolveGroupFight` wiring, including a 150-trial statistical confirmation that a real equipped
 shield never once lets a torso hit kill its wearer while an unprotected loser demonstrably can
 die the same way).
+
+**A two-hundred-and-eighty-third, closing task #227 — "real weapon-class proficiency,
+distinct from general combat skill."** `traits.js`'s own `combat` family names TWO
+weapon-class skills side by side — `Melee Skill` and `Ranged Skill` — and until this task
+nothing anywhere in `server/*.js` ever read the second one (confirmed directly: every other
+trait in the family, `Weapon Mastery`/`Tactical Awareness`/`Composure Under Fire`/`Melee
+Skill`, had a real reader; `Ranged Skill` appeared only in its own definition).
+`contest.js#DISCIPLINES.combat` weighted `Melee Skill` unconditionally — every combat rating
+used it, even for an entity fighting with a loaded, equipped firearm. This is not a new
+taxonomy: the task's own "distinct from general combat skill" is satisfied by making the
+already-distinct-by-name trait actually get read when real context calls for it, not by
+inventing a melee/blunt/firearm tier system no document or trait name supports.
+
+**A real, directly-nameable second discipline, not a hidden branch inside the first.**
+`DISCIPLINES.rangedCombat` is new, with the identical physical/mental weights
+`DISCIPLINES.combat` already uses and the identical numeric weights (3, 2, 2, 2) on its own
+`combat` sub-object — only the one trait name changes, `Ranged Skill` for `Melee Skill` — so
+no new calibration is implied, the seventeenth standing rule's own caution against grafting an
+uncalibrated number into an existing model. Because it lives inside `DISCIPLINES` rather than
+beside it, `assertDisciplinesReadRealTraits()` (which iterates `DISCIPLINES` at require time)
+validates it automatically — no second, parallel assertion function was needed, and a typo in
+its trait names throws at require time exactly like every other discipline's.
+
+**`rateEntity` auto-selects it, but only for the bare, unqualified `'combat'` request.** When
+`discipline === 'combat'` and `weapons.isFunctioningFirearm(worldState, entityId)` — the
+already-correct, already-built real gate: equipped firearm AND a held round of its own
+ammunition, not `inventory.hasEquippedCategory(..., 'protection')`, which would call an
+equipped `shield` a gun — the function rates on `rangedCombat` in its place. A caller who
+names `rangedCombat` directly always gets it, armed or not, the same as every other named
+discipline here; the substitution only fires for the generic "how good is this entity at
+combat" question, and the returned `discipline` field still reports the name the caller asked
+for, not the internal substitution, since the caller never asked which trait track was used.
+
+**Backward-compatible by construction, confirmed rather than assumed.** `weapons.js` requires
+neither `contest.js` nor anything that reaches it (`grep -n "require('./contest" server/*.js`
+returns nothing), so the lazy inline `require('./weapons.js')` inside `rateEntity` carries no
+circular-require risk. No existing fixture across `test/contest.test.js`,
+`test/contest-hold.test.js`, `test/group-fights.test.js`, `test/leagues.test.js`,
+`test/plays.test.js`, `test/statCards.test.js`, `test/tacticalAdvisor.test.js`,
+`test/tutorialMissions.test.js` or `test/contracting.test.js` ever equips a real firearm with
+real held ammunition, so `isFunctioningFirearm` reads false for every one of them and the
+melee path they all assert against is untouched — confirmed by running the full suite green,
+not by inspection alone.
+
+6 new tests in `test/contest.test.js`: the new discipline's own weights; the unchanged default
+melee path; the real substitution with a real equipped-and-loaded pistol (asserting
+`Melee Skill` is not read at all once it fires); an equipped-but-unloaded firearm NOT
+triggering the substitution; a direct `rangedCombat` request working with no weapon equipped
+at all; and `resolveContest` itself, through its one public entry point, deciding a gunfight in
+the gunner's favour on `Ranged Skill` alone.

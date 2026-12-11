@@ -4905,3 +4905,24 @@ since no existing fixture equips a shield. 9 new tests across
 a 150-trial statistical confirmation that a real equipped shield never
 once lets a torso hit kill its wearer. See CLAUDE.md's two-hundred-
 and-eighty-second standing rule.
+
+### Real weapon-class proficiency, distinct from general combat skill (closes task #227)
+`traits.js`'s own `combat` family names two weapon-class skills side by
+side -- `Melee Skill` and `Ranged Skill` -- and until now only the
+first was ever read anywhere in `server/*.js`; every combat rating
+used `Melee Skill` unconditionally, even for an entity fighting with a
+loaded, equipped firearm. New `contest.js#DISCIPLINES.rangedCombat`
+weights `Ranged Skill` instead, with the identical physical/mental and
+numeric weights `combat` already uses -- no new calibration implied,
+just the already-distinct-by-name trait finally getting read.
+`rateEntity` auto-substitutes it in place of a bare `'combat'` request
+only when `weapons.isFunctioningFirearm` (equipped gun AND held
+ammunition of its own caliber) is real and true for the entity being
+rated; a caller naming `rangedCombat` directly always gets it,
+regardless of equipment. Confirmed backward-compatible by
+construction: no existing fixture across the suite ever equips a real
+loaded firearm, so the melee path every pre-existing test asserts
+against is untouched. 6 new tests in `test/contest.test.js`, including
+`resolveContest` itself deciding a real gunfight on `Ranged Skill`
+through its public entry point. See CLAUDE.md's two-hundred-and-
+eighty-third standing rule.

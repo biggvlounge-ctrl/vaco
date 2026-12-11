@@ -120,6 +120,28 @@ const DISCIPLINES = {
     },
     social: { Charisma: 1 },
   },
+
+  // **Task #227.** `traits.js`'s own `combat` family names TWO
+  // weapon-class skills side by side — `Melee Skill` and `Ranged
+  // Skill` — and until this entry, nothing anywhere in `server/*.js`
+  // ever read the second one: `combat` above weights `Melee Skill`
+  // unconditionally, for every entity, armed with a knife or a loaded
+  // rifle alike. This is not a new taxonomy — it is `combat`'s own
+  // weapon-class trait, finally weighted, using the identical
+  // physical/mental weights and the identical numeric weights (3, 2,
+  // 2, 2) `combat` already uses, so no new calibration is implied.
+  // `rateEntity` below auto-selects this discipline in place of
+  // `combat` only when `weapons.isFunctioningFirearm` is real and
+  // true for the entity being rated — a caller who asks for
+  // `rangedCombat` by name always gets it regardless of equipment,
+  // the same as every other named discipline here.
+  rangedCombat: {
+    physical: { Strength: 1, Endurance: 1, Agility: 1.5, Reflexes: 1.5, 'Pain Tolerance': 1 },
+    combat: {
+      'Ranged Skill': 3, 'Weapon Mastery': 2, 'Tactical Awareness': 2, 'Composure Under Fire': 2,
+    },
+    mental: { Focus: 1 },
+  },
 };
 
 const DISCIPLINE_NAMES = Object.keys(DISCIPLINES);
@@ -131,7 +153,23 @@ const DISCIPLINE_NAMES = Object.keys(DISCIPLINES);
 // a Key resolver that shook someone's composure has to show up in the
 // next fight, or the simulation and the sport disagree.
 function rateEntity(worldState, entityId, discipline = 'combat') {
-  const weights = DISCIPLINES[discipline];
+  // Task #227: a caller who says "combat" means "whatever this entity
+  // is actually fighting with right now", not "melee specifically".
+  // `rangedCombat` is a real, separate, directly-nameable discipline
+  // too (so a caller can always ask "how would they do in a
+  // shootout" regardless of what is equipped) — this substitution
+  // only fires for the bare, unqualified `combat` request, and only
+  // when the entity's own real equipment says ranged is what applies.
+  let effectiveDiscipline = discipline;
+  if (discipline === 'combat') {
+    // eslint-disable-next-line global-require
+    const weapons = require('./weapons.js');
+    if (weapons.isFunctioningFirearm(worldState, entityId)) {
+      effectiveDiscipline = 'rangedCombat';
+    }
+  }
+
+  const weights = DISCIPLINES[effectiveDiscipline];
   if (!weights) {
     throw new Error(`rateEntity: "${discipline}" is not a discipline (one of: ${DISCIPLINE_NAMES.join(', ')}).`);
   }
