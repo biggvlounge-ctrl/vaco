@@ -97,15 +97,27 @@ runs" are different claims.
 > service. The consequence: leave it empty and the stack comes up
 > perfectly clean with **all 27 group-2 routes dead** — settlements,
 > grading, vetting and refunds all 403, because no operator exists to
-> hold any scope. Nothing warns you.
+> hold any scope. ~~Nothing warns you.~~ **Fixed 11 Dec 2026** —
+> `vaco-operator/server.js`'s `onReady` callback now distinguishes
+> "operators already exist" (the ordinary silent steady state after
+> the first boot, still silent on purpose) from "store is genuinely
+> empty and `VACO_OPERATOR_BOOTSTRAP` was never set" (the real
+> misconfiguration), and `console.warn`s only the second case, by
+> name, at boot. Two dedicated tests
+> (`vaco-operator/test/bootstrapWarning.test.js`) spawn the real
+> server both ways and assert the warning fires exactly where it
+> should and nowhere else.
 >
 > ```
 > curl localhost:8820/api/coverage    # "operators": 0 means nobody can decide
 > ```
 >
-> Not a code gap — it is deliberate — but it is the single most likely
-> way a correct deploy of this stack looks healthy and cannot settle
-> anything. `.env.example` says so at the variable.
+> The behavior itself is still deliberate, not a code gap — "no
+> operators yet" remains the correct starting state for an authority
+> service. What changed is observability: this used to be the single
+> most likely way a correct deploy of this stack looked healthy and
+> could not settle anything; now it says so out loud at boot.
+> `.env.example` still says so at the variable too.
 
 Items 1 and 2 are waiting on real infrastructure to test against, not
 on more code. Flagged here because this is the document most likely to

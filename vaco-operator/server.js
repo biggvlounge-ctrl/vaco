@@ -70,6 +70,19 @@ attachStore(app, {
     const seeded = bootstrap(store, process.env.VACO_OPERATOR_BOOTSTRAP || '');
     if (seeded) {
       console.log(`VACO OPERATOR: bootstrap operator "${seeded.name}" seeded with ${BOOTSTRAP_SCOPE} only`);
+    } else if (store.operators.length === 0) {
+      // `bootstrap()` returns null for two different reasons: operators
+      // already exist (the correct, silent steady state after the first
+      // boot), or VACO_OPERATOR_BOOTSTRAP was never set and this store is
+      // genuinely empty. Only the second case is worth a loud warning --
+      // every group-2 route will 403 with no operator able to fix it,
+      // which is otherwise indistinguishable from this being a quiet,
+      // ordinary morning.
+      console.warn(
+        'VACO OPERATOR: no operators exist and VACO_OPERATOR_BOOTSTRAP is unset -- '
+        + 'every group-2 route will refuse until one is seeded. '
+        + 'Restart with VACO_OPERATOR_BOOTSTRAP=vop_... set to grant the first credential.',
+      );
     }
   },
 });
