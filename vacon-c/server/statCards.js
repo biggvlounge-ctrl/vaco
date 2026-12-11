@@ -42,6 +42,7 @@
 const { getLiveEntity } = require('./entityTraits.js');
 const occupations = require('./occupations.js');
 const mortality = require('./mortality.js');
+const leagues = require('./leagues.js');
 
 function basicInfoOf(worldState, npc, tick) {
   const occupation = occupations.occupationOf(worldState, npc.id);
@@ -72,6 +73,12 @@ function statCardFor(worldState, entityId, options = {}) {
       combat: live.traits.combat || {},
       sports: live.traits.sports || {},
     },
+    // Task #222's own "athlete career depth" -- a real lifetime
+    // league record, never gated on occupation: it reports zero
+    // honestly for anyone who has never actually played one, the same
+    // "a gap is visible, a fabricated number is not" posture every
+    // other declared-zero in this registry already holds.
+    careerRecord: leagues.careerRecordOf(worldState, entityId),
   };
 }
 

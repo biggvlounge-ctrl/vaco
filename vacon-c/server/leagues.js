@@ -49,6 +49,40 @@
 // real highest-win member and a new real season begins with a freshly
 // drawn roster -- a real tournament structure, not a flat "games
 // happen forever" loop.
+//
+// ---------------------------------------------------------------------
+// Task #222: the non-combat counterpart this file's own header already
+// implied -- a REAL team, not a chaos-drawn crowd
+// ---------------------------------------------------------------------
+// Combat leagues draw their roster from "everybody who can be rated" --
+// honest for a brawl, since anybody can throw a punch once chaos gives
+// them a reason to. A real sports league's roster is narrower than that
+// and already exists: `sportsFandom.homeTeamOf` is the real `sports`-
+// type organization operating a real `stadium-arena` landmark in a
+// city, and `membership.membersOf` is its real roster -- the actual
+// employed athletes (`occupations.athlete`), not every adult in town.
+// Reusing both directly is what makes this a second real discipline on
+// the same season/table/fixture machinery rather than a second file.
+//
+// **The formation trigger is the opposite of combat's, on purpose.**
+// A combat league "comes from the fighting and the chaos" -- a team
+// sports league comes from ordinary civic life: `homeTeamOf` already
+// requires the real `stadium-arena` + `sports`-org + roster chain task
+// #147 built, so the team's own real existence IS the gate. No second
+// chance-scaled-by-danger draw, because there is no real reason a
+// rebuilt town's baseball team should need chaos to field a season.
+//
+// `league.discipline` generalises what was a module-wide constant into
+// a per-league field -- `LEAGUE_DISCIPLINE` (='combat') is unchanged
+// and still the one every pre-existing caller and test reads, so every
+// combat league this file already formed is unaffected byte-for-byte.
+//
+// **Athlete career depth, the task's own second half, needed no new
+// storage.** `careerRecordOf` sums the real match log
+// (`worldState.leagueMatches`) across every season and every league an
+// entity has ever played in -- standing rule 3 again, a real lifetime
+// record computed from what already exists rather than a second,
+// stored running tally that could drift from it.
 
 'use strict';
 
@@ -57,11 +91,14 @@ const competition = require('./competition.js');
 const crime = require('./crime.js');
 const recruitment = require('./recruitment.js');
 const meetings = require('./meetings.js');
+const membership = require('./membership.js');
+const sportsFandom = require('./sportsFandom.js');
 const behavior = require('./behavior.js');
 const worldStore = require('./worldStore.js');
 const { seededDraw } = require('./seeded.js');
 
 const LEAGUE_DISCIPLINE = 'combat';
+const TEAM_SPORT_DISCIPLINE = 'teamSport';
 
 // The identical real chaos-driven rate `recruitment.js` already
 // established for "once chaos starts to erupt" -- reused verbatim.
@@ -89,8 +126,46 @@ function reseedIds(worldState) {
   return { nextLeagueId };
 }
 
-function leaguesIn(worldState, communityId) {
-  return (worldState.leagues || []).filter((l) => l.communityId === communityId);
+function leaguesIn(worldState, communityId, discipline = null) {
+  return (worldState.leagues || []).filter(
+    (l) => l.communityId === communityId && (discipline === null || l.discipline === discipline),
+  );
+}
+
+// The real roster of a real team-sport league: the actual employed
+// athletes of the city's own real home team, never a community-wide
+// draw. `null` for a city with no real home team at all -- the same
+// honest absence `sportsFandom.homeTeamOf` itself already reports,
+// never an empty roster a caller could mistake for "a team with
+// nobody on it."
+function teamRosterOf(worldState, cityId) {
+  const team = sportsFandom.homeTeamOf(worldState, cityId);
+  if (!team) return null;
+  // The same real `rateEntity`-refusal filter `ratedResidents` already
+  // applies to the combat roster -- a real team member who happens to
+  // carry none of `teamSport`'s own traits is excluded rather than
+  // crashing the fixture this league will eventually resolve.
+  return membership.membersOf(worldState, team.id)
+    .filter((n) => n.status !== 'imprisoned')
+    .filter((n) => {
+      try {
+        contest.rateEntity(worldState, n.id, TEAM_SPORT_DISCIPLINE);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .map((n) => n.id);
+}
+
+// Which real roster a league of this discipline draws on -- the one
+// real branch point every other function below reads through rather
+// than re-deciding.
+function rosterFor(worldState, league) {
+  if (league.discipline === TEAM_SPORT_DISCIPLINE) {
+    return teamRosterOf(worldState, league.cityId) ?? [];
+  }
+  return ratedResidents(worldState, league.communityId);
 }
 
 // Every real resident `contest.rateEntity` can actually give a real
@@ -141,7 +216,7 @@ function roundRobinFixtures(roster) {
 // sweeping new people in) and a real round-robin fixture list over it.
 function startSeason(worldState, league, tick) {
   const seed = `${worldState.seed ?? 'world'}-league-${league.id}-season-${league.season + 1}`;
-  const roster = seededShuffle(ratedResidents(worldState, league.communityId), seed)
+  const roster = seededShuffle(rosterFor(worldState, league), seed)
     .slice(0, LEAGUE_ROSTER_CAP);
   league.season += 1;
   league.roster = roster;
@@ -220,6 +295,10 @@ function recordMatch(worldState, league, result, tick) {
     });
   }
 
+  // `result.loserOutcomes` is real only for `combat` (`contest.js`'s
+  // own declared absence otherwise) -- a team-sport match is just
+  // "lost," the honest word for a game nobody flees or submits in.
+  const matchNoun = league.discipline === TEAM_SPORT_DISCIPLINE ? 'league match' : 'league combat bout';
   for (const entityId of entrants) {
     const won = entityId === result.winnerId;
     const outcome = won ? null : result.loserOutcomes?.[entityId];
@@ -228,8 +307,8 @@ function recordMatch(worldState, league, result, tick) {
       memoryType: 'experience',
       category: 'social',
       description: won
-        ? `won a league combat bout`
-        : `was ${outcome ?? 'defeated'} in a league combat bout`,
+        ? `won a ${matchNoun}`
+        : `was ${outcome ?? 'defeated'} in a ${matchNoun}`,
       importance: result.upset ? 55 : 35,
       emotionLevel: won ? 60 : -40,
       relatedEntityIds: entrants.filter((id) => id !== entityId),
@@ -254,35 +333,57 @@ function runLeagues(worldState, options = {}) {
   const danger = crime.dangerByCommunity(worldState, { tick });
   const events = [];
 
-  for (const community of worldState.communities || []) {
-    if (leaguesIn(worldState, community.id).length > 0) continue;
-    const dangerScore = danger.get(community.id);
-    if (!dangerScore) continue;
-
-    const chance = LEAGUE_FORMATION_RISK * dangerScore;
-    const draw = seededDraw([community.id, tick, 'league-formation']);
-    if (draw >= chance) continue;
-
-    const roster = ratedResidents(worldState, community.id);
-    if (roster.length < MIN_ROSTER) continue;
-
+  function foundLeague(community, discipline, roster) {
     const league = {
-      id: nextLeagueId, communityId: community.id, discipline: LEAGUE_DISCIPLINE,
-      formedTick: tick, season: 0, roster: [], fixtures: [], nextFixtureIndex: 0,
+      id: nextLeagueId, communityId: community.id, cityId: community.city_id ?? null,
+      discipline, formedTick: tick, season: 0, roster: [], fixtures: [], nextFixtureIndex: 0,
       seasonStartTick: tick, champions: [],
     };
     nextLeagueId += 1;
     startSeason(worldState, league, tick);
     (worldState.leagues || (worldState.leagues = [])).push(league);
+    return league;
+  }
 
-    worldStore.addHistoricalRecord(worldState, {
-      event_type: 'league_formed',
-      description: `a real combat league forms${community.name ? ` in ${community.name}` : ''} `
-        + 'out of the real chaos there',
-      when_tick: tick,
-      participants: league.roster,
-      where_location_id: null,
-    });
+  for (const community of worldState.communities || []) {
+    if (leaguesIn(worldState, community.id, LEAGUE_DISCIPLINE).length === 0) {
+      const dangerScore = danger.get(community.id);
+      const chance = dangerScore ? LEAGUE_FORMATION_RISK * dangerScore : 0;
+      const draw = chance > 0 ? seededDraw([community.id, tick, 'league-formation']) : 1;
+      const roster = chance > 0 && draw < chance ? ratedResidents(worldState, community.id) : [];
+      if (roster.length >= MIN_ROSTER) {
+        const league = foundLeague(community, LEAGUE_DISCIPLINE, roster);
+        worldStore.addHistoricalRecord(worldState, {
+          event_type: 'league_formed',
+          description: `a real combat league forms${community.name ? ` in ${community.name}` : ''} `
+            + 'out of the real chaos there',
+          when_tick: tick,
+          participants: league.roster,
+          where_location_id: null,
+        });
+      }
+    }
+
+    // Task #222: the non-combat counterpart, gated on the opposite real
+    // fact -- not chaos, but a real, already-fielded home team. No
+    // chance draw: the team's own real existence (task #147's
+    // stadium-arena + sports-org + roster chain) already IS the gate,
+    // so forming its league the moment it is real is not a second,
+    // invented probability layered on top of one that already happened.
+    if (leaguesIn(worldState, community.id, TEAM_SPORT_DISCIPLINE).length === 0) {
+      const teamRoster = teamRosterOf(worldState, community.city_id ?? null);
+      if (teamRoster && teamRoster.length >= MIN_ROSTER) {
+        const league = foundLeague(community, TEAM_SPORT_DISCIPLINE, teamRoster);
+        worldStore.addHistoricalRecord(worldState, {
+          event_type: 'league_formed',
+          description: `a real team sports league forms${community.name ? ` in ${community.name}` : ''} `
+            + 'around the real home team already fielded there',
+          when_tick: tick,
+          participants: league.roster,
+          where_location_id: null,
+        });
+      }
+    }
   }
 
   for (const league of worldState.leagues || []) {
@@ -314,10 +415,12 @@ function runLeagues(worldState, options = {}) {
           });
         }
       }
-      // Paused rather than restarted if real chaos has not left this
-      // community two real fighters -- tried again on the next real
-      // match day, never a season number that climbs on nothing played.
-      if (ratedResidents(worldState, league.communityId).length < MIN_ROSTER) continue;
+      // Paused rather than restarted if this league's own real roster
+      // source (real fighters for a combat league, the real home
+      // team's own roster for a team-sport one) cannot currently field
+      // two -- tried again on the next real match day, never a season
+      // number that climbs on nothing played.
+      if (rosterFor(worldState, league).length < MIN_ROSTER) continue;
       startSeason(worldState, league, tick);
       if (league.fixtures.length === 0) continue;
     }
@@ -335,16 +438,17 @@ function runLeagues(worldState, options = {}) {
 
     const result = contest.resolveContest(worldState, {
       participantIds: [a, b],
-      discipline: LEAGUE_DISCIPLINE,
+      discipline: league.discipline,
       contestId: `league-${league.id}-s${league.season}-${league.nextFixtureIndex}`,
       tick,
     });
     const row = recordMatch(worldState, league, result, tick);
 
+    const matchLabel = league.discipline === TEAM_SPORT_DISCIPLINE ? 'team sports match' : 'combat bout';
     events.push({
       type: result.upset ? 'league_match_upset' : 'league_match_held',
       severity: 'low',
-      note: `league ${league.id}: entity ${result.winnerId} won a real combat bout`,
+      note: `league ${league.id}: entity ${result.winnerId} won a real ${matchLabel}`,
       tick,
       affected_entity_ids: [a, b],
       global_effects: {
@@ -357,8 +461,33 @@ function runLeagues(worldState, options = {}) {
   return events;
 }
 
+// Task #222's own second half, "athlete career depth" -- a real
+// lifetime record, never a second stored counter (standing rule 3
+// again): every row in `worldState.leagueMatches` this entity ever
+// appeared in, across every season and every league, win or loss.
+// `bySeason` keeps the one further fact a career record genuinely
+// needs that a single season's table does not -- how many separate
+// seasons this entity actually played in, real longevity rather than
+// a flat total that cannot tell a ten-year veteran from somebody who
+// played one long season.
+function careerRecordOf(worldState, entityId) {
+  const rows = (worldState.leagueMatches || [])
+    .filter((row) => row.entrantIds.includes(entityId));
+  const seasons = new Set();
+  let wins = 0;
+  let losses = 0;
+  for (const row of rows) {
+    seasons.add(`${row.leagueId}-${row.season}`);
+    if (row.winnerId === entityId) wins += 1; else losses += 1;
+  }
+  return {
+    entityId, played: rows.length, wins, losses, seasonsPlayed: seasons.size,
+  };
+}
+
 module.exports = {
   LEAGUE_DISCIPLINE,
+  TEAM_SPORT_DISCIPLINE,
   LEAGUE_FORMATION_RISK,
   LEAGUE_ROSTER_CAP,
   LEAGUE_MATCH_INTERVAL,
@@ -366,6 +495,9 @@ module.exports = {
   reseedIds,
   leaguesIn,
   ratedResidents,
+  teamRosterOf,
+  rosterFor,
   standingsFor,
+  careerRecordOf,
   runLeagues,
 };

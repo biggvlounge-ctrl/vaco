@@ -17033,3 +17033,54 @@ New `['citizen', 'leader']` verb `install-community-power`. 10 new tests in
 `test/communityPower.test.js`, plus 2 extending `test/vehicles.test.js` confirming the real
 `isStalled` integration both ways — unstalled with a real local installation in the holder's own
 community, still stalled when the installation belongs to a different one.
+
+**A two-hundred-and-seventy-ninth, closing task #222 — "non-combat team sports leagues +
+athlete career depth" — and the real gap was named, by this file's own words, the day
+`leagues.js` was first written.**
+
+`leagues.js`'s own header already called itself "the deliberate combat counterpart that
+[`competition.js`'s own] header names but does not build" — which means the non-combat
+counterpart was always the other half of the same sentence, not a new idea. Generalizing rather
+than duplicating meant finding exactly what had to change and what had to stay fixed.
+
+**The formation trigger had to be the opposite of combat's, and that is the real finding, not a
+style choice.** A combat league "comes from the fighting and the chaos" — real, measured
+community danger (`crime.dangerByCommunity`) crossing a chaos-scaled rate. A real team sports
+league has no business needing chaos to exist: `sportsFandom.homeTeamOf` (task #147) already
+required a real `stadium-arena` landmark operated by a real `sports`-type organization before it
+ever returns non-null, so the team's own real existence already IS the gate — no second,
+invented chance draw stacked on top of a condition that already happened. `league.discipline`
+generalizes what was a module-wide `LEAGUE_DISCIPLINE` constant into a per-league field (every
+existing caller and test still reads `LEAGUE_DISCIPLINE` unchanged, so no combat league this
+engine has ever formed moved by a single tick), and `leaguesIn` gained an optional discipline
+filter so a combat league and a team-sport league can coexist in the same community, each
+answering to its own real condition rather than one blocking the other from ever forming.
+
+**The roster had to be narrower than combat's, for an honest reason rather than a stylistic
+one.** Combat leagues draw from "every real resident `contest.rateEntity` can rate" — correct
+for a brawl, since chaos can hand anybody a reason to throw a punch. A real sports team's roster
+is not the whole town; it is `membership.membersOf` on the real team organization task #147
+already built — the actual employed `athlete`s, never a community-wide draw. New
+`teamRosterOf(worldState, cityId)` reads exactly that, filtered through the identical
+`contest.rateEntity`-refusal eligibility `ratedResidents` already holds for the combat side —
+found the hard way, by a real test failure: a fixture athlete with no `teamSport`-relevant
+traits crashed `resolveContest` on the very first run, which is exactly what `ratedResidents`'s
+own comment already warned the combat side needed and the first draft of `teamRosterOf` forgot
+to carry over.
+
+**Athlete career depth needed no new storage, the same standing rule 3 shape this file's own
+`standingsFor` already holds for a single season.** `careerRecordOf(worldState, entityId)` sums
+the real match log (`worldState.leagueMatches`) across every season and every league an entity
+has ever played in — wins, losses, and a real `seasonsPlayed` count, the one fact a single
+season's table cannot give (a ten-year veteran and someone who played one long season can share
+an identical single-season record). `statCards.js#statCardFor` now carries it unconditionally,
+never gated on occupation — the same "report zero honestly, never fabricate a number" posture
+every other declared-absent field in this registry holds, since a real career record is zero
+for anyone who has genuinely never played one and that zero is itself the honest answer.
+
+7 new tests in `test/leagues.test.js`, confirming: a real home team forms its league
+immediately with zero measured danger and no chance draw; no league ever forms for a city with
+no real team; a combat league and a team-sport league coexist in one community; a team-sport
+match resolves on the `teamSport` discipline and is recorded as a real match, never a combat
+bout wearing the wrong description; and a real career record sums correctly across multiple real
+seasons.

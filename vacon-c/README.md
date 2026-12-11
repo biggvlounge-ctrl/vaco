@@ -4807,3 +4807,26 @@ household -- a backyard generator does not fix that. New
 in `test/communityPower.test.js`, plus 2 extending
 `test/vehicles.test.js`. See CLAUDE.md's two-hundred-and-seventy-eighth
 standing rule.
+
+### Non-combat team sports leagues + athlete career depth (closes task #222)
+`leagues.js`'s own header had already named itself "the deliberate
+combat counterpart" to `competition.js`'s non-combat games -- the
+other half of that sentence was always the real gap.
+`league.discipline` generalises the module-wide `LEAGUE_DISCIPLINE`
+constant into a per-league field, and a second, independent formation
+path forms a real `teamSport` league gated on the OPPOSITE real fact
+from combat's chaos trigger: `sportsFandom.homeTeamOf`'s own real
+`stadium-arena` + `sports`-org existing at all, no chance draw, since
+the team's own real presence already is the gate. Its real roster is
+`membership.membersOf` on that real team (task #147's own roster,
+never a community-wide draw), filtered through the identical
+`contest.rateEntity`-refusal eligibility `ratedResidents` already
+holds for combat -- found by a real test failure when the first draft
+skipped it. A combat league and a team-sport league can coexist in
+the same community, each gated on its own real condition. New
+`careerRecordOf(worldState, entityId)` sums real wins/losses/seasons-
+played across every league and season in the real match log -- a
+lifetime record, never a second stored counter -- now carried
+unconditionally on `statCards.js#statCardFor`. 7 new tests in
+`test/leagues.test.js`. See CLAUDE.md's two-hundred-and-seventy-ninth
+standing rule.
