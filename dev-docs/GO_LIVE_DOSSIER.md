@@ -137,6 +137,7 @@ The live gates:
 | V3 (VASH Insurance) | A real state insurance producer licence, and either carrier status or a real MGA agreement with a licensed carrier | **Not built, not licensed.** VCoin-denominated quote/policy/claims administration only, the same real MGA shape (Milliman) without the real licence behind it. Built 25 Oct 2026. |
 | VACA (local chain) | None — a real, tamper-evident hash-chain over VACA's own decisions, not a regulated financial instrument | **Built and live.** `vaca/lib/blockchain.js` — every approve/reject appends a real linked block; `verifyChainIntegrity` recomputes the whole chain rather than trusting a stored flag. No external network, no token, no custody — nothing here raises a new compliance gate. Built 25 Oct 2026. |
 | VACA (public-chain anchoring) | None specific to this repo, but publishing a hash to a public chain is an irreversible, costly, public act, and the wallet that pays for it is a real financial instrument once funded | **Built, not configured.** `vaca/lib/publicChainAnchor.js` — real `ethers`-based client, operator-gated and decision-logged, that throws a specific refusal rather than fabricating a transaction when `VACA_CHAIN_RPC_URL`/`VACA_CHAIN_PRIVATE_KEY` are unset (the default, today). Needs a funded wallet and an RPC provider account before it does anything — neither exists yet, and creating either is a real-money decision for the operator, not something built or funded automatically. Built 25 Oct 2026. |
+| VDEX | State real-estate-licensing / RESPA / fair-housing exposure — seller-lead intake with consent capture, "buyer mandates," and acquisitions move past research-only data | **Not named anywhere in VDEX's own docs**, unlike every other row in this table — added here 11 Dec 2026 following a direct audit. No licence held, no counsel review on file. |
 
 **Everything settles in VCoin or Gold Coin. No real-money path exists
 anywhere in the repository.** That is the single most important
@@ -341,6 +342,27 @@ onboarding cost more than most codebases.
 defect found in this repo lately was found by *driving the thing and
 measuring*, not by building the next item on a list.
 
+### 4d. Five-app deep audit, 11 Dec 2026 **[MEASURED]**
+
+VDEX, VDP, Vex Business, CVLLEX, and VACO MCP predate the four older
+completion trackers and had never been individually audited at this
+document's depth before now — each row of this plan's own per-app
+table called this out. All five were driven directly (tests actually
+run, code actually read), not assumed from their own documentation.
+
+| App | Persistence | Guarded routes | Tests (run live) | Launch blocker |
+|---|---|---|---|---|
+| **VDEX** | Real PostGIS migrations exist (`db/migrations/`) but the live server defaults to a flat JSON file; a migration script is an unrun opt-in upgrade. | Real JWT auth + 7-role matrix (`backend/authentication.js`/`authorization.js`) — but **only when `VDEX_AUTH_MODE=required` is set**. Unset (the default): every route open, no tenant isolation. Undocumented. See §8.14. | **95/95 pass** | **Two real gaps**, both new: the auth-default above, and no real-estate-licensing review on file (§2a). Not structurally blocked otherwise — a complete, tested MVP. |
+| **VDP** | Real — `lib/persistencePg.cjs`, Postgres pool. | `serviceAuth` wired globally; `shieldAuth` in use. 211 routes, 115 mutating (exact guarded/open split not broken out this pass). | **951 pass, 0 fail** (corrects this plan's earlier "62 tests" — that was files, not cases) | None found. VACON-C integration (via `src/lib/vacancyClient.js`, a real HTTP client against VACON-C's live API) confirmed real, not just claimed. |
+| **Vex Business** | Real — Postgres via Alembic (`migrations/versions/a8134230c660_initial_schema.py`). | None — by design. It's internal-only research tooling; nothing external calls it, so there is nothing to guard yet. A real live-trading interlock (`Settings.is_live_trading_armed`) gates the one real-money path, unarmed by default. | **164 passed, 1 error** (the one error is a missing local Postgres server in this sandbox, not a code defect) | None to keep running as internal research. **Structural outlier: Python/FastAPI, not Node** — the plan's 5-person staffing table doesn't cover it; it needs its own Python-literate engineer if developed further. Going to live trading would need FINRA broker-dealer registration — Scenario B money, not Scenario A. |
+| **CVLLEX** | Real — shared `storeBackend.js` JSON-file pattern (same as world-layer/venvs/hvntz/void/voken). | 9 routes, 5 mutating, all real actor/ownership checks server-side. | **27/27 pass** | No real vendor integration for physical production exists yet — by design (orders are human-confirmed), matching the same shape as §4b's media-vendor gap. `CVLLEX_VENDOR_OUTREACH.md` already names real current candidates (Diggers Factory, Printful/Printify, Doxzoo/Lulu); none picked yet. |
+| **VACO MCP** | None — fully stateless pass-through to other services (no `fs` import anywhere). | Carries one `VACO_SERVICE_TOKEN` through `serviceAuth` at the destination; fails closed if unset. Money-moving routes (V3 transfers, VOKEN purchases, VAGO settlements) are deliberately excluded and pinned by a dedicated test; an SSRF probe against its one URL-shaped parameter is also tested and refused. | **14/14 pass** | None found. The plan's claim that it was "built after v4-proxy's routes were guarded" holds up in code and tests, not just prose. |
+
+**One real, actionable finding came out of this: VDEX's auth defaults
+to open, not locked (§8.14/§9.9).** Everything else above confirms
+existing claims or closes an open question without surfacing a new
+one.
+
 ---
 
 ## 5. Making it feel like apps and games, not a monorepo
@@ -543,7 +565,9 @@ none is hidden:
    `cvnvo/yap/lib/moderation.js` predates this document and was never
    checked before this line was written. 36/36 tests pass; now also
    pages ops via vaco-notify on every action (15 Oct).
-9. **VCoin has no stated value in any real currency.**
+9. ~~**VCoin has no stated value in any real currency.**~~ **Decided,
+   11 Dec 2026** — see §1d. A flat notional peg (1 VCoin = $1 USD),
+   pricing/reporting only, not a real-money redemption right.
 10. **A guard being present is not a guard being right** — the route
     audit says so in its own output.
 11. **VASH Mortgage and VASH Insurance (built 25 Oct 2026) are real
@@ -560,6 +584,23 @@ none is hidden:
     do anything until a real funded wallet and RPC provider are
     supplied — a real-money custody decision, not a code gap. See
     §2a/§2b.
+13. ~~**`VACO_OPERATOR_BOOTSTRAP` defaulting empty is a silent full
+    outage.**~~ **Fixed, 11 Dec 2026** — `vaco-operator/server.js`
+    now distinguishes "operators already exist" from "store is empty
+    and no credential was ever set," and warns loudly at boot only in
+    the second case. See §4b.
+14. **VDEX's tenant isolation and auth default to open, not locked,
+    when `VDEX_AUTH_MODE` is unset.** Found 11 Dec 2026 during the
+    5-app audit (§4d). Real JWT auth and a 7-role permission matrix
+    exist (`backend/authentication.js`, `backend/authorization.js`)
+    but only activate when `VDEX_AUTH_MODE=required` is explicitly
+    set; the default ("local-demo") runs every route open with no
+    tenant isolation, on a system holding seller PII. Undocumented in
+    `README.md`, `VDEX_MASTER_SPEC.md`, and
+    `config/integrations.env.example`. Same silent-fail shape as item
+    13, inverted: there, unset meant locked; here, unset means open —
+    the more dangerous direction for a default. **Not yet fixed** —
+    flagged here, not fixed, pending a decision on whether to proceed.
 
 ---
 
@@ -574,8 +615,10 @@ none is hidden:
 | 3 | Off-host backups | Cheapest real risk reduction in the list |
 | ~~4~~ | ~~YAP moderation queue~~ — **was never actually missing** | Already built; see §8.8 |
 | 5 | Docker build + TLS + domain | Required before anyone outside sees it |
-| 6 | Price VCoin against something real | Every number in §1 is meaningless until this exists |
+| ~~6~~ | ~~Price VCoin against something real~~ — **done 11 Dec 2026** | Pegged 1 VCoin = $1 USD, pricing/reporting only; see §1d |
 | 7 | VDP-first onboarding | Biggest perceived quality gain per hour |
 | 8 | Compliance counsel, Scenario A only | Cheap, and it scopes everything else |
+| 9 | Fix VDEX's open-by-default auth (`VDEX_AUTH_MODE` unset) | Seller PII exposed with no tenant isolation until this is set; see §8.14 |
+| 10 | VDEX real-estate-licensing review | Untouched by any counsel so far; see §2a |
 
 Real money (Scenario B) is deliberately absent from that list.
