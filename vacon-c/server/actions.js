@@ -178,6 +178,26 @@ const ACTIONS = {
     run: (verbs, actorId, body) => verbs.resolveMissionViaSupport(body.missionId, actorId, {}),
   },
 
+  // Task #242. The actor must really lead the initiating organization
+  // -- see server/orgMergers.js's own header for why this reuses
+  // `negotiate-mission-reward`'s own real negotiate-meeting machinery
+  // rather than a second accept/reject formula, and why it is
+  // `'negotiate'`, never `'form alliance'` (the one real purpose with
+  // a real failure branch).
+  'propose-org-merger': {
+    summary: 'Propose merging your own organization with a real counterpart -- a real '
+      + 'negotiation, not a guaranteed yes.',
+    modes: ['citizen', 'leader'],
+    requires: ['initiatorOrganizationId', 'counterpartOrganizationId'],
+    verbs: ['proposeOrgMerger'],
+    run: (verbs, actorId, body) => verbs.proposeOrgMerger(actorId, {
+      initiatorOrganizationId: Number(body.initiatorOrganizationId),
+      counterpartOrganizationId: Number(body.counterpartOrganizationId),
+      counterpartAssetShare: body.counterpartAssetShare != null ? Number(body.counterpartAssetShare) : 0,
+      note: body.note ?? null,
+    }),
+  },
+
   // Task #229, second half. Only a still-`'available'` mission with a
   // real issuing organization can be countered -- see
   // missionResolution.js's own header for why this reuses

@@ -17690,3 +17690,57 @@ every sibling trigger in this file already uses rather than a second
 invented number. Wired into `engine.js#searchLocation` alongside the
 other two triggers, surfaced as a new `rareFindMissionGenerated`
 field. 6 new tests in `test/missionTriggers.test.js`.
+
+**A two-hundred-and-ninetieth, closing task #242 — and it is the
+seventeenth standing rule's own posture, applied to picking a
+`meetings.js` purpose rather than a numeric threshold.** "Groups,
+tribes, gangs joining each other and negotiating the terms from assets
+to everything business or whatever their terms are" named a real
+mechanism this engine did not have, and two real, adjacent mechanisms
+it was tempting to mistake for it.
+
+`meetings.js`'s own `'form alliance'` purpose is real, but checked
+directly it carries no `contested` flag the way `'negotiate'` does —
+it always succeeds as a flat +2 trust bump between two individuals,
+with no real chance of refusal and no structural change to either
+organization. `control.js#coalitionAllies` is real too, but it pools
+roster and materiel for exactly one joint takeover attempt; the
+initiator keeps the prize and nothing merges. Building a merger on top
+of either would have produced a mechanism with no real stakes
+(`'form alliance'`) or one that forgets everything the moment the
+attempt resolves (`coalitionAllies`). `server/orgMergers.js#proposeMerger`
+instead reuses the exact real shape task #229's `negotiateMissionReward`
+already established — `meetings.hold(..., purpose: 'negotiate')` +
+`keys.feelingToward` — specifically BECAUSE `'negotiate'` is the one
+real purpose with a genuine failure branch, the same reason that
+function chose it one round earlier.
+
+**The real negotiated term is a number, not an invented all-or-nothing
+switch.** `counterpartAssetShare` (0..1) is what the counterpart keeps
+of its own real `organizations.assets`; the rest transfers to the
+initiator — a real, numeric split a player actually proposes, decided
+by the counterpart's own real relationship history, never a coin
+flip this file invents.
+
+**What moves on acceptance is composed from real functions, never a
+second membership or asset system.** Every real member of the
+counterpart (`membership.membersOf`), including its own former leader,
+actually leaves and actually joins the initiator through
+`leaveOrganization`/`joinOrganization` — the identical real functions
+every ordinary join already goes through, called once per real person.
+`organizations.members` is deliberately NOT written here:
+`recruitment.js#describeMemberDrift` already documents that stored
+column as a known drift against the real, computed
+`membership.memberCount`, and writing a second guess at it would add a
+third disagreeing number rather than close the first one. The
+counterpart's own `leader_id` is cleared to `null` — the identical
+real "no leader" vocabulary `succession.js` already uses on death,
+never an invented "dissolved" flag the schema has no column for.
+Territory (`territory_blocks.faction_id`) only moves when BOTH
+organizations are real factions (`organization.isFaction`) — that FK
+can only ever name a real faction (task #228's own finding, carried
+here directly rather than re-derived), so moving it to or from a
+non-faction would create a row the schema's own semantics cannot
+honestly support.
+
+New verb: `propose-org-merger`. 9 tests in `test/orgMergers.test.js`.

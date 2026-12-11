@@ -5091,3 +5091,29 @@ Wired into `engine.js#searchLocation` alongside the other two triggers,
 surfaced as a new `rareFindMissionGenerated` field. 6 new tests in
 `test/missionTriggers.test.js`. See CLAUDE.md's
 two-hundred-and-eighty-ninth standing rule.
+
+
+### Org/tribe/gang merger and alliance-term negotiation (closes task #242)
+"Groups, tribes, gangs joining each other and negotiating the terms
+from assets to everything business or whatever their terms are" named
+a real mechanism this engine did not have. `meetings.js`'s own 'form
+alliance' purpose is real but not contested -- it always succeeds as a
+flat trust bump with no structural change. `control.js#coalitionAllies`
+pools roster/materiel for one joint takeover attempt and forgets it
+immediately after. New `server/orgMergers.js#proposeMerger` is the real
+merger neither closes, reusing the identical real
+`meetings.hold(..., purpose: 'negotiate')` + `keys.feelingToward` shape
+task #229's `negotiateMissionReward` already established -- 'negotiate'
+specifically because it is the one real purpose with a genuine failure
+branch. The real negotiated term is `counterpartAssetShare` (0..1,
+what the counterpart keeps of its own real assets; the rest transfers
+to the initiator) -- a real, numeric split, never an invented
+all-or-nothing. On acceptance, every real member of the counterpart,
+including its own former leader, actually leaves and actually joins
+the initiator through the real `leaveOrganization`/`joinOrganization`
+functions every ordinary join already uses; the counterpart's own
+leader is cleared, the same real "no leader" vocabulary `succession.js`
+already uses on death. Territory transfers only when both
+organizations are real factions. New verb: `propose-org-merger`. 9 new
+tests in `test/orgMergers.test.js`. See CLAUDE.md's
+two-hundred-and-ninetieth standing rule.
