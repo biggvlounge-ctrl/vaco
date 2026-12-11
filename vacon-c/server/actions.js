@@ -983,6 +983,23 @@ const ACTIONS = {
     }),
   },
 
+  // Task #221. No leadership seat required -- residency is the real
+  // authorization, the same posture task #220's `post-flyer` already
+  // took for the same real-world reason. See communityPower.js's own
+  // header for why this is community-scale, not a property fixture.
+  'install-community-power': {
+    summary: 'Install a real generator or solar panel array for your own community -- requires '
+      + 'holding one and actually living there. Idempotent: refused once the community already '
+      + 'has an operational installation.',
+    modes: ['citizen', 'leader'],
+    requires: ['communityId', 'type'],
+    verbs: ['installCommunityPower'],
+    run: (verbs, actorId, body) => verbs.installCommunityPower(actorId, {
+      communityId: Number(body.communityId),
+      type: body.type,
+    }),
+  },
+
   // Task #191. Leader-only, real elite/corporate power -- see
   // wiretapping.js's own header for the cited history behind that
   // gate. Deliberately NO ownership check on the target property, the

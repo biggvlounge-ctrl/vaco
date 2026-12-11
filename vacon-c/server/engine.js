@@ -143,6 +143,7 @@ const politics = require('./politics.js');
 const policing = require('./policing.js');
 const surveillance = require('./surveillance.js');
 const media = require('./media.js');
+const communityPower = require('./communityPower.js');
 const objectives = require('./objectives.js');
 
 // ---------------------------------------------------------------------------
@@ -1193,6 +1194,18 @@ function installTelephone(actorId, options = {}) {
   return media.installTelephone(WorldState, actorId, Number(options.propertyId));
 }
 
+// Task #221: the real player-facing half of communityPower.js's own
+// new community-scale solar/generator installation. `registerPowerSourceItems`
+// is idempotent, the same convention `installCamera`/`installTelephone`
+// above already follow for their own items.
+function installCommunityPower(actorId, options = {}) {
+  communityPower.registerPowerSourceItems(WorldState);
+  return communityPower.installCommunityPower(WorldState, actorId, {
+    communityId: options.communityId != null ? Number(options.communityId) : null,
+    type: options.type,
+  });
+}
+
 // Task #191: the real player-facing half of `wiretapping.js`'s own
 // mechanism, placed right after the telephone it taps — see that
 // file's own header for why this requires actually leading a real
@@ -1788,6 +1801,7 @@ const ACTION_VERBS = {
   disableCamera: (...args) => disableCamera(...args),
   exploitCamera: (...args) => exploitCamera(...args),
   installTelephone: (...args) => installTelephone(...args),
+  installCommunityPower: (...args) => installCommunityPower(...args),
   installWiretap: (...args) => installWiretap(...args),
   removeWiretap: (...args) => removeWiretap(...args),
   foundBusiness: (...args) => foundBusiness(...args),

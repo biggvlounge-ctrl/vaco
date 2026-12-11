@@ -232,9 +232,23 @@ function gridAvailableIn(worldState, cityId) {
 // Is THIS specific vehicle usable right now, given where its holder
 // actually is? A non-electric vehicle never stalls for this reason —
 // its own fuel/condition checks are the whole story, unchanged.
+//
+// Task #221: a real, operational community-scale solar/generator
+// installation (`communityPower.js`) is the second, independent real
+// power source this now checks — the exact "independence from the
+// broader city grid" `NO_FUEL_VEHICLE_TYPES`'s own comment already
+// names as this round's whole point, reached by an OR onto the
+// existing grid check rather than a rewrite of it. A world with no
+// installation anywhere (every world before this task, and every
+// fixture in `test/vehicles.test.js`) resolves `hasLocalPower` to
+// `false` and is byte-for-byte unaffected.
 function isStalled(worldState, entityId, vehicleType) {
   if (!ELECTRIC_VEHICLE_TYPES.includes(vehicleType)) return false;
-  return gridAvailableIn(worldState, cityOf(worldState, entityId)) === false;
+  if (gridAvailableIn(worldState, cityOf(worldState, entityId)) !== false) return false;
+  // eslint-disable-next-line global-require
+  const communityPower = require('./communityPower.js');
+  const npc = (worldState.npcs || []).find((n) => n.id === Number(entityId));
+  return !communityPower.hasLocalPower(worldState, npc?.communityId ?? null);
 }
 
 // Does this real city have a real, already-placed landmark that puts

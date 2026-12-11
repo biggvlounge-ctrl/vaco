@@ -4779,3 +4779,31 @@ a second channel with no real mechanism behind it would be the
 eleventh standing rule's own trap run in reverse. 9 new tests in
 `test/media.test.js`. See CLAUDE.md's two-hundred-and-seventy-seventh
 standing rule.
+
+### Generator/solar as real installable community power infrastructure (closes task #221)
+Not an eleventh `infrastructure.INFRASTRUCTURE_TYPES` entry -- that
+enumeration is the schema's own locked list, and the wrong grain
+regardless: a city's own utility grid vs. a real, community-scale
+installable asset, one grain coarser than `media.js#installTelephone`/
+`surveillance.js#installCamera`'s own property fixtures. New
+`server/communityPower.js#installCommunityPower` reuses that exact
+fixture pattern -- a real held item, a real authorization check,
+consumed on install -- gated on real residency rather than
+leadership, the same real-world fact task #220's `postFlyer` already
+rests on. Idempotent per community. Two real items: `generator`
+(ordinary mechanical work, a real `salvage.js` Tier 3 recipe, the
+same class as `golf_cart`'s own motor/battery) and
+`solar_panel_array` (remnant-only -- real photovoltaic manufacturing
+this engine's salvage economy cannot reproduce). The one real
+consequence this reaches: `vehicles.js#isStalled` gains a second,
+additive independence check -- a real local installation in the
+holder's own community un-stalls an electric vehicle even when the
+broader city grid is down, reached by an OR so every world with no
+installation anywhere stays unaffected. Deliberately NOT wired into
+`media.js#telephoneReachIn`, since that file's own header already
+establishes a landline is powered from the exchange, not the
+household -- a backyard generator does not fix that. New
+`['citizen', 'leader']` verb `install-community-power`. 10 new tests
+in `test/communityPower.test.js`, plus 2 extending
+`test/vehicles.test.js`. See CLAUDE.md's two-hundred-and-seventy-eighth
+standing rule.

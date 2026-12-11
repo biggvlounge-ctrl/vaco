@@ -444,6 +444,36 @@ test('golf_cart is NOT grid-stalled even when a city\'s electricity grid is down
   assert.equal(vehicles.isStalled(freshWorld, 1, 'electric_car'), true);
 });
 
+// Task #221: a real, operational community-scale local power
+// installation is the second real independence path `isStalled` now
+// checks, additively -- a world with no installation anywhere (every
+// fixture above this one) is unaffected.
+test('an electric_car is NOT grid-stalled when its holder\'s own community has a real, operational local power installation', () => {
+  const freshWorld = {
+    npcs: [{ id: 1, communityId: 1, status: 'active' }],
+    communities: [{ id: 1, city_id: 1 }],
+    infrastructure: [{ city_id: 1, type: 'electricity', failed_since_tick: 5 }],
+    communityPower: [{
+      id: 1, community_id: 1, type: 'generator', installed_by_entity_id: 1,
+      installed_tick: 1, operational: true,
+    }],
+  };
+  assert.equal(vehicles.isStalled(freshWorld, 1, 'electric_car'), false);
+});
+
+test('an electric_car still stalls on a down grid when its holder\'s own community has no local power installation', () => {
+  const freshWorld = {
+    npcs: [{ id: 1, communityId: 1, status: 'active' }],
+    communities: [{ id: 1, city_id: 1 }],
+    infrastructure: [{ city_id: 1, type: 'electricity', failed_since_tick: 5 }],
+    communityPower: [{
+      id: 1, community_id: 2, type: 'generator', installed_by_entity_id: 99,
+      installed_tick: 1, operational: true,
+    }],
+  };
+  assert.equal(vehicles.isStalled(freshWorld, 1, 'electric_car'), true);
+});
+
 test('restoreVehicle repairs a golf_cart from real HALF materials, the same mechanic-gated path as the other producible types', () => {
   const owner = mechanic();
   salvage.registerItems(w);

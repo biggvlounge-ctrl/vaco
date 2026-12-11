@@ -187,6 +187,14 @@ const PRODUCTS = {
   // onboard compute, which this file's own header already explains as
   // not honestly reproducible from materials.
   golf_cart: { category: 'transport', origin: 'producible' },
+  // Task #221: an engine driving an alternator is ordinary mechanical
+  // work, the same real class as `golf_cart`'s own motor/battery
+  // pairing just above — not the exotic electronics `solar_panel_
+  // array` (registered in `communityPower.js`, remnant-only) would
+  // need. `tools` is the real §26 category every other registered
+  // fixture item in this engine already sits in (`media.TELEPHONE_
+  // ITEM`/`WALKIE_TALKIE_ITEM`).
+  generator: { category: 'tools', origin: 'producible' },
 };
 
 const PRODUCT_NAMES = Object.keys(PRODUCTS);
@@ -402,6 +410,16 @@ const RECIPES = {
   // the same reason. Same `rubber` as `scooter` (1, for tires).
   golf_cart: {
     from: [{ scrap_metal: 2, rubber: 1, wire: 1 }],
+    skill: 'Technology',
+    tier: 3,
+    note: 'mechanic, Tier 3 — occupations.js',
+  },
+  // Task #221: more scrap metal than `golf_cart` (a housing and an
+  // engine block, not a light frame) and more wire (it is generating
+  // current, not just conducting it to a battery); no `rubber` at
+  // all, since a stationary generator has no tires.
+  generator: {
+    from: [{ scrap_metal: 3, wire: 2 }],
     skill: 'Technology',
     tier: 3,
     note: 'mechanic, Tier 3 — occupations.js',

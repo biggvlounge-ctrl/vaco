@@ -16977,3 +16977,59 @@ trap run in reverse: a distinction with no real mechanism behind it.
 
 9 new tests in `test/media.test.js` (3 for the `broadcast` era-gating fix, 6 for `postFlyer`
 itself), plus the existing `test/actions.test.js` structural guards updated for the new verb.
+
+**A two-hundred-and-seventy-eighth, closing task #221 — "generator/solar as real installable
+community power infrastructure" — and the first decision was what this is NOT, because the
+obvious reading was already named, and already ruled out, by two other files.**
+
+`infrastructureSabotage.js` and `vehicles.js` had each already pointed at this task by name and
+both had already made the same real finding: `infrastructure.INFRASTRUCTURE_TYPES` is "the
+schema's own enumeration... verbatim and in its order. Not extended here — a type this list
+does not have is a schema change, not an option." Adding solar/generator as an eleventh type
+would have broken a commitment two other files already made, and it would have been the wrong
+grain regardless — `infrastructure` rows are per CITY, the grid every city gets at generation,
+and the task names something a real step down from that: installable, community-scale power,
+closer to a backyard generator than to a power plant.
+
+**The real shape, once that was settled, was already on file.** `media.js#installTelephone`/
+`surveillance.js#installCamera` already hold the identical real pattern for a physical fixture
+— a real held item, a real authorization check, consumed on install. New
+`server/communityPower.js#installCommunityPower` is one grain coarser (a community, not a
+property), because the task names something meant to serve a whole block. Authorization is
+real residency, never leadership — the same real-world fact task #220's own `media.js#postFlyer`
+already rests on: nobody needs a formal seat to put a generator in their own backyard. Idempotent
+per community, the same "one real installation is the unit" shape `agribusiness.restrictFishing`
+already holds per government — a second unit does not raise anything this round measures, since
+nothing in this engine currently reads a wattage to scale against.
+
+**Two real items, two real origins, and the distinction is the same one `weapons.js` already
+drew for firearms.** `generator` is ordinary mechanical work — an engine driving an alternator,
+the identical real class `salvage.js`'s own `golf_cart` recipe (task #200) already treats as
+Tier 3 — so it gets a real recipe (`scrap_metal: 3, wire: 2`, no rubber, since a stationary
+generator has no tires). `solar_panel_array` needs real photovoltaic cells, semiconductor
+manufacturing this engine's Tier 1-3 salvage economy cannot honestly reproduce, so it is
+remnant-only, registered the identical way `media.TELEPHONE_ITEM`/`WALKIE_TALKIE_ITEM` already
+are.
+
+**The one real consequence this reaches, and the one it deliberately does not.**
+`vehicles.js#isStalled` already read exactly one real power source (the city's own electricity
+grid, task #109/#200) to decide whether an `electric_car`/`autonomous_car` can be used right
+now — and `vehicles.js`'s own task #200 comment had already named this exact gap as the whole
+point of "solar/generator-powered... independence from the broader city grid." A real,
+operational community-scale installation is now a second, independent check, reached by an OR
+onto the existing one — a world with no installation anywhere (every world and every fixture
+before this task) resolves `hasLocalPower` to `false` and is byte-for-byte unaffected, confirmed
+by running the full pre-existing `test/vehicles.test.js` suite unchanged before wiring it in.
+`media.js#telephoneReachIn` was deliberately NOT reached the same way, and checking that
+directly — rather than wiring it in because it looked like the same shape — is the real finding
+worth keeping: that file's own header already establishes a landline is "powered from the
+exchange rather than the household," which is a real, cited, physical fact, and a household or
+community generator does not restore power to the telephone exchange. Wiring it in anyway would
+have asserted a fact about telephone infrastructure this round has no basis for — the same
+"check the real mechanism before reusing it" discipline the fourth standing rule's own channel
+read holds, pointed at a plausible-looking integration instead of a missing one.
+
+New `['citizen', 'leader']` verb `install-community-power`. 10 new tests in
+`test/communityPower.test.js`, plus 2 extending `test/vehicles.test.js` confirming the real
+`isStalled` integration both ways — unstalled with a real local installation in the holder's own
+community, still stalled when the installation belongs to a different one.
