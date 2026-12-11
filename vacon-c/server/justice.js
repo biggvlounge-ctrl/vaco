@@ -468,6 +468,18 @@ function imprison(worldState, caseRow, options = {}) {
     tick,
   });
 
+  // 5. Task #234. A real family member learns of it (the identical
+  // real gap task #217's `grief.notifyFamily` already closed for a
+  // death, left standing for a sentence), and — only once a real
+  // prison actually exists to anchor it at — a real, ongoing mission
+  // for a real family member or associate to send support. Required
+  // lazily: `incarceratedFamily.js` requires `characterCreation.js`,
+  // which this file is already reached through at generation time.
+  // eslint-disable-next-line global-require
+  const incarceratedFamily = require('./incarceratedFamily.js');
+  incarceratedFamily.notifyFamilyOfImprisonment(worldState, caseRow, tick);
+  incarceratedFamily.maybeOfferSupportMission(worldState, caseRow, { tick });
+
   return npc;
 }
 

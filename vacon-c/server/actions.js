@@ -164,6 +164,20 @@ const ACTIONS = {
     }),
   },
 
+  // Task #234. Finish a real support mission (server/
+  // incarceratedFamily.js) by actually sending the real money -- the
+  // actor must be a real, living family member or associate of the
+  // still-imprisoned inmate the mission names, same restraint
+  // `resolve-mission-via-leverage` holds for a target that must be real.
+  'resolve-mission-via-support': {
+    summary: 'Finish a real support mission by sending real money to a family member or '
+      + 'associate who is currently serving time.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId'],
+    verbs: ['resolveMissionViaSupport'],
+    run: (verbs, actorId, body) => verbs.resolveMissionViaSupport(body.missionId, actorId, {}),
+  },
+
   // Task #229, second half. Only a still-`'available'` mission with a
   // real issuing organization can be countered -- see
   // missionResolution.js's own header for why this reuses

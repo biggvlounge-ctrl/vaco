@@ -81,6 +81,7 @@ const leagues = require('./leagues.js');
 const intensityMissions = require('./intensityMissions.js');
 const justice = require('./justice.js');
 const reentry = require('./reentry.js');
+const incarceratedFamily = require('./incarceratedFamily.js');
 const authority = require('./authority.js');
 const recruitment = require('./recruitment.js');
 const youthPrograms = require('./youthPrograms.js');
@@ -1450,6 +1451,12 @@ function runSecurityPhase(worldState) {
   for (const cohort of reentry.detectReleaseCohorts(worldState, justiceEvents)) {
     reentry.maybeTriggerReentryCohortMission(worldState, cohort, { tick: worldState.tick });
   }
+
+  // Task #234. The ongoing half of a real family member or
+  // associate's support mission -- re-offered each time a still-
+  // serving inmate's own real savings run out again, never a flat
+  // interval. See server/incarceratedFamily.js's own header.
+  incarceratedFamily.recheckSupportMissions(worldState, { tick: worldState.tick });
 
   // Still the Security phase, not a twelfth: "once chaos starts to
   // erupt, there will be a lot of recruitment" is a real consequence

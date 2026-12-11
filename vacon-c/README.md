@@ -5042,3 +5042,28 @@ with no real government building anywhere in its city gets no mission
 `tick.js` right after `justice.runJustice`. 10 new tests in
 `test/reentry.test.js`. See CLAUDE.md's two-hundred-and-eighty-seventh
 standing rule.
+
+
+### Incarcerated person's family/associates as an ongoing mission driver (closes task #234)
+`penitentiary.js`'s own real commissary mechanic already draws an
+inmate's savings down every tick with nothing replenishing it once
+`justice.imprison` ends their employment -- the thirteenth standing
+rule's own "a mechanism with no inverse" shape, found a second time.
+New `server/incarceratedFamily.js#notifyFamilyOfImprisonment` closes
+the other real gap found alongside it: `release` already reads real
+family for the person coming out and task #217's `grief.notifyFamily`
+already closes this exact gap for a death -- nothing closed it for a
+sentence. `maybeOfferSupportMission` anchors a real mission at the
+real prison the conviction itself named, only once the inmate's own
+real savings have actually run out; `recheckSupportMissions` runs once
+per tick so a fresh mission is offered again each time that real drain
+brings it back to nothing -- the "ongoing" half, never a flat interval
+timer. `resolveViaSupport` requires the actor be a real living family
+member (`characterCreation.describeFamilyTree`) or a real existing
+associate (any `relationships` row at all) -- never a stranger --
+transfers a real, anchored support amount (ten times this file's own
+highest-priced commissary item) from sender to inmate, and bumps real
+trust by `control.SHARED_UNDERTAKING`. New verb:
+`resolve-mission-via-support`. 12 new tests in
+`test/incarceratedFamily.test.js`. See CLAUDE.md's
+two-hundred-and-eighty-eighth standing rule.

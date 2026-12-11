@@ -17574,3 +17574,72 @@ investigation.test.js`, including direct assertions that an unconnected
 bystander with zero real signal never appears in a suspect list, and
 that a case file for an unresolved incident never carries an `actual`
 field at all.
+
+**A two-hundred-and-eighty-eighth, closing task #234 — the thirteenth
+standing rule's own shape, found for the second time inside the same
+round of work.** `penitentiary.js`'s own real commissary mechanic
+(task #43) already draws an inmate's savings down every tick, and
+`justice.imprison` already ends their employment the instant they go
+in — a real drain with no real inverse, exactly the shape the
+thirteenth rule's resource ledger and the fifteenth rule's delivery
+pass already named in two other places. A family member or associate
+sending real support is that inverse, and it is the honest, minimal
+reading of "ongoing mission driver": real because it answers a real,
+already-existing drain, ongoing because it is re-offered every time
+that drain runs the inmate back down to nothing, never a one-shot
+trigger like this file's own hazard missions.
+
+`server/incarceratedFamily.js#notifyFamilyOfImprisonment` closes the
+other real gap found reading `imprison` against its own real
+siblings: `release` already reads real family
+(`characterCreation.describeFamilyTree`) for the person coming OUT,
+and task #217's `grief.notifyFamily` already closes this exact gap for
+a DEATH — nothing closed it for a SENTENCE. `maybeOfferSupportMission`
+anchors the mission at the real prison the conviction itself named
+(`caseRow.prison_property_id`, never a second lookup), only once the
+inmate's own real savings have run out — never offered just because
+somebody is inside. `resolveViaSupport` follows the identical composed
+shape `missionResolution.js`'s own resolvers already established
+(tasks #209/#212/#229): a plain savings transfer
+(`economy.getLatestFinances`/`generateIndividualFinances`, copied
+rather than cross-imported, the same per-file reason
+`contracting.js#commissionHit` already gives for its own copy) plus a
+real trust bump reusing `control.SHARED_UNDERTAKING` (2) verbatim —
+never a second "one afternoon's worth of closeness" number for a
+comparably-sized real event. `SUPPORT_AMOUNT` is flagged interpretive
+but anchored: ten times `penitentiary.COMMISSARY_CATALOG`'s own
+highest-priced real item, not an unrelated round number.
+
+**Family or associate, never a stranger.** Family is
+`characterCreation.describeFamilyTree`'s own real parents/siblings/
+cousins, filtered to the living; an associate is anyone who already
+holds a real `relationships` row with the inmate at all
+(`worldStore.findRelationship`) — the same restraint
+`contracting.js#commissionHit`'s own gating on a real relationship/
+influence value already holds for a different pair, applied here as a
+simple existence check rather than a magnitude one.
+
+**A real regression caught before commit, not after.** The first
+version called `economy.getLatestFinances` unconditionally from inside
+`imprison`, which now runs on every conviction in the entire suite —
+and a sizeable share of this engine's own hand-built test fixtures
+(including several in `test/justice.test.js` itself) never set
+`individualFinances` at all, since nothing had ever read it from this
+code path before. The fix is the ninth standing rule's own "unmeasured
+is not a zero," applied a second time: `savingsOf` now returns `null`
+— not 0 — when `worldState.individualFinances` is not a real array,
+and `maybeOfferSupportMission` treats `null` as "skip," never as "this
+person is broke." Found by running the full targeted regression before
+assuming the new code was safe, exactly the discipline this file's own
+opening section describes.
+
+`resolveMissionViaSupport` needed both an `ACTION_VERBS` entry and a
+`module.exports` entry — checked directly against
+`resolveMissionViaLeverage`'s/`negotiateMissionReward`'s own real
+placement in `engine.js` rather than assumed from this file's own
+two-hundred-and-eighty-fifth entry, which turns out to have been wrong
+about `negotiateMissionReward` needing none: it is exported too,
+left there uncorrected per this file's own append-only rule, and the
+real pattern for every `resolveMissionVia*` wrapper is both. New verb:
+`resolve-mission-via-support`. 12 tests in
+`test/incarceratedFamily.test.js`.

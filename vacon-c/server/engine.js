@@ -110,6 +110,7 @@ const redZone = require('./redZone.js');
 const investigation = require('./investigation.js');
 const missions = require('./missions.js');
 const missionResolution = require('./missionResolution.js');
+const incarceratedFamily = require('./incarceratedFamily.js');
 const property = require('./property.js');
 const culture = require('./culture.js');
 const flows = require('./flows.js');
@@ -1834,6 +1835,7 @@ const ACTION_VERBS = {
   resolveMissionViaIntel: (...args) => resolveMissionViaIntel(...args),
   resolveMissionViaDiplomacy: (...args) => resolveMissionViaDiplomacy(...args),
   resolveMissionViaLeverage: (...args) => resolveMissionViaLeverage(...args),
+  resolveMissionViaSupport: (...args) => resolveMissionViaSupport(...args),
   negotiateMissionReward: (...args) => negotiateMissionReward(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
@@ -2786,6 +2788,12 @@ function resolveMissionViaLeverage(missionId, entityId, options = {}) {
   return result;
 }
 
+// Task #234: a real family member or associate supporting a currently
+// imprisoned person. See server/incarceratedFamily.js's own header.
+function resolveMissionViaSupport(missionId, entityId, options = {}) {
+  return incarceratedFamily.resolveViaSupport(WorldState, missionId, entityId, options);
+}
+
 // Task #229, second half: a real counteroffer on a still-`'available'`
 // mission's own reward, resolved through the identical real
 // `meetings.hold('negotiate')` + `keys.feelingToward` machinery
@@ -3122,6 +3130,7 @@ module.exports = {
   resolveMissionViaIntel,
   resolveMissionViaDiplomacy,
   resolveMissionViaLeverage,
+  resolveMissionViaSupport,
   negotiateMissionReward,
   PROPERTY_TYPES: property.PROPERTY_TYPES,
   PROPERTY_LIFECYCLE: property.LIFECYCLE,
