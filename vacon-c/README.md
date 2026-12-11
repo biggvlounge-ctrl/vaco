@@ -4879,3 +4879,29 @@ to reuse) and any authority gate on who may found a community (no
 document says). 6 new tests in `test/communityBlueprint.test.js`, 2
 more in `test/leadership.test.js`. See CLAUDE.md's two-hundred-and-
 eighty-first standing rule.
+
+### Hit-location damage + degradable protective equipment (closes task #226)
+`shield` has been a real, craftable `salvage.js` item since the §26
+category work, and it affected nothing; no combat outcome anywhere in
+this engine has ever had a location. New `server/hitLocation.js` is
+deliberately a layer ON TOP of `groupFights.js#severityFor`'s own
+real, calibrated dead/injured/unharmed model, never an input to it --
+grafting a new weight into that model without equivalent measurement
+would risk re-breaking the balance it was built with. `hitLocationFor`
+draws WHERE an already-decided hit landed (head 9% / torso 37% /
+limbs 54%, Wallace's real clinical "Rule of Nines" convention, since
+this engine has nothing of its own to measure a hit location against).
+`downgradeForLocation` can soften an already-decided severity by
+exactly one step when real, equipped protection covers the drawn
+location and still has real condition left -- a shield covers the
+torso, nothing else -- degrading by a real, flagged-interpretive
+amount only when it actually absorbs a hit, the same "wear tied to
+real use" shape `vehicles.js` already holds for travel. Wired into
+`groupFights.js`'s one real per-loser resolution loop, after severity
+is decided and before anything acts on it; `result.outcomes[]` gained
+two additive fields, confirmed backward-compatible by construction
+since no existing fixture equips a shield. 9 new tests across
+`test/hitLocation.test.js` and `test/group-fights.test.js`, including
+a 150-trial statistical confirmation that a real equipped shield never
+once lets a torso hit kill its wearer. See CLAUDE.md's two-hundred-
+and-eighty-second standing rule.

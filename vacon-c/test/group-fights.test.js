@@ -12,6 +12,8 @@ const authority = require('../server/authority.js');
 const economy = require('../server/economy.js');
 const membership = require('../server/membership.js');
 const massCasualty = require('../server/massCasualty.js');
+const inventory = require('../server/inventory.js');
+const salvage = require('../server/salvage.js');
 const { INDIVIDUAL_DEFINITIONS } = require('../server/traitDefinitions.js');
 const { generateEntityTraits } = require('../server/entityTraits.js');
 
@@ -534,4 +536,92 @@ test('a single real death from a group fight is not a mass-casualty event', () =
 
   assert.deepEqual(w.massCasualtyEvents, []);
   assert.equal(massCasualty.aversionFor(w, communityId), 0);
+});
+
+// ---------------------------------------------------------------------
+// Task #226 -- hit location + degradable protective equipment. See
+// server/hitLocation.js's own header: this never touches
+// severityFor's own calibrated death/injury chances, only where an
+// already-decided hit landed and whether real, equipped protection
+// covering that spot turns it aside.
+// ---------------------------------------------------------------------
+
+test('resolveGroupFight carries a real hitLocation and absorbedBy on every real loser outcome, never on an intervened one', () => {
+  const w = world();
+  const winners = [person(w, { 'combat.Melee Skill': 99 }).id];
+  const losers = [person(w, { 'combat.Melee Skill': 1 }).id];
+  const result = groupFights.resolveGroupFight(w, {
+    sideA: winners, sideB: losers, tick: 1, contestId: 'fields-present',
+  });
+  const [outcome] = result.outcomes;
+  assert.ok('hitLocation' in outcome);
+  assert.ok('absorbedBy' in outcome);
+  if (outcome.severity === 'unharmed') {
+    assert.equal(outcome.hitLocation, null);
+  } else {
+    assert.ok(['head', 'torso', 'limbs'].includes(outcome.hitLocation));
+  }
+});
+
+test('a real equipped shield never lets a real hit on the torso it covers kill its wearer, across many real fights', () => {
+  const unprotectedDeadTorso = [];
+  const protectedDeadTorso = [];
+
+  for (let t = 0; t < 150; t += 1) {
+    const w = world();
+    const winners = [person(w, { 'combat.Melee Skill': 99, 'combat.Bloodlust': 0 }).id];
+    const loser = person(w, { 'combat.Melee Skill': 1 });
+    salvage.registerItems(w);
+    inventory.give(w, { entityId: loser.id, itemName: 'shield', condition: 100, equipped: true, tick: t });
+
+    const result = groupFights.resolveGroupFight(w, {
+      sideA: winners, sideB: [loser.id], tick: t, contestId: `shield-trial-${t}`,
+    });
+    const outcome = result.outcomes[0];
+    if (outcome.severity === 'dead' && outcome.hitLocation === 'torso') protectedDeadTorso.push(outcome);
+  }
+
+  for (let t = 0; t < 150; t += 1) {
+    const w = world();
+    const winners = [person(w, { 'combat.Melee Skill': 99, 'combat.Bloodlust': 0 }).id];
+    const loser = person(w, { 'combat.Melee Skill': 1 }); // no shield at all
+
+    const result = groupFights.resolveGroupFight(w, {
+      sideA: winners, sideB: [loser.id], tick: t, contestId: `bare-trial-${t}`,
+    });
+    const outcome = result.outcomes[0];
+    if (outcome.severity === 'dead' && outcome.hitLocation === 'torso') unprotectedDeadTorso.push(outcome);
+  }
+
+  assert.ok(unprotectedDeadTorso.length > 0,
+    'a real lopsided fight never once killed an unprotected loser on a torso hit in 150 trials');
+  assert.equal(protectedDeadTorso.length, 0,
+    'a real equipped shield covering the torso let a torso hit kill its wearer');
+});
+
+test('resolveGroupFight degrades a real equipped shield exactly when it actually absorbs a hit', () => {
+  // A fresh world and a fresh loser per trial -- a loser who is
+  // actually killed or hospitalized by a real, non-torso hit cannot
+  // keep fighting the same fight in the next real trial, so each
+  // trial is its own real, independent occasion rather than one
+  // loser surviving two hundred consecutive fights.
+  let found = false;
+  for (let t = 0; t < 200 && !found; t += 1) {
+    const w = world();
+    const winners = [person(w, { 'combat.Melee Skill': 99, 'combat.Bloodlust': 0 }).id];
+    const loser = person(w, { 'combat.Melee Skill': 1 });
+    salvage.registerItems(w);
+    inventory.give(w, { entityId: loser.id, itemName: 'shield', condition: 100, equipped: true, tick: t });
+
+    const result = groupFights.resolveGroupFight(w, {
+      sideA: winners, sideB: [loser.id], tick: t, contestId: `degrade-${t}`,
+    });
+    const outcome = result.outcomes[0];
+    if (outcome.absorbedBy === 'shield') {
+      found = true;
+      const after = inventory.findHolding(w, loser.id, 'shield').condition;
+      assert.equal(after, 100 - 5, 'a real absorbed hit never wore the shield down by its own real amount');
+    }
+  }
+  assert.ok(found, 'a real shield covering the torso never once absorbed a hit in 200 real, independent trials');
 });

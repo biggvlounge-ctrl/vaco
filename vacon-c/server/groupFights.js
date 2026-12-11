@@ -121,6 +121,7 @@ const crime = require('./crime.js');
 const membership = require('./membership.js');
 const behavior = require('./behavior.js');
 const massCasualty = require('./massCasualty.js');
+const hitLocation = require('./hitLocation.js');
 const { seededDraw } = require('./seeded.js');
 const { getLiveEntity } = require('./entityTraits.js');
 
@@ -348,16 +349,23 @@ function resolveGroupFight(worldState, options = {}) {
       const severityDraw = seededDraw([
         worldState.seed ?? 'world', 'group-fight-severity', contestId, tick, loserId,
       ]);
-      const severity = severityFor(worldState, {
+      const rawSeverity = severityFor(worldState, {
         loserId, loserRating, winningTeamRating, winningBloodlust, draw: severityDraw,
       });
+      // Task #226 — real hit location, and real protection that can
+      // soften an already-decided severity by exactly one step. See
+      // hitLocation.js's own header for why this runs AFTER
+      // `severityFor`, never as an input to it.
+      const { severity, hitLocation: struckLocation, absorbedBy } = hitLocation.downgradeForLocation(
+        worldState, { entityId: loserId, severity: rawSeverity, tick, contestId },
+      );
       if (severity === 'dead') {
         mortality.killEntity(worldState, { entityId: loserId, killerId: winningIds[0], tick });
       } else {
         if (severity === 'injured') hospitalize(worldState, loserId, tick);
         behavior.reinforceHabit(worldState, loserId, 'sparring', { amount: GROUP_FIGHT_SPARRING_REINFORCEMENT });
       }
-      outcomes.push({ entityId: loserId, severity });
+      outcomes.push({ entityId: loserId, severity, hitLocation: struckLocation, absorbedBy });
     }
   } else {
     // Stopped before anyone was hurt -- stopped before anyone actually

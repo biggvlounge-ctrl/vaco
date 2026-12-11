@@ -17185,3 +17185,51 @@ and a freshly founded community has nobody in it yet.
 6 new tests in `test/communityBlueprint.test.js`, 2 more in `test/leadership.test.js` (one of
 which draws a play as one leader, reassigns `leader_id` to a different entity, and confirms the
 new leader can both SEE and RUN the inherited play).
+
+**A two-hundred-and-eighty-second, closing task #226 — "hit-location damage + degradable
+protective equipment." No document names this phrase (`grep -rln "hit.location\|hitLocation"
+*.md` finds nothing).**
+
+**The real gap, found by checking rather than assuming it was already there:** `shield` has been
+a real, craftable `salvage.js` product since this project's §26 category work — `category:
+'protection'`, alongside the weapons (`blade`/`club`/`zip_gun`/`shank`) that share the same
+category — and it affected nothing. `inventory`'s own `holdings.condition` field (0-100, a fresh
+item at `NEW_CONDITION`) already degrades for real on a vehicle (`vehicles.js#WEAR_PER_TRAVEL_DAY`),
+but no item anywhere degraded from COMBAT use, and no combat outcome in this engine has ever had
+a location — `groupFights.js#severityFor` decides dead/injured/unharmed from a real, calibrated
+margin-plus-bloodlust model (the seventeenth standing rule's own four-measured-attempt case
+study) with nothing about WHERE the blow landed.
+
+**New `server/hitLocation.js` is deliberately a layer ON TOP of that calibrated model, never an
+input to it.** Grafting a new weight into `DEATH_MARGIN_WEIGHT`/`INJURED_MARGIN_WEIGHT` to
+account for hit location would risk re-breaking exactly the balance that work fixed, without
+equivalent measurement — the same caution `crimeHotspotPacks.js`/`countryPacks.js`/
+`regionalTemperamentPacks.js` already name for the identical mechanism, one file over.
+`hitLocationFor` draws WHERE an already-decided hit landed (head 9% / torso 37% / limbs 54%,
+Wallace's real clinical "Rule of Nines" burn-surface-area convention — there is nothing of this
+engine's OWN to measure against, since a location has never been drawn here before, so the
+honest reference is the real external one). `downgradeForLocation` can only ever soften an
+already-decided severity by exactly one step (dead → injured, injured → unharmed),
+deterministically, when real equipped protection (`PROTECTIVE_COVERAGE = { shield: ['torso'] }`
+— a shield is held in front of the body, it covers the torso, not the head or limbs) covers the
+drawn location and still has real condition left — never a second probability layered on the
+first. The shield degrades by `WEAR_PER_HIT_ABSORBED` (5, flagged interpretive, same posture as
+every other hand-chosen game-balance constant with nothing of this engine's own to measure
+against) only when it actually absorbs a hit, the identical "wear tied to real use" shape
+`vehicles.js` already holds for travel.
+
+**Wired into `groupFights.js`'s one real per-loser resolution loop, immediately after
+`severityFor` decides and before anything acts on the result** — `mortality.killEntity`/
+`hospitalize` both now read the possibly-downgraded severity, never the raw one.
+`result.outcomes[]` gained `hitLocation`/`absorbedBy` alongside the existing `entityId`/
+`severity`, additive fields that left every pre-existing test checking `.severity`/`.entityId`
+untouched — the one test asserting an exact `outcomes` shape covers the INTERVENED branch, which
+never reaches this code at all (a fight stopped before anyone was hurt has no hit to locate).
+Confirmed backward-compatible by construction, not by luck: no existing fixture equips a shield,
+so the downgrade path can never fire in any pre-existing test.
+
+9 new tests across `test/hitLocation.test.js` (deterministic per-occasion draws, the three
+real location-vs-coverage-vs-condition branches) and `test/group-fights.test.js` (the real
+`resolveGroupFight` wiring, including a 150-trial statistical confirmation that a real equipped
+shield never once lets a torso hit kill its wearer while an unprotected loser demonstrably can
+die the same way).
