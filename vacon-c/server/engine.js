@@ -112,6 +112,7 @@ const missions = require('./missions.js');
 const missionResolution = require('./missionResolution.js');
 const incarceratedFamily = require('./incarceratedFamily.js');
 const orgMergers = require('./orgMergers.js');
+const joinNegotiation = require('./joinNegotiation.js');
 const property = require('./property.js');
 const culture = require('./culture.js');
 const flows = require('./flows.js');
@@ -1838,6 +1839,7 @@ const ACTION_VERBS = {
   resolveMissionViaLeverage: (...args) => resolveMissionViaLeverage(...args),
   resolveMissionViaSupport: (...args) => resolveMissionViaSupport(...args),
   proposeOrgMerger: (...args) => proposeOrgMerger(...args),
+  proposeJoin: (...args) => proposeJoin(...args),
   negotiateMissionReward: (...args) => negotiateMissionReward(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
@@ -2809,6 +2811,13 @@ function proposeOrgMerger(entityId, options = {}) {
   return { ...result, events: tick.recordEvents(WorldState, result.meeting.events) };
 }
 
+// Task #243: a real individual negotiating real terms to join an
+// organization. See server/joinNegotiation.js's own header.
+function proposeJoin(entityId, options = {}) {
+  const result = joinNegotiation.proposeJoin(WorldState, { ...options, entityId });
+  return { ...result, events: tick.recordEvents(WorldState, result.meeting.events) };
+}
+
 // Task #229, second half: a real counteroffer on a still-`'available'`
 // mission's own reward, resolved through the identical real
 // `meetings.hold('negotiate')` + `keys.feelingToward` machinery
@@ -3147,6 +3156,7 @@ module.exports = {
   resolveMissionViaLeverage,
   resolveMissionViaSupport,
   proposeOrgMerger,
+  proposeJoin,
   negotiateMissionReward,
   PROPERTY_TYPES: property.PROPERTY_TYPES,
   PROPERTY_LIFECYCLE: property.LIFECYCLE,

@@ -87,7 +87,7 @@ test('every verb an action names is one the engine actually supplies', () => {
       'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
       'installWiretap', 'removeWiretap',
       'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity', 'performHookup',
-      'interrogateCaptive', 'negotiateMissionReward', 'resolveMissionViaSupport', 'proposeOrgMerger'].sort(),
+      'interrogateCaptive', 'negotiateMissionReward', 'resolveMissionViaSupport', 'proposeOrgMerger', 'proposeJoin'].sort(),
   );
 });
 

@@ -198,6 +198,25 @@ const ACTIONS = {
     }),
   },
 
+  // Task #243. The individual half of the same real request --
+  // see server/joinNegotiation.js's own header for why this reuses
+  // `'negotiate'` rather than `'recruit'` (the one real purpose with
+  // a real failure branch, same reasoning `propose-org-merger` above
+  // already applies one level up).
+  'propose-join': {
+    summary: 'Propose joining a real organization on real terms -- what you bring, what role '
+      + 'you want -- a real negotiation, not a guaranteed yes.',
+    modes: ['citizen', 'leader'],
+    requires: ['organizationId'],
+    verbs: ['proposeJoin'],
+    run: (verbs, actorId, body) => verbs.proposeJoin(actorId, {
+      organizationId: Number(body.organizationId),
+      contributionAmount: body.contributionAmount != null ? Number(body.contributionAmount) : 0,
+      requestedRole: body.requestedRole ?? null,
+      note: body.note ?? null,
+    }),
+  },
+
   // Task #229, second half. Only a still-`'available'` mission with a
   // real issuing organization can be countered -- see
   // missionResolution.js's own header for why this reuses

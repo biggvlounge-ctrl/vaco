@@ -17744,3 +17744,44 @@ non-faction would create a row the schema's own semantics cannot
 honestly support.
 
 New verb: `propose-org-merger`. 9 tests in `test/orgMergers.test.js`.
+
+**A two-hundred-and-ninety-first, closing task #243 — the two-
+hundred-and-ninetieth rule's own case study, one level down: "when
+people join organizations, negotiate terms. What do they want for it?
+Are they bringing all their assets, homes, etc.?"**
+
+Checked the same way `'form alliance'` was checked for task #242,
+one purpose over: `meetings.PURPOSES.recruit` carries no `contested`
+flag either, and its own comment says so in as many words — "has no
+contested branch at all... only ever RAISES influence." An individual
+proposing to join an organization through `recruit` would always
+succeed, with no real negotiation and nothing for the applicant to
+actually offer. `server/joinNegotiation.js#proposeJoin` reuses
+`'negotiate'` instead, the identical `meetings.hold(...,
+purpose: 'negotiate')` + `keys.feelingToward` shape task #242's
+`orgMergers.js` just established one level up — same reasoning,
+same real failure branch, applied to one applicant and one
+organization instead of two organizations.
+
+**The real negotiated term is what the applicant actually brings, not
+an invented loyalty pledge.** `contributionAmount` is checked against
+the applicant's own real savings (a local `savingsOf` copy of the
+`economy.getLatestFinances` pattern — the same per-file-copy
+convention `incarceratedFamily.js` and `contracting.js` already hold,
+rather than a shared import neither of those files used either) and,
+only on acceptance, actually moves into `organization.assets` through
+a local `moveSavings` helper. Acceptance itself calls the real,
+already-existing `membership.joinOrganization` — never a second,
+parallel membership mechanism alongside the one every ordinary member
+already goes through.
+
+**Real property/home ownership transfer is a declared, deferred
+boundary, not a silent gap.** The request named homes specifically
+("are they bringing all their assets, homes, etc."), and
+`properties.owner_id` transfer is deliberately NOT part of this round
+— named in the module's own header as a real, separately-composable
+future extension, to avoid building a second transfer path that could
+disagree with `orgMergers.js`'s own territory-transfer logic rather
+than compose with it.
+
+New verb: `propose-join`. 9 tests in `test/joinNegotiation.test.js`.

@@ -5117,3 +5117,28 @@ already uses on death. Territory transfers only when both
 organizations are real factions. New verb: `propose-org-merger`. 9 new
 tests in `test/orgMergers.test.js`. See CLAUDE.md's
 two-hundred-and-ninetieth standing rule.
+
+
+### Individual join-organization term negotiation (closes task #243)
+"When people join organizations, negotiate terms. What do they want
+for it? Are they bringing all their assets, homes, etc.?" is the
+two-hundred-and-ninetieth rule's own case study one level down: a
+single applicant joining a single organization, instead of two
+organizations merging. `meetings.PURPOSES.recruit` is real but, checked
+directly, carries no contested branch at all -- it only ever raises
+influence, so it could never actually fail a real negotiation. New
+`server/joinNegotiation.js#proposeJoin` reuses `'negotiate'` instead,
+the identical `meetings.hold(..., purpose: 'negotiate')` +
+`keys.feelingToward` shape `orgMergers.js` just established, for the
+same reason: only `'negotiate'` has a real failure branch. The real
+negotiated term is `contributionAmount` -- checked against the
+applicant's own real savings and moved into the organization's real
+assets only on acceptance -- and acceptance itself runs through the
+real, already-existing `membership.joinOrganization`, never a second
+membership mechanism. Real property/home ownership transfer is
+deliberately NOT part of this round, named as a real, separately
+composable future extension in the module's own header rather than a
+silent omission, to avoid a second transfer path disagreeing with
+`orgMergers.js`'s own territory logic. New verb: `propose-join`. 9 new
+tests in `test/joinNegotiation.test.js`. See CLAUDE.md's
+two-hundred-and-ninety-first standing rule.
