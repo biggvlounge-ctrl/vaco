@@ -110,7 +110,11 @@ model would have to either match or consciously break.
 
 **Genuinely unbuilt**, and correctly listed as such: the zone
 database, transition events, the trigger system, and the developer
-API. The VACANCY tie is real in concept but VACON-C is paused.
+API. The VACANCY tie is real in concept; ~~but VACON-C is paused~~
+that premise is stale (corrected 11 Dec 2026 — VACON-C is actively
+built, see `vacon-c/CLAUDE.md`). The tie remains genuinely unbuilt for
+its own reason — nothing here has ever implemented it — not because
+VACON-C is unavailable to tie into.
 
 ### Correction, 13 Nov 2026 — doc-vs-code reconciliation
 

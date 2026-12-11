@@ -293,9 +293,12 @@ Two deserved naming ahead of the rest, and **both are now closed**:
   need consent, is the subject told — and guessing an answer in the
   middleware would be worse than the honest restriction. Recorded here
   as open product design rather than closed as done.
-- **`POST /api/tick` (VACON-C).** ✅ The civ-sim is **paused by
-  decision**; an open tick route let anyone advance it, and the engine
-  makes that irreversible. Guarded with `requireActor('operatorId')`
+- **`POST /api/tick` (VACON-C).** ✅ ~~The civ-sim is **paused by
+  decision**~~ **stale as of 11 Dec 2026 — VACON-C is actively built,
+  see `vacon-c/CLAUDE.md`'s own correction.** The guard's reasoning
+  holds regardless: an open tick route let anyone advance the world,
+  and the engine makes that irreversible. Guarded with
+  `requireActor('operatorId')`
   rather than a bare session, so the request records *who* advanced the
   world. Verified live: anonymous 401, session with no `operatorId`
   400, session naming someone else 403, the caller naming themselves

@@ -161,7 +161,9 @@ These exist so the 18 above don't each build their own. They are cost
 centers by design.
 
 `shield` (auth) · `vacon` + `v4-proxy` + `v4-search` (agents) ·
-`vaco-analytics` · `world-layer` · `vacon-c` (paused)
+`vaco-analytics` · `world-layer` · `vacon-c` (~~paused~~ actively
+built — stale as of 15 Oct 2026; see `vacon-c/CLAUDE.md`, and three
+more real features shipped 11 Dec 2026)
 
 **Making these separate entities creates filing and tax overhead with
 no revenue to justify it.** They're the natural contents of a single

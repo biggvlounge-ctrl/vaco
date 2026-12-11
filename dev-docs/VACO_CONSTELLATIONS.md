@@ -344,8 +344,9 @@ document: `vaco-shell/lib/registry.js` bundles **both `vdp` and
 
 - **VDP** — the walkable world, 22 districts, the Food District's 11
   owned brands
-- **VACON-C** — the civ-sim engine, **paused by decision**, scoped to
-  its live 5-endpoint contract
+- **VACON-C** — the civ-sim engine, scoped to its live 5-endpoint
+  contract. ~~**paused by decision**~~ **Stale (corrected 11 Dec
+  2026)** — see the note below.
 - **VAGO** — prediction markets, sportsbook, esports, casino, fantasy,
   Gold Coin, AMOE
 
@@ -353,8 +354,18 @@ document: `vaco-shell/lib/registry.js` bundles **both `vdp` and
   migration (it was one of the two Vite frontends outside it) closed
   25 Sep 2026 — chrome only, see the SYSTEMS section above and
   `vdp/README.md`'s own note.
-- **VACON-C stays paused.** Its presence in a public constellation is a
-  statement about what it *is*, not permission to resume it.
+- ~~**VACON-C stays paused.** Its presence in a public constellation is
+  a statement about what it *is*, not permission to resume it.~~
+  **Stale (corrected 11 Dec 2026).** `STANDING_INSTRUCTION_ONGOING_
+  EVALUATION.md` already drew a real distinction when this was first
+  written — build-activity paused (false even then) versus a separate
+  go-to-market/public-release hold (real, at the time). That second
+  hold has since been overtaken too: build has resumed and continued
+  repeatedly on direct human instruction, most recently three more
+  real features (tasks #241-243, 11 Dec 2026), each one explicitly
+  requested rather than snuck in. Whether a public-release decision is
+  still separately held is a question for whoever owns that decision,
+  not something this document should keep asserting by default.
 - **Honest note on VDP:** VDP is a surface *over* the other seventeen —
   it embeds districts for VOID, HVNTZ, CVNVO, VACAY, Vvltvre, Vault,
   VOKEN, VADO, VEX, VENVM and Analytics. Any constellation it sits in is

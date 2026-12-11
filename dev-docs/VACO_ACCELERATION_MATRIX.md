@@ -847,8 +847,9 @@ current deployment shape. **Revisit only when a real target exists.**
 
 **What VACO has:** flags as code and as decisions —
 `influencer-culture-card-rewards` closed pending review, VEX gated
-pending broker-dealer registration, VACON-C paused, the live-trading
-interlock. Each is enforced in code, and several are enforced as
+pending broker-dealer registration, the live-trading interlock.
+("VACON-C paused" was removed from this list 11 Dec 2026 — stale, see
+the correction below.) Each is enforced in code, and several are enforced as
 constants specifically so they cannot be toggled by a caller.
 
 **Verdict: KEEP — and this is a deliberate KEEP, not a deferral.**
@@ -1117,7 +1118,14 @@ lost:
   `medicalTransportation` are not relaxed.
 - **Likeness consent throws, never warns.**
 - **`influencer-culture-card-rewards`** stays closed pending review.
-- **VACON-C** stays paused at its live 5-endpoint contract.
+- ~~**VACON-C** stays paused at its live 5-endpoint contract.~~ **Stale
+  (corrected 11 Dec 2026).** `vacon-c/CLAUDE.md`'s own words: "VACON-C
+  is not paused. It is the most built thing in this repo." Build has
+  continued on direct human instruction since that correction, most
+  recently three more real features (rare-find missions, org/tribe/
+  gang mergers, individual join-negotiation — tasks #241-243). The
+  live 5-endpoint contract itself is unchanged; what's wrong is the
+  word "paused."
 - **BarBuddy's `isVisibleToOthersAtVenue: false`** stays as built.
 - **VENVM** stays scoped to the AI production/content pipeline.
 - **No cross-app `require()`.** Injected clients only. This one

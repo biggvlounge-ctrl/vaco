@@ -167,10 +167,10 @@ library files; "routes" = Express endpoints. Both counted from source.
 
 | App | Service | Port | Modules | Routes | State |
 |---|---|---|---|---|---|
-| **V3** | `v3` | 8811 | 6 | 6 | Canonical VCoin/VASH ledger. 18 apps settle through it. **Has tests.** Persisted. |
+| **V3** | `v3` | 8811 | 6 | 6 | Canonical VCoin/VASH ledger. ~~18~~ **21** apps settle through it (15 Oct 2026 recount). **Has tests.** Persisted. |
 | | `vaca` | 8804 | 4 | 8 | Identity/authenticity attestation. Consumed by VOKEN, VOID, CVNVO. Persisted. |
 | **VACON** | `vacon` | 8805 | 4 | 6 | The operating network. **14 agents live.** Routing + invoke. **Has tests.** Persisted. |
-| | `vacon-c` | 8809 | — | 7 | Civ-sim engine (paused). |
+| | `vacon-c` | 8809 | — | 7 | Civ-sim engine. ~~(paused)~~ **Stale** — actively built; `vacon-c/CLAUDE.md` is the current record, 290+ standing rules and three more real features (tasks #241-243) as of 11 Dec 2026. |
 | | `vsafe` | 8799 | 15 | 43 | Shared safety: check-ins, ID verification, 6 source apps. **Has tests.** Persisted. |
 | **V4** | `v4-proxy` | 8787 | 4 | 17 | Agent interface. Holds the Anthropic key. Twin profiles, 5 surfaces, call flow. |
 | | `v4-search` | 8788 | — | 2 | Cross-app search over 6 apps. |

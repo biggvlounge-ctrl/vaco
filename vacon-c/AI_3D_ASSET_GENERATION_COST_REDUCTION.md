@@ -68,10 +68,14 @@ relative to each other.
 **On the "real REST API for programmatic generation" (3D AI Studio) —
 the one item here that could become code, and should not yet.** An
 automated generation pipeline is buildable in principle. It would be
-premature for two reasons: VACON-C is paused, and more fundamentally
-this repo has no 3D asset pipeline at all to feed — no importer, no
-asset registry, nowhere for a generated GLB to go. Building generation
-before there is a consumer would produce files nothing reads.
+premature for one real reason, not two as originally written here:
+~~VACON-C is paused, and~~ this is stale — VACON-C is actively built
+(see `CLAUDE.md`'s own correction) — ~~more fundamentally~~ this repo
+has no 3D asset pipeline at all to feed — no importer, no asset
+registry, nowhere for a generated GLB to go. Building generation
+before there is a consumer would produce files nothing reads. The
+deferral itself still stands; only the "paused" half of its reasoning
+does not.
 
 **Relationship to the other pipeline document placed alongside this
 one.** `CHARACTER_MODEL_ANIMATION_PIPELINE.md` covers *characters*

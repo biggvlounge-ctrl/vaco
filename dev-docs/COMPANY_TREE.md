@@ -68,7 +68,9 @@ Grouped with CVLTVRE and VADO as the **VOKEN square** — see
 ### 4. VACON-C — agents & safety
 - **VACON** — the operating network, 14 agents
 - **VSAFE** — shared safety layer, 6 consuming apps
-- **VACON-C** — civ-sim engine *(paused)*
+- **VACON-C** — civ-sim engine *(~~paused~~ actively built — stale;
+  see `vacon-c/CLAUDE.md`, three more real features shipped 11 Dec
+  2026)*
 
 ### 5. V4 — the Google-equivalent systems group
 - **V4 Agent Proxy** — holds the Anthropic key, twin profiles, surfaces *(Gemini)*

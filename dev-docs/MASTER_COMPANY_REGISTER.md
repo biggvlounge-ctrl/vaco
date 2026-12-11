@@ -62,7 +62,7 @@ trades under.*
 |---|---|---|
 | 13 | **VACON** | Operating network, 14 agents **(built)** |
 | 14 | **VSAFE** | Shared safety layer **(built)** |
-| 15 | **VACON-C / VACANCY** | Civ-sim engine **(paused)** |
+| 15 | **VACON-C / VACANCY** | Civ-sim engine **(~~paused~~ actively built — stale 15 Oct 2026, see line below)** |
 
 ### V4 group — 2
 | | | |
@@ -73,7 +73,7 @@ trades under.*
 ### V3 group — 2
 | | | |
 |---|---|---|
-| 18 | **V3** | VCoin/VASH ledger — 18 apps settle here **(built)** |
+| 18 | **V3** | VCoin/VASH ledger — ~~18~~ **21** apps settle here (15 Oct 2026 recount) **(built)** |
 | 19 | **VACA** | Identity & authenticity attestation **(built)** |
 
 ### CVNVO group — 2
@@ -193,8 +193,16 @@ repeated the stale "18 apps settle through V3" figure above rather
 than catching each other's gap.
 
 **Of these, 55 exist in code today.** Three are corporate functions
-with no app (the VEDA groups), one is paused (VACON-C), one is gated
-(VEX), and one has no locked name (Chicken Spot).
+with no app (the VEDA groups), ~~one is paused (VACON-C)~~ **this is
+stale (corrected 11 Dec 2026)** — `vacon-c/CLAUDE.md`'s own words:
+"VACON-C is not paused. It is the most built thing in this repo," and
+build has continued on direct human instruction since, most recently
+three more real features (tasks #241-243, 11 Dec 2026). This entry
+repeated the same stale claim `COMPANY_TREE.md`, `DEPLOYMENT_
+INVENTORY.md`, `REVENUE_ENTITY_INVENTORY.md`, `VACO_ACCELERATION_
+MATRIX.md`, and `VACO_CONSTELLATIONS.md` each independently carried
+too — see each of their own correction notes. One remains gated (VEX),
+and one has no locked name (Chicken Spot).
 
 ---
 
