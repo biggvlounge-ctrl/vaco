@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 
 const plays = require('../server/plays.js');
 const membership = require('../server/membership.js');
-const { getTraitId } = require('../server/traitDefinitions.js');
+const { getTraitId, ORGANIZATION_DEFINITIONS } = require('../server/traitDefinitions.js');
+const { generateEntityTraits } = require('../server/entityTraits.js');
 const engine = require('../server/engine.js');
 const worldStore = require('../server/worldStore.js');
 
@@ -123,6 +124,20 @@ function maxAura(w, entityId) {
 // organization (`hasOrgLeadership`), so placing them in one small
 // enough to hit `LOCAL_PROMINENCE_CAP` is the only piece still
 // missing.
+// Task #223 — gives an organization real power + real internalLoyalty
+// (90 each) so `plays.readinessOf` clears `AGGRESSIVE_READINESS_THRESHOLD`
+// (0.6): combined = (0.9 + cohesionOf) / 2, and cohesionOf with no
+// internal relationships is (50 + 90) / 2 / 100 = 0.7, no drag — so
+// combined = (0.9 + 0.7) / 2 = 0.8. Every other dimension stays at the
+// trait scale's own neutral 50, same posture `maxSocialTraits` etc.
+// already take of moving only what a test is actually about.
+function readyOrg(w, orgId) {
+  w.entityTraits.push(...generateEntityTraits(
+    orgId, w.tick, ORGANIZATION_DEFINITIONS,
+    (def) => (['power', 'internalLoyalty'].includes(def.name) ? 90 : 50),
+  ));
+}
+
 function placeInTinyCommunity(w, entityId) {
   const communityId = nextId++;
   w.communities = w.communities || [];
@@ -240,6 +255,7 @@ test('runPlay reports full compliance when every assignee is fully loyal, and ra
   const w = world();
   const leaderId = person(w);
   const orgId = organization(w, { leaderId });
+  readyOrg(w, orgId);
   const subs = [person(w), person(w)];
   for (const s of subs) { joinOrg(w, s, orgId); setLoyalty(w, leaderId, s, 100); }
   const doorA = property(w, 'door 1');
@@ -438,6 +454,7 @@ test('drawPlay accepts and retains a real named opponent on a defense/offense po
   const w = world();
   const leaderId = person(w);
   const orgId = organization(w, { leaderId });
+  readyOrg(w, orgId);
   const sub = person(w);
   const opponent = person(w);
   joinOrg(w, sub, orgId);
@@ -458,6 +475,7 @@ test('runPlay resolves a real contest.resolveContest matchup once compliance is 
   const w = world();
   const leaderId = person(w);
   const orgId = organization(w, { leaderId });
+  readyOrg(w, orgId);
   const sub = person(w);
   const opponent = person(w);
   joinOrg(w, sub, orgId);
@@ -562,7 +580,14 @@ test('the real player dispatcher carries opponentEntityId through draw-play and 
   const w = engine.WorldState;
   const leader = engine.generateNPC();
   const leaderPlayer = engine.generatePlayer({ linkedEntityId: leader.id });
-  const org = engine.generateOrganization({ type: 'gang', leaderId: leader.id });
+  // Task #223 -- a real generated org draws power/internalLoyalty at
+  // random, which would make an "aggressive" draw here flaky (passing
+  // or refused depending on the roll). Pinned to real readiness
+  // instead of a random one, same reasoning as `readyOrg` above.
+  const org = engine.generateOrganization({
+    type: 'gang', leaderId: leader.id,
+    traitValueFor: (def) => (['power', 'internalLoyalty'].includes(def.name) ? 90 : 50),
+  });
   engine.promoteToLeader(leaderPlayer.id);
   const sub = engine.generateNPC();
   membership.joinOrganization(w, { entityId: sub.id, organizationId: org.id });
@@ -588,4 +613,97 @@ test('the real player dispatcher carries opponentEntityId through draw-play and 
 
   assert.equal(runOut.result.results[0].complied, true);
   assert.ok(runOut.result.results[0].contestResult, 'the real dispatcher never resolved the named matchup');
+});
+
+// ---------------------------------------------------------------------
+// Task #223 -- "aggressive" is gated on a real, measured organization
+// readiness. See plays.js's own header for the full design and the
+// real measurement behind 0.6.
+// ---------------------------------------------------------------------
+
+test('readinessOf returns null for an organization that does not exist', () => {
+  const w = world();
+  assert.equal(plays.readinessOf(w, 999999), null);
+});
+
+test('readinessOf is the mean of real live organization power and organizationTraits.cohesionOf', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  readyOrg(w, orgId);
+  // power=90, internalLoyalty=90 -> cohesionOf = (50+90)/2/100 = 0.7,
+  // no drag (no relationships) -> combined = (0.9 + 0.7) / 2 = 0.8.
+  assert.equal(plays.readinessOf(w, orgId), 0.8);
+});
+
+test('drawPlay refuses "aggressive" for an organization whose own real readiness does not meet the threshold', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId }); // no readyOrg -- readiness stays at the real 0.5 default
+  const sub = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  assert.ok(plays.readinessOf(w, orgId) < plays.AGGRESSIVE_READINESS_THRESHOLD);
+  assert.throws(
+    () => plays.drawPlay(w, leaderId, {
+      name: 'Overreach', organizationId: orgId,
+      assignments: [{ subordinateEntityId: sub, locationPropertyId: door, aggression: 'aggressive', intent: 'offense' }],
+    }),
+    /real readiness/,
+  );
+});
+
+test('drawPlay accepts "aggressive" for an organization with real power and cohesion behind it', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId });
+  readyOrg(w, orgId);
+  const sub = person(w);
+  joinOrg(w, sub, orgId);
+  const door = property(w);
+
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Real Force', organizationId: orgId,
+    assignments: [{ subordinateEntityId: sub, locationPropertyId: door, aggression: 'aggressive', intent: 'offense' }],
+  });
+  assert.equal(play.assignments[0].aggression, 'aggressive');
+});
+
+test('drawPlay never gates "aggressive" for a family -- the readiness gate is organizations only', () => {
+  const w = world();
+  const headId = person(w);
+  const familyId = family(w, { headId });
+  const sub = person(w);
+  joinFamily(w, sub, familyId);
+  const door = property(w);
+
+  // No readiness boost of any kind, and no organizationTraits
+  // equivalent even exists for a family -- drawn anyway, same as
+  // every pre-existing family play in this file.
+  const play = plays.drawPlay(w, headId, {
+    name: 'Family Stands Firm', familyId,
+    assignments: [{ subordinateEntityId: sub, locationPropertyId: door, aggression: 'aggressive', intent: 'offense' }],
+  });
+  assert.equal(play.assignments[0].aggression, 'aggressive');
+});
+
+test('"light" and "medium" stay open to every real organization regardless of readiness', () => {
+  const w = world();
+  const leaderId = person(w);
+  const orgId = organization(w, { leaderId }); // weak -- same as the refused "aggressive" case above
+  const subs = [person(w), person(w)];
+  for (const s of subs) joinOrg(w, s, orgId);
+  const doorA = property(w, 'door 1');
+  const doorB = property(w, 'door 2');
+
+  assert.ok(plays.readinessOf(w, orgId) < plays.AGGRESSIVE_READINESS_THRESHOLD);
+  const play = plays.drawPlay(w, leaderId, {
+    name: 'Ordinary Watch', organizationId: orgId,
+    assignments: [
+      { subordinateEntityId: subs[0], locationPropertyId: doorA, aggression: 'light', intent: 'defense' },
+      { subordinateEntityId: subs[1], locationPropertyId: doorB, aggression: 'medium', intent: 'defense' },
+    ],
+  });
+  assert.equal(play.assignments.length, 2);
 });

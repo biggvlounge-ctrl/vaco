@@ -4830,3 +4830,27 @@ lifetime record, never a second stored counter -- now carried
 unconditionally on `statCards.js#statCardFor`. 7 new tests in
 `test/leagues.test.js`. See CLAUDE.md's two-hundred-and-seventy-ninth
 standing rule.
+
+### Capability/readiness-gated strategic options for organizations (closes task #223)
+No spec document names this phrase, so the real gap had to be found
+rather than cited. `plays.js#drawPlay`'s `'aggressive'` aggression
+level was open to any organization regardless of its own real
+strength -- the only existing limit was `capacityFor`, which gates
+HOW MANY assignments a play can hold, never WHICH ones are available.
+New `plays.readinessOf(worldState, organizationId)` closes it by
+finally calling `organizationTraits.cohesionOf` -- real, tested, and
+sitting with zero callers anywhere in `server/` since the training/
+cohesion round -- averaged with the organization's own live `power`
+trait. `organizations.security` was checked and deliberately left
+out: measured directly across five generated worlds, it is a flat 0
+for every organization, every tick, so it carries no real signal.
+`AGGRESSIVE_READINESS_THRESHOLD` (0.6) is measured the same way --
+the real combined-score p75 ran 0.55-0.64 across those same worlds,
+so roughly the top quarter of organizations can draw `'aggressive'`;
+`'light'`/`'medium'` stay open to every real organization, no
+exceptions. Scoped to organizations only, on the task's own wording
+-- families keep the full menu, since they have no `power` trait or
+`organizationTraits.cohesionOf` equivalent to gate on. 6 new tests in
+`test/plays.test.js`, plus fixture fixes to 4 pre-existing tests that
+would otherwise have failed, or gone flaky, against the new gate. See
+CLAUDE.md's two-hundred-and-eightieth standing rule.

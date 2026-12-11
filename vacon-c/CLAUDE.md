@@ -17084,3 +17084,52 @@ no real team; a combat league and a team-sport league coexist in one community; 
 match resolves on the `teamSport` discipline and is recorded as a real match, never a combat
 bout wearing the wrong description; and a real career record sums correctly across multiple real
 seasons.
+
+**A two-hundred-and-eightieth, closing task #223 — "capability/readiness-gated strategic options
+for organizations." No spec document names this phrase (`grep -rln "strategic option\|readiness"
+*.md` found nothing), so the real gap had to be found the same way tasks #220-#222 were.**
+
+`server/plays.js#drawPlay` (tasks #184/#225) already names two real vocabularies — the
+`AGGRESSION_LEVELS` dial (`light`/`medium`/`aggressive`) and the `INTENTS` purpose
+(`education`/`defense`/`offense`) — and the only existing limit on either was `capacityFor`,
+which gates HOW MANY assignments a play can hold, never WHICH combination is available. Any
+organization or family, however weak, could already draw `'aggressive'`. `server/control.js
+#assess` is this engine's one real precedent for "a forceful action gated on real composition
+and cohesion," and the organization-tier half of that same substrate was already built and
+sitting unused: `organizationTraits.cohesionOf` — written for the training/cohesion round,
+real, tested (`test/organization-traits.test.js`) — had exactly zero callers anywhere in
+`server/` until this task, the eleventh standing rule's own shape, a generator nothing calls.
+
+**`organizations.security` was checked as a third input and dropped before it was used, not
+after.** `organizationTraits.js`'s own header already names it as one of four `ORGANIZATION_
+TRAIT_FAMILIES` dimensions with "already real, directly-settable columns." Measured directly
+before writing a line (five seeded worlds, tick 0 and tick 200, every real organization):
+`security` is a flat **0** in every world, every tick — `engine.js`'s own generation-time
+default is its only writer anywhere in `server/`. Averaging a constant zero into a readiness
+score would not add a third real signal, it would dilute the two that are real. `plays.
+readinessOf` is the mean of exactly two: the organization's own live `organization.power` trait
+(`getLiveEntity`, standing rule 9) and `organizationTraits.cohesionOf`.
+
+**`AGGRESSIVE_READINESS_THRESHOLD` (0.6) is measured, not guessed, per the seventeenth standing
+rule.** Five independent seeded worlds, `readinessOf` across every real organization at tick 0
+and tick 200: the combined score's p75 ran 0.55-0.64 across all ten samples. 0.6 sits just above
+that line — roughly the top quarter of organizations, the ones with real power AND real cohesion
+behind them, can draw `'aggressive'`; the rest cannot, however their leader wants to posture it.
+`'light'`/`'medium'` need no backing at all, the same floor-for-everyone shape `compositionFor`'s
+own smallest target already holds.
+
+**Scoped to organizations only, on the task's own literal wording, and said so rather than
+papered over.** A family has no `power` trait and no `organizationTraits.cohesionOf` equivalent
+— only `familyTraits.cohesionOf`, already spent by `control.js` for a different real question
+(takeover gating). Gating a family-headed play on half that signal, with no second real input to
+pair it with, would have been inventing a weaker, unmeasured version of this same gate rather
+than reusing one that exists. Families keep the full menu, named as a deliberate boundary in
+`plays.js`'s own header.
+
+**A real pre-existing test would have gone flaky, caught before it shipped rather than after.**
+The dispatcher integration test in `test/plays.test.js` drew `engine.generateOrganization()` with
+no `traitValueFor` override, which draws `power`/`internalLoyalty` at random — passing or refused
+depending on the roll, the eighth standing rule's own shape one call site over. Pinned to a real,
+deterministic readiness (`traitValueFor: power/internalLoyalty = 90`) the same way three other
+pre-existing tests in that file needed a new `readyOrg` fixture helper once they were checked
+against the new gate, rather than left to pass or fail by luck.

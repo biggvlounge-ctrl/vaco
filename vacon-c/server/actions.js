@@ -1363,7 +1363,10 @@ const ACTIONS = {
       + 'an aggression level (light/medium/aggressive) and an intent (education/defense/offense). '
       + 'An optional opponentEntityId on a defense/offense position is a real, named personnel '
       + 'matchup -- resolved through the real contest resolver when the position is actually run. '
-      + 'How many positions a play can hold scales with your own real influence.',
+      + 'How many positions a play can hold scales with your own real influence. For an organization '
+      + '(not a family), "aggressive" additionally requires the organization\'s own real readiness '
+      + '(power and cohesion, plays.readinessOf) to meet a measured threshold -- a weak or fractured '
+      + 'organization cannot draw it.',
     modes: ['leader'],
     requires: ['name', 'assignments'],
     verbs: ['drawPlay'],

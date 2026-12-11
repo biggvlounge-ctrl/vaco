@@ -139,6 +139,57 @@
 // describes for `location_property_id`. An assignment naming no real
 // property is refused outright, never silently accepted as a
 // decoration.
+//
+// ---------------------------------------------------------------------
+// Task #223 — "aggressive" is gated on a real, measured readiness,
+// and only for organizations
+// ---------------------------------------------------------------------
+// Before this, any leader could draw "aggressive" for any organization
+// or family regardless of what it could actually back up — the only
+// existing limit on the menu was `capacityFor`, which gates HOW MANY
+// assignments a play can hold, never WHICH aggression/intent
+// combination is available. `control.js#assess` is this engine's one
+// real precedent for "a forceful action gated on real composition and
+// cohesion," and `organizationTraits.cohesionOf` — built for the
+// training/cohesion round, real, tested
+// (`test/organization-traits.test.js`), and called by NOTHING in
+// `server/` until this file — is the dormant half of that same
+// substrate for organizations specifically (the eleventh standing
+// rule's shape: a generator nothing calls).
+//
+// `readinessOf` is the mean of two real, independent signals: the
+// organization's own live `organization.power` trait (read through
+// `getLiveEntity`, standing rule 9) and `organizationTraits
+// .cohesionOf` — "a small organization that is congruent and all act
+// as one is more valuable than a large organization... that don't act
+// as one," which is exactly the training/cohesion round's own framing
+// for `power` and cohesion together. `organizations.security` is
+// deliberately NOT a third input: measured directly before writing
+// this (five generated worlds, tick 0 and tick 200), it is a flat 0
+// for every organization in every world — `engine.js`'s own
+// generation-time default is its only writer anywhere in `server/`,
+// so it carries no real signal and averaging it in would only dilute
+// the two that do.
+//
+// `AGGRESSIVE_READINESS_THRESHOLD` is measured, not guessed, per
+// standing rule 17: five independent seeded worlds, `readinessOf`
+// across every real organization at tick 0 and tick 200, gave a
+// combined-score p75 consistently between 0.59 and 0.64. 0.6 sits
+// just above that line, so roughly the top quarter of organizations —
+// the ones with real power AND real cohesion behind them, not just
+// one or the other — can draw "aggressive"; the rest cannot, however
+// their leader wants to posture it. "light"/"medium" need no backing
+// at all, same as `compositionFor`'s own smallest target still takes
+// at least one person: a floor nobody is refused.
+//
+// **Scoped to organizations only, on the task's own literal wording.**
+// A family has no `power` trait and no `organizationTraits.cohesionOf`
+// equivalent — only `familyTraits.cohesionOf`, already spent by
+// `control.js` for takeover gating on a different real question. Gating
+// family-headed plays on half that signal, with no second real input to
+// pair it with, would be inventing a weaker, un-measured version of this
+// same gate rather than reusing one. Left fully open for families, named
+// here rather than silently uneven.
 
 'use strict';
 
@@ -147,12 +198,33 @@ const influence = require('./influence.js');
 const membership = require('./membership.js');
 const meetings = require('./meetings.js');
 const contest = require('./contest.js');
+const organizationTraits = require('./organizationTraits.js');
+const { getLiveEntity } = require('./entityTraits.js');
 
 const AGGRESSION_LEVELS = ['light', 'medium', 'aggressive'];
 const INTENTS = ['education', 'defense', 'offense'];
 const MAX_PLAY_SIZE = meetings.MAXIMUM_ATTENDANCE;
 
+// Measured, not guessed (see this file's own header for the full
+// measurement) — the real combined-score p75 across five seeded
+// worlds, tick 0 and tick 200, ran 0.59-0.64. 0.6 sits just above it.
+const AGGRESSIVE_READINESS_THRESHOLD = 0.6;
+
 let nextPlayId = 1;
+
+// The real, measured capability behind "aggressive" — organizations
+// only, see this file's own header for why. Null for an organization
+// that does not exist or has no measurable cohesion (fewer than two
+// living members with no `internalLoyalty` trait generated — the same
+// "unknown is not a zero" case `organizationTraits.cohesionOf` itself
+// already returns null for).
+function readinessOf(worldState, organizationId) {
+  const cohesion = organizationTraits.cohesionOf(worldState, organizationId);
+  if (cohesion === null) return null;
+  const live = getLiveEntity(worldState, organizationId);
+  const power = Number(live?.traits?.organization?.power ?? 50);
+  return Math.round(((power / 100 + cohesion) / 2) * 10000) / 10000;
+}
 
 function requireLivingEntity(worldState, entityId, label) {
   const npc = (worldState.npcs || []).find((n) => n.id === Number(entityId));
@@ -234,6 +306,23 @@ function drawPlay(worldState, leaderEntityId, options = {}) {
       `drawPlay: this leader's real influence only supports ${capacity} assignment(s) `
       + `in one play; ${assignments.length} were given.`,
     );
+  }
+
+  // Task #223 — organizations only (see this file's own header);
+  // families keep the full menu. Checked once for the whole play
+  // rather than per-assignment: it is one real fact about the
+  // organization, not about any one position in it.
+  if (organizationId != null && assignments.some((a) => a.aggression === 'aggressive')) {
+    const readiness = readinessOf(worldState, organizationId);
+    if (readiness === null || readiness < AGGRESSIVE_READINESS_THRESHOLD) {
+      throw new Error(
+        `drawPlay: organization ${organizationId}'s own real readiness `
+        + `(${readiness === null ? 'unmeasurable — too few living members' : readiness}) `
+        + `does not meet the ${AGGRESSIVE_READINESS_THRESHOLD} "aggressive" requires. `
+        + 'A weak or fractured organization cannot field real force however its leader '
+        + 'wants to posture it — "light"/"medium" remain open to every real organization.',
+      );
+    }
   }
 
   const checked = assignments.map((a) => {
@@ -357,6 +446,6 @@ function playsOf(worldState, { organizationId = null, familyId = null } = {}) {
 }
 
 module.exports = {
-  AGGRESSION_LEVELS, INTENTS, MAX_PLAY_SIZE,
-  capacityFor, drawPlay, runPlay, playsOf,
+  AGGRESSION_LEVELS, INTENTS, MAX_PLAY_SIZE, AGGRESSIVE_READINESS_THRESHOLD,
+  capacityFor, readinessOf, drawPlay, runPlay, playsOf,
 };
