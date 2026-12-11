@@ -17437,3 +17437,77 @@ player dispatcher's internal `ACTION_VERBS` object, the same precedent
 `captureEntity`/`disposeOfCapture`/`directFight` already set (the
 two-hundred-and-thirty-first standing rule's own fix), confirmed directly
 by grep before relying on it rather than assumed.
+
+**A two-hundred-and-eighty-sixth, closing task #230 — and it is the
+exact question `contracting.js`'s own header already named and
+deliberately left open, rather than a guessed scope.** No document
+names "detective," "evidence board" or "case file" verbatim — the real
+target is the closing line of that file's header: "What this does NOT
+do: ... let anyone ever uncover a principal after the fact. That
+second question is task #230's 'detective/evidence-board investigation
+system,' named here rather than fabricated early." `server/
+investigation.js` is that second question, answered.
+
+**The one discipline the whole module holds, named up front because
+it is the easiest thing here to get quietly wrong.** `crime
+.attributionOf`'s own header already draws the real line: its
+`actual` field (ground truth — the real perpetrator AND the real
+principal) is seen only by "a caller with god's-eye access to
+worldState — no in-world character ever does." A detective is an
+in-world character. `investigation.js` never reads `incident
+.principal_entity_id` anywhere, and never treats an unconfirmed
+`incident.perpetrator_entity_id` as fact — every name it ever surfaces
+comes from a real, independently-existing, in-fiction signal, the same
+restraint `interrogation.js` (task #229) already holds naming a
+possibly-FALSE believed principal instead of the true one. This is why
+`suspectsFor` only ever runs for a `'known'`-tier incident: that tier
+is `crime.attributionOf`'s own name for "institutionally confirmed,"
+not this module's own guess, so asking "who stands behind the
+confirmed agent" never requires peeking at ground truth to answer. For
+an `'unknown'`/`'suspected'` tier incident, the honest answer is a
+stated reason, not a fabricated perpetrator.
+
+**`caseFileFor` assembles real evidence that already existed and
+invents none of it.** Witnesses are `crime.recordCrime`'s own
+bystander-witness `entity_knowledge` rows (task #35); the victim
+belief is the identical one `attributionOf` already reads; testimony
+is `interrogation.js`'s own real `entity_knowledge` rows (task #229,
+`fact_type: 'interrogation'`), matched to THIS incident by that
+function's own exact fact-content format (`... ordered incident
+${id}`) so a testimony about a different incident can never bleed into
+this one's case file.
+
+**`suspectsFor` sums four real, independently-existing signals — never
+a fitted cutoff, the seventeenth standing rule's own posture — and a
+candidate with a real score of exactly zero is not returned at all.**
+Testimony (a real interrogation already names this candidate for this
+exact incident) is the heaviest signal, because it is a direct, if
+possibly false, accusation rather than an inference. Motive is real
+`relationships.conflict`/`competition` with the victim. The genuinely
+new inference, and the one worth naming on its own: a
+**relationship-influence anomaly** against the confirmed agent's own
+real mean influence with everyone else they hold a relationship with —
+the same "centre on the population's own real mean" posture
+`crimeHotspotPacks.weightFor` already takes, applied here to a single
+entity's own relationship set instead of a whole area. This is not
+invented structure: `contracting.js#commissionHit` already moves
+exactly this trace on compliance, raising the principal's own real
+influence with the agent (`influence.raiseInfluence`) — a real, readable
+anomaly this module reads back without ever touching the ground-truth
+field that created it. Shared family (`crime.sharesFamily`) and shared
+organization (`membership.organizationsOf`) round out the four —
+opportunity and network, never proof either way.
+
+**The "connections" third of this task's own name was not built a
+second time.** `GET /api/relationships/:entityAId/:entityBId` (task
+#121) already reads `worldStore.findRelationship` directly and reports
+every real field between two named entities — building a second
+connections lookup here would have been the third standing rule's own
+"two disagreeing answers to the same question." `suspectsFor` calls
+that exact function internally rather than a parallel copy. Two new
+routes: `GET /api/crime-incidents/:incidentId/case-file`, `GET
+/api/crime-incidents/:incidentId/suspects`. 11 tests in `test/
+investigation.test.js`, including direct assertions that an unconnected
+bystander with zero real signal never appears in a suspect list, and
+that a case file for an unresolved incident never carries an `actual`
+field at all.

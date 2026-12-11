@@ -4986,3 +4986,30 @@ leader named as the counterpart. New verb:
 `test/missionResolution.test.js`, including a real end-to-end run
 through the player dispatcher. See CLAUDE.md's two-hundred-and-
 eighty-fifth standing rule.
+
+### Detective/evidence-board investigation system -- case files, suspects, connections (closes task #230)
+`contracting.js`'s own header had already named this task's real
+remaining question: a commissioned hit's principal "is a fact this
+engine records but never investigates... What this does NOT do: ...
+let anyone ever uncover a principal after the fact." New
+`server/investigation.js` is that second question, answered -- and it
+holds one discipline throughout: it never reads `incident
+.principal_entity_id`, and never treats an unconfirmed perpetrator as
+fact, the same restraint `crime.attributionOf`'s own header already
+draws between god's-eye ground truth and what an in-world character
+can see. `caseFileFor` assembles real, already-existing evidence
+(witnesses, the victim's own belief, and real `interrogation.js`
+testimony naming a believed principal for that exact incident) without
+inventing any of it. `suspectsFor` only runs for an institutionally
+`'known'` incident and ranks real candidates for standing behind the
+confirmed agent from four real signals -- testimony, real motive
+(conflict with the victim), a real relationship-influence anomaly
+against the agent's own mean (the trace `contracting.js#commissionHit`
+already leaves), and real shared family or organization -- never a
+fitted cutoff, and a candidate with zero real signal never appears.
+The "connections" half of this task already existed
+(`GET /api/relationships/:entityAId/:entityBId`, task #121) and is
+reused rather than rebuilt. Two new routes: `GET /api/crime-incidents
+/:incidentId/case-file`, `GET /api/crime-incidents/:incidentId
+/suspects`. 11 new tests in `test/investigation.test.js`. See
+CLAUDE.md's two-hundred-and-eighty-sixth standing rule.

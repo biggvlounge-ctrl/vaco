@@ -497,6 +497,26 @@ app.get('/api/entities/:id/missing-relations', (req, res) => {
   }
 });
 
+// Task #230's detective/evidence-board investigation system. Both
+// reads are real, computed, never stored -- see investigation.js's
+// own header for the one discipline neither ever breaks: nothing here
+// ever reads `incident.principal_entity_id`.
+app.get('/api/crime-incidents/:incidentId/case-file', (req, res) => {
+  try {
+    res.json(engine.getCaseFile(Number(req.params.incidentId)));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/crime-incidents/:incidentId/suspects', (req, res) => {
+  try {
+    res.json(engine.getSuspects(Number(req.params.incidentId)));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // -- Phase 4: Digital Planet (ecosystem link-outs) --------------------------
 // VACANCY_API_ENDPOINT_MAP.md's own words: "outbound link generators,
 // not functional endpoints." Each one refuses rather than guessing

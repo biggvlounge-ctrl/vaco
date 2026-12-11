@@ -107,6 +107,7 @@ const gossip = require('./gossip.js');
 const students = require('./students.js');
 const territory = require('./territory.js');
 const redZone = require('./redZone.js');
+const investigation = require('./investigation.js');
 const missions = require('./missions.js');
 const missionResolution = require('./missionResolution.js');
 const property = require('./property.js');
@@ -1685,6 +1686,21 @@ function getOrganizationRedZone(organizationId) {
   return redZone.organizationRedZoneOf(WorldState, organizationId);
 }
 
+// Task #230. Computed, never stored. `getCaseFile` assembles the real
+// evidence already in the world (witnesses, victim belief, real
+// `interrogation.js` testimony); `getSuspects` ranks real candidate
+// principals behind a confirmed agent -- never a guess at an unknown
+// perpetrator's own identity. See server/investigation.js's own header
+// for the one discipline this never breaks: it never reads
+// `incident.principal_entity_id`.
+function getCaseFile(incidentId) {
+  return investigation.caseFileFor(WorldState, incidentId);
+}
+
+function getSuspects(incidentId) {
+  return investigation.suspectsFor(WorldState, incidentId);
+}
+
 // Task #138's real player verb — see territory.js#buildBarricade's own
 // header for why this moves the controlling faction's live
 // 'territory' trait and re-runs the one real resolver, rather than
@@ -3050,6 +3066,8 @@ module.exports = {
   getCommunityRedZone,
   getCityRedZone,
   getOrganizationRedZone,
+  getCaseFile,
+  getSuspects,
   generateArtifact,
   getArtifact,
   listArtifacts,
