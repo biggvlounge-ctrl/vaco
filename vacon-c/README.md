@@ -5067,3 +5067,27 @@ trust by `control.SHARED_UNDERTAKING`. New verb:
 `resolve-mission-via-support`. 12 new tests in
 `test/incarceratedFamily.test.js`. See CLAUDE.md's
 two-hundred-and-eighty-eighth standing rule.
+
+
+### Book/artifact/building-specific mission wrappers (closes task #241)
+"Book missions, artifact missions, building missions, certain specific
+buildings, artifacts, books" turned out to be mostly already real.
+`missionTriggers.js#maybeTriggerMission` already embeds the real,
+specific building's own name in every objective it writes for any
+significant location a player visits, closing the "building missions"
+half outright. `tribeMissions.js#artifactAt` already names a specific
+real artifact in a mission's own objective, and `hiddenCaches.js`/
+`leadership.js` already anchor missions on a real artifact id -- just
+not through the one door an ordinary player walks through on an
+ordinary search. The real gap: `discovery.search`'s own `kind:
+'artifact'` and `kind: 'book'` results were never read by any mission
+trigger -- `maybeTriggerItemMission` (task #101) already does this for
+an ordinary disguise item, scoped explicitly to `kind: 'item'` alone.
+New `maybeTriggerRareFindMission` closes it the identical way: the same
+real `mainCharacters`/`CATEGORY_ORDER` resolution, the same
+one-open-mission-per-location cap, and a new `MISSION_RARE_FIND_REWARD`
+(40, the identical magnitude every sibling trigger already uses).
+Wired into `engine.js#searchLocation` alongside the other two triggers,
+surfaced as a new `rareFindMissionGenerated` field. 6 new tests in
+`test/missionTriggers.test.js`. See CLAUDE.md's
+two-hundred-and-eighty-ninth standing rule.

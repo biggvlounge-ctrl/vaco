@@ -438,6 +438,82 @@ test('searchLocation: finding a real disguise item at a real controlled location
 });
 
 // ---------------------------------------------------------------------
+// maybeTriggerRareFindMission — task #241, "book missions, artifact
+// missions... certain specific buildings, artifacts, books." The
+// identical real shape maybeTriggerItemMission already holds, scoped
+// to a real artifact or book find instead of a disguise item.
+// ---------------------------------------------------------------------
+
+test('an ordinary item find never triggers a rare-find mission', () => {
+  const w = baseWorld();
+  withControllingFaction(w);
+  assert.equal(
+    missionTriggers.maybeTriggerRareFindMission(
+      w, 1, 501, { kind: 'item', itemName: 'mask', category: 'clothing' }, { tick: 0 },
+    ),
+    null,
+  );
+  assert.equal(missionTriggers.maybeTriggerRareFindMission(w, 1, 501, null, { tick: 0 }), null);
+});
+
+test('finding a real artifact with a real controlling faction deterministically ignites a real delivery mission', () => {
+  const w = baseWorld();
+  const faction = withControllingFaction(w);
+  const mission = missionTriggers.maybeTriggerRareFindMission(
+    w, 1, 501, { kind: 'artifact', name: 'a handwritten journal from Central Library' }, { tick: 0 },
+  );
+  assert.ok(mission);
+  assert.equal(mission.location_property_id, 501);
+  assert.equal(mission.controlling_faction_id, faction.id);
+  assert.equal(mission.reward, 40, 'the same flat reward every offer*Mission sibling already uses, never a second invented number');
+  assert.match(mission.objective, /wants the real a handwritten journal from Central Library you found/);
+  assert.equal(w.missions.length, 1);
+});
+
+test('finding a real book works identically to finding an artifact', () => {
+  const w = baseWorld();
+  withControllingFaction(w);
+  const mission = missionTriggers.maybeTriggerRareFindMission(
+    w, 1, 501, { kind: 'book', itemName: 'Principles of Agriculture' }, { tick: 0 },
+  );
+  assert.ok(mission);
+  assert.match(mission.objective, /wants the real Principles of Agriculture you found/);
+});
+
+test('a rare find with no real leader anywhere: honestly nothing', () => {
+  const w = baseWorld();
+  const mission = missionTriggers.maybeTriggerRareFindMission(
+    w, 1, 501, { kind: 'artifact', name: 'a relic' }, { tick: 0 },
+  );
+  assert.equal(mission, null);
+});
+
+test('a rare find routes through issuing_organization_id for a political/religious/business leader, same as the other triggers', () => {
+  const w = baseWorld();
+  const government = withGovernment(w);
+  const mission = missionTriggers.maybeTriggerRareFindMission(
+    w, 1, 501, { kind: 'book', itemName: 'Principles of Agriculture' }, { tick: 0 },
+  );
+  assert.ok(mission);
+  assert.equal(mission.controlling_faction_id, null);
+  assert.equal(mission.issuing_organization_id, government.id);
+  assert.equal(mission.issued_by_entity_id, 801);
+});
+
+test('a rare find never stacks a second mission on a location that already has one open', () => {
+  const w = baseWorld();
+  withControllingFaction(w);
+  missions.generateMission(w, { locationId: 501, objective: 'already working this one' });
+  assert.equal(w.missions.length, 1);
+
+  const mission = missionTriggers.maybeTriggerRareFindMission(
+    w, 1, 501, { kind: 'artifact', name: 'a relic' }, { tick: 0 },
+  );
+  assert.equal(mission, null);
+  assert.equal(w.missions.length, 1, 'still exactly the one mission, never a second');
+});
+
+// ---------------------------------------------------------------------
 // maybeTriggerStalledVehicleMission — task #109, "stalled electric/
 // autonomous vehicles after the grid goes down (new mission source)."
 // See server/vehicles.js's own header for the real grid-dependency

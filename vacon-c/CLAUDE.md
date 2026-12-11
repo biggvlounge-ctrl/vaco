@@ -17643,3 +17643,50 @@ left there uncorrected per this file's own append-only rule, and the
 real pattern for every `resolveMissionVia*` wrapper is both. New verb:
 `resolve-mission-via-support`. 12 tests in
 `test/incarceratedFamily.test.js`.
+
+**A two-hundred-and-eighty-ninth, closing task #241 — and two-thirds
+of the literal request had already been built by the time it was
+checked, which is itself the finding worth recording.** "Book
+missions, artifact missions, building missions, certain specific
+buildings, artifacts, books" reads like three gaps; reading the real
+code first found one.
+
+**"Building missions, certain specific buildings" needed nothing at
+all.** `missionTriggers.js#maybeTriggerMission` already embeds the
+real, specific building's own name (`property.name`) in every
+objective it writes, for any real significant location a player
+visits — it has done this since task #98. A document naming a want
+this file's own code had already answered is the twenty-first standing
+rule's own shape, found a third time.
+
+**"Artifact missions" were already real too, just reached through
+different doors.** `tribeMissions.js#artifactAt` already names a
+specific real artifact in a mission's own objective
+("Recover ${artifact.name} from ${place}"), and `hiddenCaches.js`/
+`leadership.js` already anchor `missions.generateMission` on a real
+`artifactId`. None of those three doors is the one an ordinary player
+walks through on an ordinary `search-location` call, though — which is
+where the one real gap actually was.
+
+**The real gap: a rare find through ordinary play never changed
+anything.** `discovery.search`'s own `kind: 'artifact'` (task #113's
+rare museum/religious/historic finds) and `kind: 'book'` results sit
+right next to `kind: 'item'` in the same function, and
+`missionTriggers.js#maybeTriggerItemMission` (task #101) already reads
+that exact `found` result to ignite a mission for an ordinary disguise
+item — scoped explicitly to `found.kind === 'item'` alone, so an
+artifact or a book walked straight past it. `library`'s own real
+`books: 'all'` discovery pool was checked directly before assuming it
+was the gap, and it was not: `library` already offers real book finds
+through `discovery.js`'s existing `kind: 'book'` path — the gap was
+never in what libraries produce, only in what the engine did with it
+afterward.
+
+`maybeTriggerRareFindMission` closes it the same way
+`maybeTriggerItemMission` already does: the identical `mainCharacters`/
+`CATEGORY_ORDER` resolution, the identical one-open-mission-per-location
+cap, a new `MISSION_RARE_FIND_REWARD` (40) at the identical magnitude
+every sibling trigger in this file already uses rather than a second
+invented number. Wired into `engine.js#searchLocation` alongside the
+other two triggers, surfaced as a new `rareFindMissionGenerated`
+field. 6 new tests in `test/missionTriggers.test.js`.

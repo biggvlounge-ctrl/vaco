@@ -147,6 +147,14 @@ const tribeMissions = require('./tribeMissions.js');
 
 const MISSION_TRIGGER_CHANCE = 0.1;
 
+// Flagged interpretive, the identical real magnitude this file's own
+// `maybeTriggerStalledVehicleMission`/`maybeTriggerZooEscapeMission`
+// (`missionVariety.MISSION_STALLED_VEHICLE_REWARD`/
+// `MISSION_ZOO_ESCAPE_REWARD`, both 40) already use for "a real
+// trigger mission with no document giving it a value" — never a
+// second, disagreeing number for a comparably-sized real event.
+const MISSION_RARE_FIND_REWARD = 40;
+
 // A location already carrying an open job from its own main character
 // does not get a second one stacked on top — the real, structural
 // bound on this mechanism (see header). `available` and `accepted`
@@ -317,6 +325,73 @@ function maybeTriggerItemMission(worldState, entityId, propertyId, found, option
   return mission;
 }
 
+// Task #241, by direct instruction: "book missions, artifact
+// missions... certain specific buildings, artifacts, books."
+//
+// **Most of this was already real before this function existed.**
+// `tribeMissions.js#artifactAt` already names a specific real artifact
+// in a mission's own objective ("Recover ${artifact.name} from
+// ${place}"), `hiddenCaches.js`/`leadership.js` already anchor a
+// mission on a real `artifactId`, and `maybeTriggerMission` above
+// already embeds a specific real building's own name in every
+// objective it writes — "building missions, certain specific
+// buildings" were already covered the moment that function existed.
+//
+// **The one real, checked-and-confirmed gap**: `discovery.search`'s
+// own `kind: 'artifact'` and `kind: 'book'` results (task #113's rare
+// museum/religious/historic finds; `library`'s own real `books: 'all'`
+// pool, checked directly — `library` already offers real book finds,
+// never missing from `discovery.js` as an early pass here assumed) are
+// never read by ANY mission trigger — `maybeTriggerItemMission` just
+// above is scoped to `found.kind === 'item'` alone, the identical real
+// disguise-item case task #101 built. A rare artifact or a notable
+// book a player actually finds never changed what the world offered
+// them next, while an ordinary disguise item already does. This
+// closes that gap the same way, composed from the identical real
+// pieces `maybeTriggerItemMission` already assembles — never a second
+// trigger mechanism.
+function maybeTriggerRareFindMission(worldState, entityId, propertyId, found, options = {}) {
+  if (!found || (found.kind !== 'artifact' && found.kind !== 'book')) return null;
+  if (hasOpenMissionAt(worldState, propertyId)) return null;
+
+  const property = (worldState.properties || []).find((p) => p.id === propertyId);
+  if (!property || property.community_id == null) return null;
+
+  const characters = mainCharacters.mainCharactersOf(worldState, property.community_id);
+  if (!characters) return null;
+
+  let category = null;
+  let leader = null;
+  for (const candidate of CATEGORY_ORDER) {
+    const candidateLeader = characters[candidate];
+    if (candidateLeader && candidateLeader.leaderId != null) {
+      category = candidate;
+      leader = candidateLeader;
+      break;
+    }
+  }
+  if (!category) return null;
+
+  const organization = worldState.organizations.find((o) => o.id === leader.organizationId);
+  const place = property.name ?? `location ${property.id}`;
+  const itemLabel = found.kind === 'artifact' ? found.name : found.itemName;
+  const objective = `${organization?.name ?? 'Someone nearby'} wants the real ${itemLabel} `
+    + `you found near ${place} -- deliver it to collect.`;
+
+  const missionOptions = {
+    locationId: propertyId, objective, reward: MISSION_RARE_FIND_REWARD,
+  };
+  if (category === 'criminal') {
+    missionOptions.controllingFactionId = leader.organizationId;
+  }
+  const mission = missions.generateMission(worldState, missionOptions);
+  if (category !== 'criminal') {
+    mission.issuing_organization_id = leader.organizationId;
+    mission.issued_by_entity_id = leader.leaderId;
+  }
+  return mission;
+}
+
 // Task #109 — "stalled electric/autonomous vehicles after the grid
 // goes down (new mission source)." The real moment the grid "goes
 // down" is `infrastructure.failInfrastructure` actually succeeding on
@@ -394,6 +469,7 @@ function maybeTriggerZooEscapeMission(worldState, propertyId, options = {}) {
 }
 
 module.exports = {
-  MISSION_TRIGGER_CHANCE, CATEGORY_ORDER, hasOpenMissionAt, maybeTriggerMission,
-  maybeTriggerItemMission, maybeTriggerStalledVehicleMission, maybeTriggerZooEscapeMission,
+  MISSION_TRIGGER_CHANCE, MISSION_RARE_FIND_REWARD, CATEGORY_ORDER, hasOpenMissionAt, maybeTriggerMission,
+  maybeTriggerItemMission, maybeTriggerRareFindMission, maybeTriggerStalledVehicleMission,
+  maybeTriggerZooEscapeMission,
 };

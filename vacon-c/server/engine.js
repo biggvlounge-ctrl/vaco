@@ -2416,7 +2416,12 @@ function searchLocation(entityId, options = {}) {
   const itemMissionGenerated = missionTriggers.maybeTriggerItemMission(
     WorldState, entityId, propertyId, result.found, { tick: WorldState.tick },
   );
-  return { ...result, missionGenerated, itemMissionGenerated };
+  // Task #241: the identical real trigger, extended to a rare
+  // artifact or notable book find rather than only a disguise item.
+  const rareFindMissionGenerated = missionTriggers.maybeTriggerRareFindMission(
+    WorldState, entityId, propertyId, result.found, { tick: WorldState.tick },
+  );
+  return { ...result, missionGenerated, itemMissionGenerated, rareFindMissionGenerated };
 }
 
 // `weapons.js`'s manufacturing gate, the player-facing half — see its
