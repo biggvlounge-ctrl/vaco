@@ -105,6 +105,7 @@ const bluff = require('./bluff.js');
 const gossip = require('./gossip.js');
 const students = require('./students.js');
 const territory = require('./territory.js');
+const redZone = require('./redZone.js');
 const missions = require('./missions.js');
 const missionResolution = require('./missionResolution.js');
 const property = require('./property.js');
@@ -1652,6 +1653,24 @@ function getCityReemergence(cityId) {
   return territory.getCityReemergence(WorldState, cityId);
 }
 
+// Task #228. Computed, never stored -- same posture as every rollup
+// above. `getCommunityRedZone`/`getCityRedZone` are a real, honest
+// classification (red/yellow/green, `authority.js`'s own already-
+// measured governed/contested/lawless regime renamed); `getOrganizationRedZone`
+// is the worst such zone among the real communities the organization
+// actually holds ground in. See server/redZone.js.
+function getCommunityRedZone(communityId) {
+  return redZone.communityRedZoneOf(WorldState, communityId);
+}
+
+function getCityRedZone(cityId) {
+  return redZone.cityRedZoneOf(WorldState, cityId);
+}
+
+function getOrganizationRedZone(organizationId) {
+  return redZone.organizationRedZoneOf(WorldState, organizationId);
+}
+
 // Task #138's real player verb — see territory.js#buildBarricade's own
 // header for why this moves the controlling faction's live
 // 'territory' trait and re-runs the one real resolver, rather than
@@ -3000,6 +3019,9 @@ module.exports = {
   getCommunityDetail,
   getCityDetail,
   getCityReemergence,
+  getCommunityRedZone,
+  getCityRedZone,
+  getOrganizationRedZone,
   generateArtifact,
   getArtifact,
   listArtifacts,

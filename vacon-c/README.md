@@ -4926,3 +4926,25 @@ against is untouched. 6 new tests in `test/contest.test.js`, including
 `resolveContest` itself deciding a real gunfight on `Ranged Skill`
 through its public entry point. See CLAUDE.md's two-hundred-and-
 eighty-third standing rule.
+
+### Comprehensive Red-Zone community/organization rating with geographic drill-down (closes task #228)
+§9's own MASTER BLOCK KEY names a REPUTATION classification -- "safe,
+dangerous, tourist, industrial, luxury, organization-controlled" --
+that nothing in `server/*.js` had ever computed. Rather than inventing
+a new numeric danger scale, new `server/redZone.js` renames
+`authority.js`'s own already-measured governed/contested/lawless
+regime into red/yellow/green and reports the real supporting signals
+beside it -- `crime.dangerByCommunity`, `membership.gangMembershipRate`,
+`authority.rawFactionHoldOf` -- each honestly `null` where unmeasured.
+The geographic drill-down (`cityRedZoneOf`) follows
+`territory.js#getCityDetail`'s own city -> communities ->
+territory-blocks nesting rather than a second query shape; a city's
+zone is the worst zone among its real communities, never an average.
+`organizationRedZoneOf` reuses the community rating rather than a
+second danger formula: the worst zone among the real communities
+where an organization actually holds ground, `zone: null, blocksHeld:
+0` for an organization holding none. Three new routes: `GET
+/api/cities/:id/red-zone`, `GET /api/communities/:id/red-zone`, `GET
+/api/organizations/:id/red-zone`. 15 new tests in
+`test/redZone.test.js`. See CLAUDE.md's two-hundred-and-eighty-fourth
+standing rule.

@@ -17283,3 +17283,72 @@ melee path; the real substitution with a real equipped-and-loaded pistol (assert
 triggering the substitution; a direct `rangedCombat` request working with no weapon equipped
 at all; and `resolveContest` itself, through its one public entry point, deciding a gunfight in
 the gunner's favour on `Ranged Skill` alone.
+
+**A two-hundred-and-eighty-fourth, closing task #228 — "comprehensive Red-Zone
+community/organization rating with geographic drill-down."** §9's own MASTER
+BLOCK KEY names REPUTATION — "safe, dangerous, tourist, industrial, luxury,
+organization-controlled" — a categorical read on an area nothing in
+`server/*.js` had ever computed (checked directly: `grep -rn "'dangerous'\|
+'luxury'" server/*.js` returns nothing resembling it, and `grep -rliE
+"red.?zone" *.md` finds no document naming a "Red-Zone" rating verbatim
+either — the same investigate-first shape as tasks #223-#227, not a
+citation).
+
+**"Comprehensive" was read as "pulls together the real signals that already
+exist," not as licence to invent a new numeric scale.** This file's own
+seventeenth standing rule (the four-attempt `resolveAggression` case study)
+and thirty-fourth rule (`crimeHotspotPacks.js`'s own caution) both warn
+against grafting a freshly-chosen threshold onto ground an already-measured
+model already covers. `authority.js#regimeFor` is already a real, three-band
+classification of exactly this question — "how far does order reach here" —
+with its own floors already measured (`GOVERNED_FLOOR`/`CONTESTED_FLOOR`,
+the seventeenth rule's own case study). `server/redZone.js#ZONE_FOR_REGIME`
+renames that existing band into red/yellow/green rather than competing with
+it, and reports the real supporting signals beside it — `crime
+.dangerByCommunity`, `membership.gangMembershipRate`, `authority
+.rawFactionHoldOf` — each honestly `null` where unmeasured rather than
+defaulted, the fourteenth standing rule's "unknown is not zero" applied a
+fourth time.
+
+**The geographic drill-down needed no new assembly.** `territory.js
+#getCityDetail`/`getCommunityDetail` already nest city -> communities ->
+territoryBlocks; `redZone.js#cityRedZoneOf` follows that identical nesting
+rather than a second query shape, adding only the real zone classification
+at each level. A city's own zone is the WORST zone among its real
+communities, never an average — measured directly while building the test
+for it: a calm, well-policed community sharing a city with a collapsed one
+had its own `reach` term measurably pulled down too, because
+`infrastructure.serviceLevel` pools a city's public-safety capacity across
+every resident in it, lawless neighbourhood included. That is a real
+interaction this engine already models, not a fixture artefact, and the
+test was corrected to assert the worst-wins claim rather than an isolated
+community's own reading once this was found.
+
+**The organization half reuses the community half rather than inventing a
+second danger formula.** An organization's own Red-Zone reading is the
+worst zone among the real communities where it actually holds ground
+(`territory_blocks.faction_id === this org`) — "how dangerous is the
+territory this organization controls." `territory_blocks.faction_id` can
+only ever name a real `isFaction: true` organization
+(`territory.generateTerritoryBlock`'s own hard check), so an ordinary
+non-faction organization (most businesses, churches, governments) holds no
+blocks and reads `zone: null, blocksHeld: 0` with a stated reason, never a
+guessed default.
+
+**A real distinction caught while writing the first version of the test
+fixture, worth recording because it looked like a bug and was not one.**
+`authority.js#gripTerm` is NOT "how strongly the faction holding ground here
+is dug in" — it is `1 - rawFactionHoldOf * (1 - garrison)`, the STATE's own
+remaining grip, inverted on purpose so a stronger faction hold pulls the
+writ DOWN. `redZone.js#communityRedZoneOf`'s own `territorialGrip` field
+reads `rawFactionHoldOf` directly — the faction's own raw hold, the right
+sense for "how dug in is whichever faction holds ground here" — deliberately
+NOT `gripTerm`, which answers a different, inverted question `writOf`
+already asks for its own purpose. The two numbers look alike and answer
+opposite questions; conflating them was the actual source of an early test
+failure, not a bug in the module.
+
+Three new routes, additive reads, same posture as every other computed
+rollup in this file (never stored): `GET /api/cities/:id/red-zone`,
+`GET /api/communities/:id/red-zone`, `GET /api/organizations/:id/red-zone`.
+15 new tests in `test/redZone.test.js`.

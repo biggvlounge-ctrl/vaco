@@ -700,6 +700,18 @@ app.get('/api/organizations/:id', (req, res) => {
   res.json({ organization: org, traits: engine.getEntityTraits(id) });
 });
 
+// Task #228 -- this organization's own real Red-Zone reading: the
+// worst zone among the real communities where it actually holds real
+// territory. `zone: null, blocksHeld: 0` for a real organization that
+// holds no territory (most businesses, churches, governments --
+// `territory_blocks.faction_id` can only ever name an `isFaction`
+// organization), never a guessed default.
+app.get('/api/organizations/:id/red-zone', (req, res) => {
+  const redZone = engine.getOrganizationRedZone(Number(req.params.id));
+  if (!redZone) return res.status(404).json({ error: `no organization with id ${req.params.id}` });
+  return res.json(redZone);
+});
+
 // audit-route-guards: open -- creates simulation content, no real-world principal; VACON-C is paused
 app.post('/api/organizations', (req, res) => {
   try {
@@ -861,6 +873,14 @@ app.get('/api/cities/:id/reemergence', (req, res) => {
   return res.json(breakdown);
 });
 
+// Task #228 -- real Red-Zone rating, city -> communities -> territory
+// blocks. Computed, never stored, same posture as `/reemergence` above.
+app.get('/api/cities/:id/red-zone', (req, res) => {
+  const redZone = engine.getCityRedZone(req.params.id);
+  if (!redZone) return res.status(404).json({ error: 'city not found' });
+  return res.json(redZone);
+});
+
 app.get('/api/cities/:id', (req, res) => {
   const city = engine.getCityDetail(req.params.id);
   if (!city) return res.status(404).json({ error: 'city not found' });
@@ -912,6 +932,16 @@ app.get('/api/communities/:id/political-history', (req, res) => {
   const result = engine.getPoliticalHistory(Number(req.params.id));
   if (!result) return res.status(404).json({ error: 'community not found or has no covering government' });
   return res.json(result);
+});
+
+// Task #228 -- this one community's own real Red-Zone reading, same
+// honest-absence posture as main-characters/political-history above:
+// `null` only when the community itself does not exist or its own
+// regime has never been measured, never a guessed default.
+app.get('/api/communities/:id/red-zone', (req, res) => {
+  const redZone = engine.getCommunityRedZone(Number(req.params.id));
+  if (!redZone) return res.status(404).json({ error: 'community not found or unmeasured' });
+  return res.json(redZone);
 });
 
 app.get('/api/territory-blocks', (_req, res) => {
