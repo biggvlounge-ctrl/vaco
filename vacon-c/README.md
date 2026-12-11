@@ -4854,3 +4854,28 @@ exceptions. Scoped to organizations only, on the task's own wording
 `test/plays.test.js`, plus fixture fixes to 4 pre-existing tests that
 would otherwise have failed, or gone flaky, against the new gate. See
 CLAUDE.md's two-hundred-and-eightieth standing rule.
+
+### Community blueprint replication + organizational memory across leadership turnover (closes task #224)
+Two real, unrelated halves joined by one title, neither named by any
+document. The second needed no new data, only visibility:
+`worldState.plays` and a sub-government's command roles have always
+been keyed on `organizationId`, never on which entity currently holds
+`leader_id`, so nothing was ever lost across a death-and-succession
+vacancy, an election, or a real hostile takeover -- but
+`getLeaderDashboard` never surfaced either one, so a leader who
+inherited an organization had no way to see what it already had. Two
+new fields per organization, `plays` and `subGovernment`, close it.
+The first half had no existing substrate at all: `territory
+.generateCommunity` has exactly one real caller in this engine
+(`worldgen.js`, at world creation), so every community a running
+world will ever have comes from that function's own flat defaults.
+New `server/communityBlueprint.js#communityBlueprintOf` captures a
+real, existing community's own stored core stats, real landmark-
+category mix, and real organization-type mix; `foundCommunityFromBlueprint`
+is `territory.generateCommunity` itself, called with the blueprint's
+real values rather than the generic defaults. Deliberately NOT built:
+landmark/business placement (no standalone per-community step exists
+to reuse) and any authority gate on who may found a community (no
+document says). 6 new tests in `test/communityBlueprint.test.js`, 2
+more in `test/leadership.test.js`. See CLAUDE.md's two-hundred-and-
+eighty-first standing rule.

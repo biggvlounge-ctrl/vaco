@@ -501,6 +501,26 @@ function getLeaderDashboard(worldState, playerId) {
         objective: m.objective, reward: m.reward,
       }));
 
+    // Task #224 — real organizational memory, surfaced for the first
+    // time. Both `worldState.plays` and sub-government command roles
+    // are already keyed on `organizationId`, never on which specific
+    // entity currently holds `leader_id` — a play drawn by one leader
+    // has always been runnable by whoever leads next (death/
+    // succession, election, or a real `control.js` takeover), and a
+    // sub-leader's `role_in_org` lives on their own membership row.
+    // Nothing was ever lost across a leadership change. What was
+    // missing is this: a NEW leader — one who inherited the post
+    // rather than built it themselves — had no way to see any of it
+    // without already knowing a play's id or a sub-leader's name.
+    // `plays.js`/`subGovernment.js` both already require
+    // `leadership.js`, so these are required lazily here to avoid a
+    // circular require, the same pattern `organizationTraits.js`
+    // already uses for the identical reason.
+    // eslint-disable-next-line global-require
+    const plays = require('./plays.js');
+    // eslint-disable-next-line global-require
+    const subGovernment = require('./subGovernment.js');
+
     return {
       id: org.id,
       name: org.name,
@@ -514,6 +534,17 @@ function getLeaderDashboard(worldState, playerId) {
       // that command structurally continues regardless. See
       // `describeLeadership`'s own header.
       leadership: describeLeadership(worldState, org.id),
+      // Every real play this organization has ever drawn, retained
+      // across however many leaders it has had — `plays.js`'s own
+      // `runPlay` already checks CURRENT leadership, never who drew
+      // it, so this is read-only visibility onto what was already
+      // true.
+      plays: plays.playsOf(worldState, { organizationId: org.id }),
+      subGovernment: {
+        coverage: subGovernment.subGovernmentCoverageOf(worldState, org.id),
+        required: subGovernment.requiredSubLeadersFor(worldState, org.id),
+        subLeaderIds: subGovernment.currentSubLeadersOf(worldState, org.id),
+      },
     };
   });
 

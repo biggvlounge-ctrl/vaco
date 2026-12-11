@@ -20,6 +20,7 @@ const players = require('../server/players.js');
 const leadership = require('../server/leadership.js');
 const influence = require('../server/influence.js');
 const heat = require('../server/heat.js');
+const plays = require('../server/plays.js');
 const { getTraitId } = require('../server/traitDefinitions.js');
 
 let nextId = 900000;
@@ -204,6 +205,58 @@ test('getLeaderDashboard surfaces the leader\'s own real influenceRating and ext
   assert.equal(dashboard.influenceRating, influence.influenceRatingOf(w, leaderNpc.id));
   assert.deepEqual(dashboard.extendedFamily, { entityId: leaderNpc.id, family: null, parents: [], siblings: [], cousins: [] });
   assert.deepEqual(dashboard.heat, [], 'a leader nobody has crossed yet has no real heat with anybody');
+});
+
+// Task #224 — real organizational memory, surfaced for the first time.
+// Both `plays.js` and `subGovernment.js` key everything on
+// `organizationId`, never on which specific entity currently holds
+// `leader_id`, so nothing here is new DATA -- only new VISIBILITY.
+test('getLeaderDashboard surfaces a play drawn by a PREVIOUS leader to whoever leads the organization now', () => {
+  const w = world();
+  const firstLeader = person(w);
+  const successor = person(w);
+  const sub = person(w);
+  const org = organization(w, { type: 'business', leaderId: firstLeader.id });
+  join(w, sub.id, org.id);
+  w.properties = [{ id: 1, name: 'the loading dock', community_id: 1 }];
+
+  plays.drawPlay(w, firstLeader.id, {
+    name: 'Inherited Play', organizationId: org.id,
+    assignments: [{ subordinateEntityId: sub.id, locationPropertyId: 1, aggression: 'light', intent: 'defense' }],
+  });
+
+  // Leadership turnover -- exactly what `control.js#seize`'s
+  // `organization` scale and `politics.js`'s own election winner both
+  // do: the real column changes, nothing about the organization's own
+  // plays is touched.
+  org.leader_id = successor.id;
+  const successorPlayer = players.generatePlayer(w, { linkedEntityId: successor.id, mode: 'leader' });
+
+  const dashboard = leadership.getLeaderDashboard(w, successorPlayer.id);
+  const [orgView] = dashboard.organizations;
+  assert.equal(orgView.plays.length, 1, 'a play drawn by a predecessor is real organizational memory, not lost on turnover');
+  assert.equal(orgView.plays[0].name, 'Inherited Play');
+
+  // And the new leader can actually run it -- `requireRealSeat` checks
+  // CURRENT leadership, never who drew it.
+  const outcome = plays.runPlay(w, successor.id, orgView.plays[0].id);
+  assert.equal(outcome.results.length, 1);
+});
+
+test('getLeaderDashboard surfaces real sub-government coverage and sub-leader ids for each led organization', () => {
+  const w = world();
+  const leaderNpc = person(w);
+  const subLeaderNpc = person(w);
+  const org = organization(w, { type: 'government', leaderId: leaderNpc.id });
+  join(w, subLeaderNpc.id, org.id, 'council_member');
+
+  const player = players.generatePlayer(w, { linkedEntityId: leaderNpc.id, mode: 'leader' });
+  const dashboard = leadership.getLeaderDashboard(w, player.id);
+  const [orgView] = dashboard.organizations;
+
+  assert.ok('coverage' in orgView.subGovernment);
+  assert.ok('required' in orgView.subGovernment);
+  assert.deepEqual(orgView.subGovernment.subLeaderIds, [subLeaderNpc.id]);
 });
 
 // -- directMission ----------------------------------------------------------

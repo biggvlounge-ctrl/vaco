@@ -17133,3 +17133,55 @@ depending on the roll, the eighth standing rule's own shape one call site over. 
 deterministic readiness (`traitValueFor: power/internalLoyalty = 90`) the same way three other
 pre-existing tests in that file needed a new `readyOrg` fixture helper once they were checked
 against the new gate, rather than left to pass or fail by luck.
+
+**A two-hundred-and-eighty-first, closing task #224 — "community blueprint replication +
+organizational memory across leadership turnover," two real, unrelated halves joined by one
+title, neither one named by any document (`grep -rln "blueprint" *.md` turns up only
+`discovery.js`/`knowledge.js`'s own unrelated "technology blueprint" knowledge category).**
+
+**The second half needed no new data, only visibility, and that is the finding worth keeping.**
+`worldState.plays` (tasks #184/#225) and a sub-government's command roles (task #111) have
+always been keyed on `organizationId`, never on which specific entity currently holds
+`leader_id` — `plays.js#runPlay`'s `requireRealSeat` already checks CURRENT leadership, never who
+drew a play, and a sub-leader's `role_in_org` lives on their own membership row. Nothing has ever
+been lost across a death-and-succession vacancy (`succession.js`'s own "the post goes vacant,
+never filled" rule), an election (`politics.js`), or a real hostile takeover (`control.js`'s
+`organization` scale, which sets `target.leader_id` directly). What was missing:
+`leadership.js#getLeaderDashboard` never surfaced either one, so a leader who INHERITED an
+organization rather than built it had no way to see what it already had without already knowing
+a play's id or a sub-leader's name by other means. Two new fields per organization —
+`plays: plays.playsOf(...)` and `subGovernment: { coverage, required, subLeaderIds }` — close it,
+required lazily inside the function (both files already require `leadership.js`, so a top-level
+require would be circular — the same pattern `organizationTraits.js` already uses for the
+identical reason).
+
+**The first half had no existing substrate at all, and the honest response was to build less
+than the phrase suggests, not to invent a mechanism to fill the gap.** `territory
+.generateCommunity` has exactly one real caller in this engine — `worldgen.js`, at world creation
+— so every community a running world will ever have is drawn from that function's own flat
+defaults (`housing: 50`, `crime: 0`, ...), never from anything about the world that already
+exists. New `server/communityBlueprint.js`'s `communityBlueprintOf` captures a real, existing
+community's own stored core stats, plus its real landmark-category mix (`landmarks.categoryOf`
+over its properties) and real organization-type mix (`properties.operating_organization_id` →
+`organizations.type`) — both already-real facts, never invented ones.
+`foundCommunityFromBlueprint` is `territory.generateCommunity` itself, called with the
+blueprint's own real values in place of the generic defaults, with `blueprintSourceCommunityId`
+carried in-memory only (the same declared-limitation posture `city.healthBaseline`/
+`organization.archetype` already hold for a fact the schema was never asked to store).
+
+**Deliberately NOT built, named rather than silently assumed away: landmark/business placement,
+and any authority gate on who may found a community.** `worldgen.js`'s landmark/shop pipeline is
+a large, deeply-nested per-city loop with no standalone per-community step to call — re-deriving
+it here would be a second landmark generator disagreeing with the one that exists, the third
+standing rule's shape at the level of a whole pipeline. `landmarkMix`/`organizationMix` are
+reported, real data about the SOURCE community, never used to silently conjure a building nobody
+placed. And `generateCommunity` itself carries no authority gate — inventing one (a government
+seat, a jurisdiction check, a population threshold) would be deciding gameplay no document asks
+for, so no player verb is built over this round; `engine.generateCommunity` is already the real,
+callable primitive this reuses, left reachable the same way it already was. `population` is
+deliberately excluded from the blueprint too — a headcount is a fact about who lives there NOW,
+and a freshly founded community has nobody in it yet.
+
+6 new tests in `test/communityBlueprint.test.js`, 2 more in `test/leadership.test.js` (one of
+which draws a play as one leader, reassigns `leader_id` to a different entity, and confirms the
+new leader can both SEE and RUN the inherited play).
