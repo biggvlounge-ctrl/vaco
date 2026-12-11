@@ -17352,3 +17352,88 @@ Three new routes, additive reads, same posture as every other computed
 rollup in this file (never stored): `GET /api/cities/:id/red-zone`,
 `GET /api/communities/:id/red-zone`, `GET /api/organizations/:id/red-zone`.
 15 new tests in `test/redZone.test.js`.
+
+**A two-hundred-and-eighty-fifth, closing task #229 — two halves, one
+genuine new mechanism each, both built by reusing a real resolver already
+calibrated for the exact question being asked rather than inventing a
+second one.**
+
+**Half one: a real interrogation mechanic with reliability tiers.** No
+document names "interrogation" verbatim — only incidental "a meeting is
+not an interrogation" scope notes in `meetings.js`/`urbanSystems.js`.
+`justice.js#judge`'s own header draws the real boundary: "there is no
+evidence, no testimony, no chain of custody and no witness reliability
+anywhere in the schema... a deliberate limit rather than an oversight."
+So `server/interrogation.js` writes its OWN separate `entity_knowledge`
+fact type (`'interrogation'`) rather than feeding a court verdict, and
+rather than retrofitting `crime.js#attributionOf`'s own victim-belief
+matcher — read directly and confirmed structurally incapable of this,
+since its `fact_content` string literally embeds the TRUE perpetrator id
+as its own match key, which cannot represent a captive's deliberate lie.
+
+Ownership reuses `disposition.capturesOf` exactly as `engine.js
+#disposeOfCapture` already does — no second "is this my captive" rule.
+Both real draws (whether the captive talks at all, and whether they tell
+the truth once they do) reuse `contest.winProbability` rather than two
+new formulas. `criminal.Crew Loyalty` had zero real readers anywhere in
+`server/*.js` before this — the eleventh standing rule's exact shape,
+found again — and now gates `'rapport'`'s own talk-chance alongside
+`Heat Tolerance` (already read by `policing.js`). `behavioral.Honesty`
+(already read by `archetypes.js`) gates whether a captive who does talk
+tells the truth. Missing traits are excluded from the mean rather than
+defaulted to a guessed number — `meanOfTraits` filters `Number.isFinite`
+— falling back to an even 0.5 contest only when BOTH sides are entirely
+unmeasured, the file's own "unknown is not zero" posture (the corollary
+on `Number()`, above) applied a second time.
+
+`'coercion'` never refuses to talk, but is LESS reliable than
+`'rapport'` — `COERCIVE_RELIABILITY_PENALTY` cites Kassin & Gudjonsson's
+2004 false-confession research and the real, documented move away from
+the Reid technique toward PEACE-model rapport-based interviewing as the
+real basis for the DIRECTION of this constant, the same posture task
+#226's "Rule of Nines" citation already took: the real finding licenses
+which way the number points, its magnitude (15) is flagged interpretive.
+A `'false'` tier always names a real, different entity as the believed
+principal — never a fabricated id — and a `'refused'` tier reports
+`confidence: 0` with `believedPrincipalId: null` rather than guessing.
+No new route: reachable only through the player dispatcher as
+`'interrogate-captive'` (`captureId`, `incidentId`, optional `method`).
+13 tests in `test/interrogation.test.js`, including 150-/200-trial
+statistical checks that Crew Loyalty measurably moves the talk rate and
+that coercion is measurably less reliable than rapport.
+
+**Half two: mission negotiation/counteroffers.** `missions.js
+#MISSION_STATUSES` is flat (`available/accepted/completed/failed/
+abandoned`) with `reward` fixed at creation and mutated by nothing,
+anywhere, before this. The real question a counteroffer asks — "does
+the issuer like this person enough to agree" — is the identical one
+`missionResolution.js#resolveViaDiplomacy` (task #209) already answers,
+so `negotiateMissionReward` reuses `meetings.hold(..., purpose:
+'negotiate')` + `keys.feelingToward` verbatim rather than designing a
+second accept/reject formula from relationship/influence signals (an
+earlier, discarded design considered gating acceptance on
+`worldStore.findRelationship` trust/loyalty plus an invented
+greed-penalty constant — dropped once the diplomacy precedent was
+re-read and found to already answer the same question). The only
+genuinely new mechanic is mutating `mission.reward` itself on success —
+nothing anywhere else can change that field once a mission exists.
+Refuses outright, with a specific reason each time: a mission that is
+not `'available'` (`/before it is taken on/`), one with no real issuing
+organization or no real leader to negotiate with, a non-numeric
+`counterReward`, or the issuer's own leader named as the counterpart
+(`/not yourself/`). New verb: `negotiate-mission-reward` (`missionId`,
+`counterReward`, optional `note`), added to `actions.js`'s own
+programmatically-derived `REQUIRED_VERBS` — and to `test/actions.test.js`'s
+separate, hand-maintained copy of that list, which went stale the moment
+the new verb was added and is its own small instance of the third
+standing rule (two disagreeing answers to the same question, one of them
+programmatic and correct, the other hand-maintained and stale). 7 new
+tests in `test/missionResolution.test.js`, including a real end-to-end
+run through `engine.dispatchAction`.
+
+Neither new engine.js wrapper (`interrogateCaptive`, `negotiateMissionReward`)
+needed a `module.exports` entry — both are reachable only through the
+player dispatcher's internal `ACTION_VERBS` object, the same precedent
+`captureEntity`/`disposeOfCapture`/`directFight` already set (the
+two-hundred-and-thirty-first standing rule's own fix), confirmed directly
+by grep before relying on it rather than assumed.

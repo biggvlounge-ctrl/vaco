@@ -67,6 +67,7 @@ const players = require('./players.js');
 const leadership = require('./leadership.js');
 const plays = require('./plays.js');
 const disposition = require('./disposition.js');
+const interrogation = require('./interrogation.js');
 const espionage = require('./espionage.js');
 const honeypot = require('./honeypot.js');
 const heists = require('./heists.js');
@@ -923,6 +924,19 @@ function runPlay(entityId, playId, options = {}) {
 // caller-supplied id (the fourth standing Phase-3 rule).
 function captureEntity(capturedByEntityId, options = {}) {
   return disposition.capture(WorldState, { ...options, capturedByEntityId });
+}
+
+// Task #229, first half: a real interrogation of a real, currently-
+// open captive about a real crime incident, with a real reliability
+// tier on what it produces -- never a coin, never a court verdict.
+// `interrogatorId` is resolved from the player's own record, never
+// caller-supplied, the identical fourth standing Phase-3 rule
+// `captureEntity` above already holds; `disposition.capturesOf` (via
+// `interrogation.interrogate` itself) is the real ownership check, so
+// this cannot be called against somebody else's captive. See
+// interrogation.js's own header for the full design.
+function interrogateCaptive(interrogatorId, options = {}) {
+  return interrogation.interrogate(WorldState, { ...options, interrogatorId });
 }
 
 // Task #210: a real fight/wound/incapacitate/kill directive, over a
@@ -1804,6 +1818,7 @@ const ACTION_VERBS = {
   resolveMissionViaIntel: (...args) => resolveMissionViaIntel(...args),
   resolveMissionViaDiplomacy: (...args) => resolveMissionViaDiplomacy(...args),
   resolveMissionViaLeverage: (...args) => resolveMissionViaLeverage(...args),
+  negotiateMissionReward: (...args) => negotiateMissionReward(...args),
   directMission: (...args) => directMission(...args),
   broadcastMessage: (...args) => broadcastMessage(...args),
   postFlyer: (...args) => postFlyer(...args),
@@ -1811,6 +1826,7 @@ const ACTION_VERBS = {
   runPlay: (...args) => runPlay(...args),
   captureEntity: (...args) => captureEntity(...args),
   disposeOfCapture: (...args) => disposeOfCapture(...args),
+  interrogateCaptive: (...args) => interrogateCaptive(...args),
   directFight: (...args) => directFight(...args),
   demandTribute: (...args) => demandTribute(...args),
   investigateIncident: (...args) => investigateIncident(...args),
@@ -2754,6 +2770,18 @@ function resolveMissionViaLeverage(missionId, entityId, options = {}) {
   return result;
 }
 
+// Task #229, second half: a real counteroffer on a still-`'available'`
+// mission's own reward, resolved through the identical real
+// `meetings.hold('negotiate')` + `keys.feelingToward` machinery
+// `resolveMissionViaDiplomacy` above already uses -- see
+// missionResolution.js's own header. `entityId` is the proposer,
+// resolved from their own player record like every other actor-
+// performing verb (the fourth standing Phase-3 rule).
+function negotiateMissionReward(missionId, entityId, options = {}) {
+  const result = missionResolution.negotiateMissionReward(WorldState, missionId, entityId, options);
+  return { ...result, events: tick.recordEvents(WorldState, result.meeting.events) };
+}
+
 // ---------------------------------------------------------------------------
 // Property Engine
 // ---------------------------------------------------------------------------
@@ -3076,6 +3104,7 @@ module.exports = {
   resolveMissionViaIntel,
   resolveMissionViaDiplomacy,
   resolveMissionViaLeverage,
+  negotiateMissionReward,
   PROPERTY_TYPES: property.PROPERTY_TYPES,
   PROPERTY_LIFECYCLE: property.LIFECYCLE,
   OWNER_TYPES: property.OWNER_TYPES,

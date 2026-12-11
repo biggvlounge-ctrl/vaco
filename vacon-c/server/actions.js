@@ -164,6 +164,23 @@ const ACTIONS = {
     }),
   },
 
+  // Task #229, second half. Only a still-`'available'` mission with a
+  // real issuing organization can be countered -- see
+  // missionResolution.js's own header for why this reuses
+  // `resolve-mission-via-diplomacy`'s own real negotiate-meeting
+  // machinery rather than a second accept/reject formula.
+  'negotiate-mission-reward': {
+    summary: 'Propose a different reward on a mission you have not yet taken on. The issuing '
+      + 'organization\'s own leader decides, through a real negotiate meeting -- never guaranteed.',
+    modes: ['citizen', 'leader'],
+    requires: ['missionId', 'counterReward'],
+    verbs: ['negotiateMissionReward'],
+    run: (verbs, actorId, body) => verbs.negotiateMissionReward(body.missionId, actorId, {
+      counterReward: Number(body.counterReward),
+      note: body.note ?? null,
+    }),
+  },
+
   'adopt-routine': {
     summary: 'Add a recurring event to your own schedule.',
     modes: ['citizen', 'leader'],
@@ -1417,6 +1434,22 @@ const ACTIONS = {
       organizationId: body.organizationId != null ? Number(body.organizationId) : null,
       toCommunityId: body.toCommunityId != null ? Number(body.toCommunityId) : null,
       toPropertyId: body.toPropertyId != null ? Number(body.toPropertyId) : null,
+    }),
+  },
+
+  // Task #229, first half: a real interrogation of a real, currently-
+  // open captive about a real crime incident -- a reliability tier on
+  // what it produces, never a coin. See interrogation.js's own header.
+  'interrogate-captive': {
+    summary: 'Question a real captive about a real crime incident. Reports a real reliability '
+      + 'tier (confirmed/false/refused) on whatever it produces -- never ground truth handed over free.',
+    modes: ['citizen', 'leader'],
+    requires: ['captureId', 'incidentId'],
+    verbs: ['interrogateCaptive'],
+    run: (verbs, actorId, body) => verbs.interrogateCaptive(actorId, {
+      captureId: Number(body.captureId),
+      incidentId: Number(body.incidentId),
+      method: body.method ?? 'rapport',
     }),
   },
 

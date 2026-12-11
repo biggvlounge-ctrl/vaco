@@ -208,10 +208,86 @@ function resolveViaLeverage(worldState, missionId, entityId, options = {}) {
   return { ...result, approach: 'leverage', leverageType, targetEntityId: target, leverage };
 }
 
+// ---------------------------------------------------------------------
+// Task #229, second half: mission negotiation / counteroffers
+// ---------------------------------------------------------------------
+// `missions.MISSION_STATUSES` is flat accept/complete/fail/abandon —
+// `generateMission`'s own `reward` is fixed the instant the mission is
+// created, and nothing anywhere lets an entity ask for different
+// terms before taking it on. Checked directly: no document names this
+// either, the same investigate-first shape as tasks #223-#229's first
+// half.
+//
+// **Reuses `resolveViaDiplomacy`'s own real negotiation machinery
+// rather than inventing a second accept/reject formula.** That
+// function's own header is explicit that `meetings.js`'s `'negotiate'`
+// purpose is the one real PURPOSES entry whose outcome depends on what
+// the parties already think of each other (`keys.feelingToward`) —
+// every other purpose always succeeds. A counteroffer on a mission's
+// own reward is the identical real question — does the issuer like
+// this person enough to agree — so it is resolved the identical real
+// way: hold a real `'negotiate'` meeting between the proposer and the
+// mission's own real issuing leader, then read `feelingToward`.
+//
+// **Only a mission with a real issuer can be negotiated with.**
+// `mission.controlling_faction_id` is the one real link to somebody
+// who can actually say yes — a mission with none (most of the
+// generated, non-faction kind) has nobody to counter, and this
+// refuses outright rather than inventing a default decision-maker.
+//
+// **The one genuinely new mechanic is the mutation itself.**
+// Diplomacy/stealth/intel/leverage above all resolve a mission that is
+// already `'accepted'`; this instead changes `mission.reward` on a
+// still-`'available'` one, before anyone has committed to it — the
+// real missing piece, since nothing before this could ever move that
+// field at all.
+function negotiateMissionReward(worldState, missionId, entityId, options = {}) {
+  const { counterReward, note = null, tick = worldState.tick ?? 0 } = options;
+
+  if (!Number.isFinite(Number(counterReward))) {
+    throw new Error('missionResolution: negotiateMissionReward needs a real numeric counterReward.');
+  }
+
+  const mission = missions.getMission(worldState, missionId);
+  if (!mission) throw new Error(`missionResolution: no real mission with id ${missionId}.`);
+  if (mission.status !== 'available') {
+    throw new Error(`missionResolution: mission ${missionId} is "${mission.status}" -- a counteroffer only makes sense before it is taken on.`);
+  }
+  if (mission.controlling_faction_id == null) {
+    throw new Error(`missionResolution: mission ${missionId} has no real issuing organization to negotiate with.`);
+  }
+
+  const issuer = (worldState.organizations || []).find((o) => o.id === mission.controlling_faction_id);
+  if (!issuer || issuer.leader_id == null) {
+    throw new Error(`missionResolution: mission ${missionId}'s issuing organization has no real leader to negotiate with.`);
+  }
+
+  const actor = Number(entityId);
+  const leaderId = Number(issuer.leader_id);
+  if (actor === leaderId) {
+    throw new Error('missionResolution: negotiateMissionReward needs a real counterpart, not yourself.');
+  }
+
+  const meeting = meetings.hold(worldState, {
+    attendeeIds: [actor, leaderId], purpose: 'negotiate', topic: note ?? 'mission reward', calledBy: actor, tick,
+  });
+  const feeling = keys.feelingToward(worldState, actor, leaderId);
+  const accepted = feeling !== null && feeling > 0;
+  const originalReward = mission.reward;
+  if (accepted) mission.reward = Number(counterReward);
+
+  return {
+    missionId: mission.id, accepted, feeling, meeting,
+    originalReward, requestedReward: Number(counterReward), reward: mission.reward,
+    issuingOrganizationId: issuer.id, issuerLeaderId: leaderId,
+  };
+}
+
 module.exports = {
   LEVERAGE_TYPES,
   resolveViaStealth,
   resolveViaIntel,
   resolveViaDiplomacy,
   resolveViaLeverage,
+  negotiateMissionReward,
 };

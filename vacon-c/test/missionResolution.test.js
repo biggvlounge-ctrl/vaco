@@ -387,3 +387,111 @@ test('the real player dispatcher reaches resolve-mission-via-leverage end to end
   assert.equal(out.result.approach, 'leverage');
   assert.equal(out.result.mission.status, 'completed');
 });
+
+// ---------------------------------------------------------------------
+// Task #229, second half: negotiateMissionReward — real mission
+// counteroffers, resolved through the identical real negotiate-
+// meeting machinery resolveViaDiplomacy already established.
+// ---------------------------------------------------------------------
+
+function missionWithIssuer(reward = 50) {
+  const leader = person(flatTraits(50));
+  const faction = engine.generateFaction({ name: `Issuer Faction ${leader.id}`, type: 'gang', leaderId: leader.id });
+  const artifact = engine.generateArtifact({ name: `Negotiation Relic ${leader.id}` });
+  const mission = engine.generateMission({ artifactId: artifact.id, reward, controllingFactionId: faction.id });
+  return { mission, leader, faction };
+}
+
+test('negotiateMissionReward: two strangers reach a positive feeling and the counteroffer is accepted', () => {
+  const { mission, leader } = missionWithIssuer(50);
+  const proposer = person(flatTraits(50));
+
+  const result = missionResolution.negotiateMissionReward(w, mission.id, proposer.id, {
+    counterReward: 90, tick: 5,
+  });
+
+  assert.ok(result.feeling > 0, `expected a positive feeling, got ${result.feeling}`);
+  assert.equal(result.accepted, true);
+  assert.equal(result.reward, 90);
+  assert.equal(result.originalReward, 50);
+  assert.equal(mission.reward, 90, 'the real mission object itself must carry the new reward');
+  assert.equal(result.issuerLeaderId, leader.id);
+});
+
+test('negotiateMissionReward: a real, hostile prior memory sours the ask and it is refused, leaving the reward unchanged', () => {
+  const { mission, leader } = missionWithIssuer(50);
+  const proposer = person(flatTraits(50));
+  w.memories.push({
+    id: `mr-hostile-negotiate-${proposer.id}`,
+    entity_id: proposer.id,
+    memory_type: 'negative',
+    category: 'conflict',
+    description: 'tried to swindle them once before',
+    importance: 80,
+    emotion_level: -80,
+    related_entity_ids: [leader.id],
+    tick: w.tick,
+    reinforcement_count: 0,
+  });
+
+  const result = missionResolution.negotiateMissionReward(w, mission.id, proposer.id, {
+    counterReward: 500, tick: 6,
+  });
+
+  assert.ok(result.feeling < 0, `expected a negative feeling, got ${result.feeling}`);
+  assert.equal(result.accepted, false);
+  assert.equal(mission.reward, 50, 'a refused counteroffer must never change the real mission reward');
+});
+
+test('negotiateMissionReward: refuses a mission that has already been taken on', () => {
+  const { mission } = missionWithIssuer(50);
+  const proposer = person(flatTraits(50));
+  engine.acceptMission(mission.id, proposer.id);
+  assert.throws(
+    () => missionResolution.negotiateMissionReward(w, mission.id, proposer.id, { counterReward: 90 }),
+    /before it is taken on/,
+  );
+});
+
+test('negotiateMissionReward: refuses a mission with no real issuing organization', () => {
+  const artifact = engine.generateArtifact({ name: 'No Issuer Relic' });
+  const mission = engine.generateMission({ artifactId: artifact.id, reward: 50 });
+  const proposer = person(flatTraits(50));
+  assert.throws(
+    () => missionResolution.negotiateMissionReward(w, mission.id, proposer.id, { counterReward: 90 }),
+    /no real issuing organization/,
+  );
+});
+
+test('negotiateMissionReward: refuses a non-numeric counterReward', () => {
+  const { mission } = missionWithIssuer(50);
+  const proposer = person(flatTraits(50));
+  assert.throws(
+    () => missionResolution.negotiateMissionReward(w, mission.id, proposer.id, { counterReward: 'a lot' }),
+    /real numeric counterReward/,
+  );
+});
+
+test('negotiateMissionReward: refuses a counterpart who is yourself', () => {
+  const leader = person(flatTraits(50));
+  const faction = engine.generateFaction({ name: `Self Faction ${leader.id}`, type: 'gang', leaderId: leader.id });
+  const artifact = engine.generateArtifact({ name: `Self Relic ${leader.id}` });
+  const mission = engine.generateMission({ artifactId: artifact.id, reward: 50, controllingFactionId: faction.id });
+  assert.throws(
+    () => missionResolution.negotiateMissionReward(w, mission.id, leader.id, { counterReward: 90 }),
+    /not yourself/,
+  );
+});
+
+test('the real player dispatcher reaches negotiate-mission-reward end to end', () => {
+  const { mission } = missionWithIssuer(50);
+  const proposer = person(flatTraits(50));
+  const proposerPlayer = engine.generatePlayer({ linkedEntityId: proposer.id });
+
+  const out = engine.dispatchAction(proposerPlayer.id, {
+    action: 'negotiate-mission-reward', missionId: mission.id, counterReward: 90,
+  });
+  assert.equal(out.result.accepted, true);
+  assert.equal(out.result.reward, 90);
+  assert.equal(mission.reward, 90);
+});

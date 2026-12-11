@@ -4948,3 +4948,41 @@ where an organization actually holds ground, `zone: null, blocksHeld:
 /api/organizations/:id/red-zone`. 15 new tests in
 `test/redZone.test.js`. See CLAUDE.md's two-hundred-and-eighty-fourth
 standing rule.
+
+
+### Real interrogation mechanic with reliability tiers + mission negotiation/counteroffers (closes task #229)
+Two halves, each reusing a real resolver already calibrated for the
+exact question being asked. New `server/interrogation.js` writes its
+own `entity_knowledge` fact type rather than feeding a court verdict --
+`justice.js#judge`'s own header declares there is deliberately no
+witness/testimony reliability anywhere in the schema. Ownership reuses
+`disposition.capturesOf` (the same check `engine.js#disposeOfCapture`
+already uses); both real draws reuse `contest.winProbability` rather
+than inventing two new formulas. `'rapport'` can be refused, gated on
+`social.Persuasion`/`Charisma` versus the captive's `criminal.Crew
+Loyalty`/`Heat Tolerance` -- `Crew Loyalty` had zero real readers
+anywhere before this. `'coercion'` never refuses but is less reliable
+than rapport, citing Kassin & Gudjonsson's 2004 false-confession
+research and the real move from the Reid technique toward PEACE-model
+rapport interviewing for direction, flagged interpretive for
+magnitude. A `'false'` tier always names a real, different entity as
+the believed principal; missing traits are excluded from the mean
+rather than defaulted, falling back to an even 0.5 contest only when
+both sides are entirely unmeasured. No new route -- reachable only
+through the player dispatcher as `'interrogate-captive'`. 13 new tests
+in `test/interrogation.test.js`.
+
+New `missionResolution.js#negotiateMissionReward` answers "does the
+issuer like this person enough to agree" by reusing
+`resolveViaDiplomacy`'s own `meetings.hold('negotiate')` +
+`keys.feelingToward` machinery verbatim, rather than a second
+accept/reject formula -- the only genuinely new mechanic is mutating
+`mission.reward` itself on success, a field nothing else could ever
+change after mission creation. Refuses, with a specific reason, a
+mission that is not `'available'`, one with no real issuing
+organization or leader, a non-numeric counter, or the issuer's own
+leader named as the counterpart. New verb:
+`negotiate-mission-reward`. 7 new tests in
+`test/missionResolution.test.js`, including a real end-to-end run
+through the player dispatcher. See CLAUDE.md's two-hundred-and-
+eighty-fifth standing rule.

@@ -86,7 +86,8 @@ test('every verb an action names is one the engine actually supplies', () => {
       'stealVehicle', 'stripBuilding', 'resolveMission', 'resolveMissionViaDiplomacy', 'resolveMissionViaIntel', 'resolveMissionViaStealth', 'resolveMissionViaLeverage', 'studySource', 'talkTo', 'tradeWith', 'unlockProperty', 'unsaveLocation',
       'patentSeed', 'purchaseSeedLicense', 'restrictFishing', 'purchaseFishingLicense',
       'installWiretap', 'removeWiretap',
-      'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity', 'performHookup'].sort(),
+      'holdSecretMeeting', 'assignInternalMission', 'discoverSecretActivity', 'performHookup',
+      'interrogateCaptive', 'negotiateMissionReward'].sort(),
   );
 });
 
