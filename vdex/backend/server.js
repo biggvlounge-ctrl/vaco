@@ -147,4 +147,19 @@ const server=http.createServer(async(req,res)=>{const url=new URL(req.url,`http:
  }
  let pathname=decodeURIComponent(url.pathname);if(pathname==='/')pathname='/index.html';const target=path.resolve(ROOT,'frontend','.'+pathname);const base=path.resolve(ROOT,'frontend');if(target!==base&&!target.startsWith(base+path.sep))return send(res,403,'Forbidden','text/plain; charset=utf-8');fs.readFile(target,(e,data)=>{if(e)return send(res,404,'Not found','text/plain; charset=utf-8');send(res,200,data,MIME[path.extname(target)]||'application/octet-stream')});
  }catch(e){send(res,e.status||500,{error:e.message||'Internal server error'});}});
-server.listen(PORT,()=>console.log(`VDEX running at http://localhost:${PORT}`));
+server.listen(PORT,()=>{
+ console.log(`VDEX running at http://localhost:${PORT}`);
+ if(process.env.VDEX_AUTH_MODE!=='required'){
+  // Opt-in auth is deliberate (CHANGELOG.md v0.3.8) and local-demo mode
+  // must stay the default for local development -- but a silent default
+  // is indistinguishable from a forgotten one, and this default leaves
+  // every route open with no tenant isolation on a system holding seller
+  // PII and buyer mandates. Loud, not changed.
+  console.warn(
+   'VDEX: VDEX_AUTH_MODE is not "required" -- running in local-demo mode: '
+   +'every API route is open, with no auth and no tenant isolation. '
+   +'Fine for local development; do not expose this process beyond '
+   +'localhost without first setting VDEX_AUTH_MODE=required.',
+  );
+ }
+});

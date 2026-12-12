@@ -35,6 +35,20 @@ was opened from, filed with a real implementation-status section per
 `VACO.md`'s own "a file is complete when it has a home, a status
 section, and its unbuilt items named specifically" rule.
 
+## Running this beyond local development
+
+By default (`VDEX_AUTH_MODE` unset) this server runs in **local-demo
+mode: every API route is open, with no auth and no tenant
+isolation**, on a system that holds seller PII and buyer mandates.
+That default is deliberate for local development (see
+`CHANGELOG.md` v0.3.8) and stays backward compatible — but it is not
+safe to expose beyond `localhost`. Set `VDEX_AUTH_MODE=required`
+(plus `VDEX_JWT_SECRET`/`VDEX_JWT_ISSUER`/`VDEX_JWT_AUDIENCE`, see
+`backend/authentication.js`) before running this anywhere reachable
+from outside the machine it's on. The server itself now warns on
+`stderr` at boot when `VDEX_AUTH_MODE` is not `required`, so this
+is loud rather than silent — see `tests/auth-mode-warning.test.js`.
+
 ## What this is not, yet
 
 No existing VDEX codebase was found anywhere accessible to this

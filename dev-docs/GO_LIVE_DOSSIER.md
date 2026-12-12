@@ -599,8 +599,19 @@ none is hidden:
     `README.md`, `VDEX_MASTER_SPEC.md`, and
     `config/integrations.env.example`. Same silent-fail shape as item
     13, inverted: there, unset meant locked; here, unset means open —
-    the more dangerous direction for a default. **Not yet fixed** —
-    flagged here, not fixed, pending a decision on whether to proceed.
+    the more dangerous direction for a default. ~~**Not yet fixed**~~
+    **Fixed, 12 Dec 2026.** `vdex/backend/server.js` now `console.warn`s
+    this exact condition at boot (naming the open-route/no-tenant-
+    isolation risk by name), without changing the default itself --
+    local-demo mode stays the documented, backward-compatible default
+    for local development; only the silence around it is gone. Two
+    dedicated tests (`vdex/tests/auth-mode-warning.test.js`) spawn the
+    real server both ways and assert the warning fires exactly where
+    it should and nowhere else. `README.md` and
+    `config/integrations.env.example` now name `VDEX_AUTH_MODE`
+    explicitly, closing the documentation gap this item found.
+    **Still open:** the real-estate-licensing compliance review (§2a)
+    is a separate, not-yet-addressed gap.
 
 ---
 
@@ -618,7 +629,7 @@ none is hidden:
 | ~~6~~ | ~~Price VCoin against something real~~ — **done 11 Dec 2026** | Pegged 1 VCoin = $1 USD, pricing/reporting only; see §1d |
 | 7 | VDP-first onboarding | Biggest perceived quality gain per hour |
 | 8 | Compliance counsel, Scenario A only | Cheap, and it scopes everything else |
-| 9 | Fix VDEX's open-by-default auth (`VDEX_AUTH_MODE` unset) | Seller PII exposed with no tenant isolation until this is set; see §8.14 |
+| ~~9~~ | ~~Fix VDEX's open-by-default auth~~ — **done 12 Dec 2026** | Now warns loudly at boot instead of staying silent; see §8.14 |
 | 10 | VDEX real-estate-licensing review | Untouched by any counsel so far; see §2a |
 
 Real money (Scenario B) is deliberately absent from that list.
